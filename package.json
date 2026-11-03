@@ -16,7 +16,8 @@
     "emulators": "bun scripts/emulators.ts start",
     "test:db": "bun scripts/emulators.ts test",
     "db": "bun scripts/db.ts",
-    "deploy:rules": "firebase deploy --only firestore:rules"
+    "deploy:rules": "firebase deploy --only firestore:rules",
+    "notices": "bun scripts/notices.ts"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
