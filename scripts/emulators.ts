@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /// <reference types="bun" />
-// Runs the Firebase CLI against the local Auth + Firestore emulators (project demo-hiphopxutra, never production).
+// Runs the Firebase CLI against the local Auth + Firestore emulators (project demo-sars20, never production).
 // The Firestore emulator needs Java 21+: uses JAVA_HOME, else the newest JDK in ~/.jdks, else `java` on PATH.
 //
 //   bun scripts/emulators.ts start          keep the emulators running (UI off; data is dropped on exit)
@@ -11,7 +11,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-const PROJECT = 'demo-hiphopxutra'; // keep in sync with src/services/firebase.ts
+const PROJECT = 'demo-sars20'; // keep in sync with src/services/firebase.ts
 
 function javaHome(): string | undefined {
   if (process.env.JAVA_HOME) return process.env.JAVA_HOME;
@@ -62,7 +62,7 @@ if (mode === 'exec') cli.push(rest.join(' '));
 const firebaseBin = path.join(import.meta.dir, '..', 'node_modules', 'firebase-tools', 'lib', 'bin', 'firebase.js');
 const proc = Bun.spawn(['node', firebaseBin, ...cli], { env, stdio: ['inherit', 'inherit', 'inherit'] });
 
-// test [stage]: once the emulators answer, load the sample data (events/hiphopxutra-2026-dev + fixed logins).
+// test [stage]: once the emulators answer, load the sample data (events/rehearsal + fixed logins).
 if (mode === 'test') {
   const stage = rest[0] ?? 'dang-ky';
   while (proc.exitCode === null && !((await answers(8080)) && (await answers(9099)))) await Bun.sleep(500);

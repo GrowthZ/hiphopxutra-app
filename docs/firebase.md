@@ -8,9 +8,9 @@ import { getAnalytics } from "firebase/analytics";
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyBzIrPFLvlTmTb3-3zTO9Es46DcXSpwQj8",
-  authDomain: "hiphopxutra2026.firebaseapp.com",
-  projectId: "hiphopxutra2026",
-  storageBucket: "hiphopxutra2026.firebasestorage.app",
+  authDomain: "sars20.firebaseapp.com",
+  projectId: "sars20",
+  storageBucket: "sars20.firebasestorage.app",
   messagingSenderId: "25648095671",
   appId: "1:25648095671:web:b117cb032db01abf478832",
   measurementId: "G-VPSN1B3NKK"

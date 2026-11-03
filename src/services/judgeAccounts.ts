@@ -14,7 +14,7 @@ import { assertProdAuthUntouched, eventCollection, eventDoc } from './firestore'
 
 // Each judge is a Firebase email/password account; the PIN is the password.
 // firestore.rules reads the judge id back from the email, so the format must stay in sync.
-const JUDGE_EMAIL_DOMAIN = 'giamkhao.hiphopxutra.vn';
+const JUDGE_EMAIL_DOMAIN = 'giamkhao.sars20.firebaseapp.com';
 const SESSION_KEY = 'hiphop_xu_tra_judge_session';
 const LOCK_KEY = 'hiphop_xu_tra_judge_lock';
 const MAX_ATTEMPTS = 5;

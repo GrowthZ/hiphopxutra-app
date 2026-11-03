@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /// <reference types="bun" />
 // Firestore data tool for events/{EVENT_ID}. Runs against production by default (service-account key in
-// secrets/service-account.json), or the local emulators with --emulator. See docs/firebase-setup.md.
+// secrets/service-account.<projectId>.json), or the local emulators with --emulator. See docs/firebase-setup.md.
 //
 //   bun run db stats
 //   bun run db admin:list | admin:add <email> [name] | admin:remove <email>
@@ -15,7 +15,7 @@
 //   bun run db dancer:remove <id> ...
 //   bun run db seed <stage> --dev      (rehearsal data only: wipes the dev event and loads sample data at a stage:
 //                                       dang-ky | check-in | prelim | chot-top32 | battle; see docs/dev-database.md)
-//   flags: --emulator  --dev (events/hiphopxutra-2026-dev instead of the real event)  --yes (skip the confirmation)
+//   flags: --emulator  --dev (events/rehearsal instead of the real event)  --yes (skip the confirmation)
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,12 +26,14 @@ import { DocumentReference, FieldValue, getFirestore, Timestamp, WriteBatch } fr
 import { buildSeed, SamplePhoto, SEED_STAGES, SeedStage } from '../src/domain/sampleData';
 
 const ROOT = path.resolve(import.meta.dir, '..');
-const PROD_EVENT_ID = 'hiphopxutra-2026'; // keep in sync with src/services/firestore.ts
-const DEV_EVENT_ID = 'hiphopxutra-2026-dev'; // keep in sync with .env.devdb
-const EMULATOR_PROJECT_ID = 'demo-hiphopxutra'; // keep in sync with src/services/firebase.ts
-const KEY_FILE = path.join(ROOT, 'secrets', 'service-account.json');
+const PROD_EVENT_ID = 'live'; // keep in sync with src/services/firestore.ts
+const DEV_EVENT_ID = 'rehearsal'; // keep in sync with .env.devdb
+const EMULATOR_PROJECT_ID = 'demo-sars20'; // keep in sync with src/services/firebase.ts
+const CLIENT_CONFIG = JSON.parse(readFileSync(path.join(ROOT, 'src/services/firebase.config.json'), 'utf8'));
+// One key per project, so a key for another project (e.g. the HipHop Xứ Trà one on main) is never picked up here.
+const KEY_FILE = path.join(ROOT, 'secrets', `service-account.${CLIENT_CONFIG.projectId}.json`);
 const SAMPLE_PHOTOS = path.join(ROOT, 'public', 'image', 'seed', 'manifest.json'); // written by scripts/sample-photos.ts
-const STAFF_EMAIL_DOMAIN = 'btc.hiphopxutra.vn'; // keep in sync with src/services/staffAccounts.ts
+const STAFF_EMAIL_DOMAIN = 'btc.sars20.firebaseapp.com'; // keep in sync with src/services/staffAccounts.ts
 const PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const KEEP_ON_RESET = ['admins', 'judgeSecrets', 'mcSecrets', 'staffSecrets'];
 // Emulator-only BTC logins (TEST=true): fixed, so testers can share them. Never created on the real project.
@@ -55,10 +57,14 @@ function connect() {
     initializeApp({ projectId: EMULATOR_PROJECT_ID });
     return EMULATOR_PROJECT_ID;
   }
-  const { projectId } = JSON.parse(readFileSync(path.join(ROOT, 'src/services/firebase.config.json'), 'utf8'));
+  const projectId: string = CLIENT_CONFIG.projectId;
+  if (existsSync(KEY_FILE) && JSON.parse(readFileSync(KEY_FILE, 'utf8')).project_id !== projectId) {
+    console.error(`${path.relative(ROOT, KEY_FILE)} là khoá của project khác, không phải ${projectId}.`);
+    process.exit(1);
+  }
   const credential = existsSync(KEY_FILE) ? cert(KEY_FILE) : applicationDefault();
   initializeApp({ credential, projectId });
-  return projectId as string;
+  return projectId;
 }
 
 const target = connect();
@@ -237,7 +243,7 @@ const commands: Record<string, () => Promise<void>> = {
     // MCs mc-1 (Caramel) 121212 and mc-2 (Fury) 343434.
     if (emulator) {
       for (let n = 1; n <= 9; n++) {
-        const email = `gk-${n}@giamkhao.hiphopxutra.vn`;
+        const email = `gk-${n}@giamkhao.sars20.firebaseapp.com`;
         const pin = String(n).repeat(6);
         const auth = getAuth();
         await auth.getUserByEmail(email).then(
@@ -247,7 +253,7 @@ const commands: Record<string, () => Promise<void>> = {
         await event.collection('judgeSecrets').doc(`gk-${n}`).set({ pin, updatedAt: Date.now() });
       }
       for (const [mcId, pin] of [['mc-1', '121212'], ['mc-2', '343434']]) {
-        const email = `${mcId}@mc.hiphopxutra.vn`;
+        const email = `${mcId}@mc.sars20.firebaseapp.com`;
         const auth = getAuth();
         await auth.getUserByEmail(email).then(
           (u) => auth.updateUser(u.uid, { password: pin }),
@@ -387,7 +393,7 @@ run().then(
   (err: Error) => {
     console.error(`Lỗi: ${err.message}`);
     if (!emulator && /credential|Could not load the default/i.test(err.message)) {
-      console.error(`Thiếu khoá service account: đặt file JSON vào secrets/service-account.json (xem docs/firebase-setup.md).`);
+      console.error(`Thiếu khoá service account: đặt file JSON vào ${path.relative(ROOT, KEY_FILE)} (xem docs/firebase-setup.md).`);
     }
     process.exit(1);
   }

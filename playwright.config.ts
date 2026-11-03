@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// End-to-end tests run against the local Firebase emulators (project demo-hiphopxutra), never production.
+// End-to-end tests run against the local Firebase emulators (project demo-sars20), never production.
 // Run with `bun run test:e2e`, which starts the emulators around `playwright test`.
 const PORT = 3200;
 

@@ -4,7 +4,7 @@ import { buildSeed, RealDancer, SampleCounts, SeedStage } from '../domain/sample
 import { DEFAULT_PANELS, PrelimPanels } from '../domain/model';
 import { Judge } from '../domain/types';
 
-// The admin page "Tổng duyệt": fills or empties the rehearsal tree (events/hiphopxutra-2026-dev). Every write
+// The admin page "Tổng duyệt": fills or empties the rehearsal tree (events/rehearsal). Every write
 // below names that tree explicitly, so the real event is never touched, whichever tree the app is on.
 
 /** Everything the tournament writes; the account collections (admins, PINs, passwords) are left alone. */

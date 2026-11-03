@@ -2,7 +2,7 @@
 
 App là một **SPA tĩnh** (React + Vite): build ra thư mục `dist/` gồm HTML/JS/CSS, không cần server backend.
 Dữ liệu giải (thí sinh, điểm, đội, trận, phiếu) lưu trên **Cloud Firestore** và đồng bộ realtime giữa mọi thiết bị.
-Đăng nhập chạy qua **Firebase Auth** (cấu hình trong `src/services/firebase.config.json`, project `hiphopxutra2026`).
+Đăng nhập chạy qua **Firebase Auth** (cấu hình trong `src/services/firebase.config.json`, project `sars20`).
 
 ## 0. Cài đặt Firebase (làm 1 lần, bắt buộc)
 
@@ -11,7 +11,7 @@ checklist ngày thi): **[docs/firebase-setup.md](docs/firebase-setup.md)**. Tóm
 
 Chưa làm bước này thì app vẫn mở được nhưng hiện banner đỏ **"Lỗi đồng bộ dữ liệu"** và không vào được `/admin`.
 
-1. **Bật Firestore:** [Firebase Console](https://console.firebase.google.com/project/hiphopxutra2026/firestore)
+1. **Bật Firestore:** [Firebase Console](https://console.firebase.google.com/project/sars20/firestore)
    → **Create database** → chọn vị trí `asia-southeast1` (Singapore) → chế độ **Production**.
 2. **Bật đăng nhập:** Authentication → **Sign-in method** → bật **Google** (admin), **Email/Password** (giám khảo)
    và **Anonymous** (máy LED báo online).
@@ -22,7 +22,7 @@ Chưa làm bước này thì app vẫn mở được nhưng hiện banner đỏ 
    ```
 4. **Thêm admin đầu tiên:** `bun run db admin:add <email>` (cần khoá service account, xem docs/firebase-setup.md),
    hoặc thủ công: Firestore → **Start collection** theo đường dẫn
-   `events` / `hiphopxutra-2026` / `admins` / `<email-google-viết-thường>` (document để trống hoặc thêm field `name`).
+   `events` / `live` / `admins` / `<email-google-viết-thường>` (document để trống hoặc thêm field `name`).
    Admin sau có thể thêm admin khác theo cùng cách.
 5. Mở `/admin`, đăng nhập Google bằng email vừa thêm. Lần đầu admin vào, dữ liệu đang có trên trình duyệt đó
    (dữ liệu cũ trong localStorage, hoặc dữ liệu mẫu) sẽ được **tự động đẩy lên Firestore**.
@@ -37,7 +37,7 @@ Chưa làm bước này thì app vẫn mở được nhưng hiện banner đỏ 
 qua một Cloudflare Worker (thư mục `worker/`). Worker chỉ nhận ảnh từ admin (kiểm tra bằng đăng nhập Firebase)
 và trả ảnh cho mọi người với cache 1 năm (trình duyệt + CDN Cloudflare). R2 không tính phí băng thông tải ra.
 
-1. Cloudflare Dashboard → **R2** → **Create bucket** tên `hiphopxutra` (đã tạo; giữ private, không cần bật public). Tên bucket nằm trong `worker/wrangler.toml`.
+1. Cloudflare Dashboard → **R2** → **Create bucket** tên `sars20-media` (chưa tạo; giữ private, không cần bật public). Tên bucket nằm trong `worker/wrangler.toml`.
    Lưu ý: link `https://<account>.r2.cloudflarestorage.com/...` là API S3 cần chữ ký, **không** dùng làm `VITE_MEDIA_URL`.
 2. Deploy Worker:
    ```bash
@@ -48,11 +48,11 @@ và trả ảnh cho mọi người với cache 1 năm (trình duyệt + CDN Clou
    Wrangler in ra link dạng `https://hiphopxutra-media.<tên>.workers.dev` (hiện tại: `https://hiphopxutra-media.hoangdu-tpg.workers.dev`).
    Trang được phép tải ảnh lên: `ALLOWED_ORIGINS` trong `worker/wrangler.toml` (localhost luôn được phép).
 3. **Nên** gắn tên miền riêng (Workers → `hiphopxutra-media` → Settings → Domains & Routes → Custom domain,
-   vd `anh.hiphopxutra.vn`): cache CDN của Worker chỉ chạy trên tên miền riêng, không chạy trên `workers.dev`.
+   vd `anh.example.vn`): cache CDN của Worker chỉ chạy trên tên miền riêng, không chạy trên `workers.dev`.
 4. Đặt `VITE_MEDIA_URL` = link Worker: trên **Vercel** (Project → Settings → Environment Variables, rồi Redeploy)
    và trong file `.env.local` ở thư mục gốc (cho `bun run dev`):
    ```
-   VITE_MEDIA_URL=https://anh.hiphopxutra.vn
+   VITE_MEDIA_URL=https://anh.example.vn
    ```
    Build lại và deploy lại app sau khi đổi biến này.
 5. Có ảnh cũ (tải lên trước khi có R2): `/admin/cai-dat/luu-tru` → **Chuyển N ảnh lên R2**.
@@ -184,7 +184,7 @@ Admin vào **Tổng duyệt (dữ liệu mẫu)** (`/admin/cai-dat/tong-duyet`):
    góc trên màn hình hiện "Dữ liệu tổng duyệt", trang admin có dải tím nhắc tắt.
 3. Xong thì **Tắt, về giải thật**, rồi **Xoá dữ liệu mẫu**.
 
-Dữ liệu mẫu nằm ở `events/hiphopxutra-2026-dev`, tách khỏi giải thật; tài khoản BTC, giám khảo, MC dùng chung.
+Dữ liệu mẫu nằm ở `events/rehearsal`, tách khỏi giải thật; tài khoản BTC, giám khảo, MC dùng chung.
 Chỉ tạo lại / xoá được khi đã tắt chế độ tổng duyệt. **Tắt chế độ tổng duyệt trước ngày thi.**
 
 ---
@@ -202,7 +202,7 @@ và đọc qua `import.meta.env.VITE_...` — lưu ý mọi biến `VITE_` sẽ 
 | `bun: command not found` | `npm install -g bun`, hoặc dùng `npx bun ...` |
 | Banner đỏ "Cloud Firestore API has not been used… or it is disabled" | Chưa bật Firestore — làm mục 0, bước 1 |
 | Banner đỏ `Missing or insufficient permissions` | Chưa deploy `firestore.rules`, hoặc email chưa có trong `admins` |
-| `/admin` báo "chưa có quyền admin" | Thêm email (viết thường) vào `events/hiphopxutra-2026/admins` |
+| `/admin` báo "chưa có quyền admin" | Thêm email (viết thường) vào `events/live/admins` |
 | Máy LED báo "Không đăng nhập ẩn danh được" | Bật **Anonymous** trong Authentication → Sign-in method |
 | Giám khảo báo "BTC chưa bật đăng nhập Email/Password" | Bật **Email/Password** trong Authentication → Sign-in method |
 | Giám khảo báo "Sai mã PIN" dù nhập đúng | Kiểm tra đã bấm **Tạo tài khoản** cho GK đó ở `/admin/cai-dat/giam-khao` |

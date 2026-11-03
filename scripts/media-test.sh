@@ -6,7 +6,7 @@ PORT=8787
 
 cd worker
 npx -y wrangler@4 dev --local --port "$PORT" \
-  --var FIREBASE_PROJECT_ID:demo-hiphopxutra --var FIRESTORE_URL:http://127.0.0.1:8080 >/dev/null 2>&1 &
+  --var FIREBASE_PROJECT_ID:demo-sars20 --var FIRESTORE_URL:http://127.0.0.1:8080 >/dev/null 2>&1 &
 WORKER=$!
 trap 'kill $WORKER 2>/dev/null || true' EXIT
 cd ..

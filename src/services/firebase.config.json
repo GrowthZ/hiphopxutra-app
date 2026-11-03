@@ -1,9 +1,8 @@
 {
-  "projectId": "hiphopxutra2026",
-  "appId": "1:25648095671:web:b117cb032db01abf478832",
-  "apiKey": "AIzaSyBzIrPFLvlTmTb3-3zTO9Es46DcXSpwQj8",
-  "authDomain": "hiphopxutra2026.firebaseapp.com",
-  "storageBucket": "hiphopxutra2026.firebasestorage.app",
-  "messagingSenderId": "25648095671",
-  "measurementId": "G-VPSN1B3NKK"
+  "projectId": "sars20",
+  "appId": "1:640288183830:web:e4eae3562706ed96bec737",
+  "apiKey": "AIzaSyCXNbwN5ra0l8QE5VSbTzU8rQYfivfHyAo",
+  "authDomain": "sars20.firebaseapp.com",
+  "storageBucket": "sars20.firebasestorage.app",
+  "messagingSenderId": "640288183830"
 }

@@ -19,9 +19,9 @@ import { CategoryType } from '../domain/types';
 import { stageNameKey } from '../domain/model';
 
 // One Firestore tree per tournament: events/{EVENT_ID}/...
-export const PROD_EVENT_ID = 'hiphopxutra-2026';
+export const PROD_EVENT_ID = 'live';
 /** Sample data for rehearsals; keep in sync with scripts/db.ts DEV_EVENT_ID, vite.config.ts and firestore.rules. */
-export const REHEARSAL_EVENT_ID = 'hiphopxutra-2026-dev';
+export const REHEARSAL_EVENT_ID = 'rehearsal';
 /** The tree this build is for: the real event, or the rehearsal one (`bun run dev:devdb`, TEST=true). */
 export const BUILD_EVENT_ID = import.meta.env.VITE_EVENT_ID || PROD_EVENT_ID;
 /**

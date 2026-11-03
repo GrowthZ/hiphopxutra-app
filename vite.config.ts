@@ -32,7 +32,7 @@ const appPages = (title: string): Plugin => ({
 
 // TEST=true in .env: the dev server talks to the local emulators, sample-data tree (`bun run test:db`, see
 // docs/dev-database.md). Never for builds, and e2e runs (which set VITE_FIREBASE_EMULATORS themselves) ignore it.
-const TEST_EVENT_ID = 'hiphopxutra-2026-dev'; // keep in sync with scripts/db.ts DEV_EVENT_ID
+const TEST_EVENT_ID = 'rehearsal'; // keep in sync with scripts/db.ts DEV_EVENT_ID
 
 // index.html says %EVENT_TITLE% where the event's name goes (page title, link previews); it comes from the same
 // VITE_EVENT_* variables the app reads (src/services/branding.ts).

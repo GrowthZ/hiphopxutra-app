@@ -1,13 +1,13 @@
 # Database dev (dữ liệu tập dượt)
 
-Dữ liệu tập dượt nằm ở **`events/hiphopxutra-2026-dev`**, cạnh dữ liệu giải thật `events/hiphopxutra-2026`, trong
-cùng Firestore của project `hiphopxutra2026`. Nhờ vậy có thể tập dượt **trên thiết bị thật** (điện thoại giám khảo,
+Dữ liệu tập dượt nằm ở **`events/rehearsal`**, cạnh dữ liệu giải thật `events/live`, trong
+cùng Firestore của project `sars20`. Nhờ vậy có thể tập dượt **trên thiết bị thật** (điện thoại giám khảo,
 máy LED, máy check-in) với mạng thật, mà không đụng tới dữ liệu giải.
 
 | Chạy | Dữ liệu |
 |---|---|
-| `bun run dev` / web trên Vercel | **Giải thật** `events/hiphopxutra-2026` |
-| `bun run dev:devdb` | **Dev** `events/hiphopxutra-2026-dev` (dải hồng **DỮ LIỆU DEV** luôn hiện ở đầu màn hình) |
+| `bun run dev` / web trên Vercel | **Giải thật** `events/live` |
+| `bun run dev:devdb` | **Dev** `events/rehearsal` (dải hồng **DỮ LIỆU DEV** luôn hiện ở đầu màn hình) |
 | `bun run db <lệnh> --dev` | Dev |
 | `TEST=true` trong `.env`, `bun run test:db` rồi `bun run dev` | **Dữ liệu mẫu trên emulator** của máy này (không cần mạng, không cần khoá, đủ tài khoản; xem mục 0) |
 
@@ -48,7 +48,7 @@ cho màn vòm).
 
 ## 1. Chuẩn bị (1 lần)
 
-1. Có khoá service account ở `secrets/service-account.json` (xem [firebase-setup.md](firebase-setup.md) mục 3).
+1. Có khoá service account ở `secrets/service-account.sars20.json` (xem [firebase-setup.md](firebase-setup.md) mục 3).
 2. Trên **giải thật** đã có: admin (`bun run db admin:list`) và đủ 9 tài khoản giám khảo (`/admin/cai-dat/giam-khao`).
    Lệnh `seed` chép các tài khoản này sang dev.
 
@@ -78,7 +78,7 @@ Các lệnh khác cũng chạy được với `--dev`, không hỏi xác nhận:
 ```bash
 bun run db stats --dev
 bun run db backup --dev                     # chụp lại giữa buổi tập để quay về đúng chỗ
-bun run db restore backups/hiphopxutra2026-dev-....json --dev
+bun run db restore backups/sars20-dev-....json --dev
 ```
 
 ## 3. Giới hạn: những thứ dev dùng chung với giải thật
