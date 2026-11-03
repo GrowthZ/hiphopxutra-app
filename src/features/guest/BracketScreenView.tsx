@@ -4,6 +4,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { CategoryType } from '../../domain/types';
 import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from './BracketTree';
+import { EVENT } from '../../services/branding';
 
 // /ket-qua/so-do: the knockout tree for everyone (phones, TV), live; also the 16:9 LED's "Sơ đồ knockout" scene
 // (kiosk: category and look set at /admin/led, no controls). Drawn on a fixed 1920×1080 canvas scaled to the window;
@@ -84,7 +85,7 @@ export const BracketScreenView: React.FC<{ category?: CategoryType; theme?: Brac
 
           {/* Header */}
           <header className={`absolute inset-x-0 top-0 flex h-[150px] items-center gap-8 px-12 ${dark ? 'border-b border-white/10 bg-black/40' : 'border-b border-zinc-200 bg-white'}`}>
-            <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-[110px] w-auto" />
+            <img src={EVENT.logoUrl} alt={EVENT.title} className="h-[110px] w-auto" />
             <div className="flex-1">
               <p className={`text-2xl font-bold uppercase tracking-[0.3em] ${dark ? 'text-amber-400/80' : 'text-zinc-400'}`}>Sơ đồ thi đấu</p>
               <h1 className="pb-1 font-condensed text-7xl font-black uppercase leading-[1.05]">Knockout</h1>
@@ -123,7 +124,7 @@ export const BracketScreenView: React.FC<{ category?: CategoryType; theme?: Brac
           )}
 
           <p className={`absolute inset-x-0 bottom-2 text-center text-sm font-bold uppercase tracking-widest ${dark ? 'text-white/30' : 'text-zinc-400'}`}>
-            HipHop Xứ Trà 2026 · Breaking U16 · Cập nhật trực tiếp
+            {[EVENT.byline, 'Cập nhật trực tiếp'].join(' · ')}
           </p>
         </div>
       </div>

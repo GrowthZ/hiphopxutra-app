@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { EVENT } from '../../services/branding';
 import { useTournament } from '../../state/TournamentContext';
 import {
   FileSpreadsheet,
@@ -27,7 +28,7 @@ export const GoogleSheetSyncModal: React.FC = () => {
 
   const handleCreateSheet = async () => {
     setFeedbackMsg(null);
-    const res = await createNewGoogleSheet('HIPHOP XỨ TRÀ 2026');
+    const res = await createNewGoogleSheet(EVENT.title);
     if (res.success) {
       setFeedbackMsg({ type: 'success', text: res.message });
       if (res.spreadsheetId) setInputUrl(res.spreadsheetId);

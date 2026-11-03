@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { EVENT } from '../../services/branding';
 import { useTournament } from '../../state/TournamentContext';
 import {
   Trophy,
@@ -66,14 +67,16 @@ export const Navbar: React.FC<{ onMenu?: () => void }> = ({ onMenu }) => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-condensed font-black text-lg tracking-wider text-zinc-900 uppercase group-hover:text-amber-600 transition-colors">
-                  HIPHOP XỨ TRÀ
+                  {EVENT.name}
                 </span>
-                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-300">
-                  U16 · 2026
-                </span>
+                {EVENT.badge && (
+                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-300">
+                    {EVENT.badge}
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-zinc-500 font-medium hidden sm:block leading-none mt-0.5">
-                Hệ Thống Chấm Điểm & Điều Hành Giải Đấu Breaking
+                Hệ Thống Chấm Điểm & Điều Hành Giải Đấu
               </p>
             </div>
           </button>

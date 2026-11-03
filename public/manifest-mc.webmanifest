@@ -1,8 +1,8 @@
 {
   "id": "/mc",
-  "name": "HIPHOP XỨ TRÀ 2026 · MC",
+  "name": "MC",
   "short_name": "MC",
-  "description": "Màn hình MC giải HIPHOP XỨ TRÀ 2026.",
+  "description": "Màn hình MC.",
   "lang": "vi",
   "start_url": "/mc",
   "scope": "/mc",

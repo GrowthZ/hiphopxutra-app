@@ -33,6 +33,7 @@ import {
   stripBreakerPrefix,
 } from '../../shared/placeholderAssets';
 import confetti from 'canvas-confetti';
+import { EVENT } from '../../services/branding';
 
 export const PrelimResultsView: React.FC = () => {
   const {
@@ -163,7 +164,7 @@ export const PrelimResultsView: React.FC = () => {
   if (!isLocked && scoredCount < MIN_SCORED_TO_SHOW) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center gap-6 px-6 text-center">
-        <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-28 w-auto" />
+        <img src={EVENT.logoUrl} alt={EVENT.title} className="h-28 w-auto" />
         <p className="font-condensed text-3xl font-black uppercase tracking-wider text-white">
           Kết quả vòng sơ loại Prelim · {activeCategory === 'newbie_1v1' ? 'Newbie 1vs1' : 'Pro 2vs2'}
         </p>
@@ -190,9 +191,11 @@ export const PrelimResultsView: React.FC = () => {
                 <span className="font-condensed font-black text-xl tracking-wider uppercase text-white">
                   KẾT QUẢ VÒNG SƠ LOẠI PRELIM
                 </span>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-zinc-800 text-amber-400 border border-zinc-700">
-                  U16 · 2026
-                </span>
+                {EVENT.badge && (
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-zinc-800 text-amber-400 border border-zinc-700">
+                    {EVENT.badge}
+                  </span>
+                )}
                 {/* Status indicator */}
                 {isLocked ? (
                   <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/60 shadow-sm animate-pulse">

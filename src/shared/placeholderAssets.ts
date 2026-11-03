@@ -1,4 +1,5 @@
 // High-fidelity Swiss sports breaking placeholders as clean SVG Data URLs
+import { escapeXml, EVENT } from '../services/branding';
 
 export const DEFAULT_MALE_AVATAR = `data:image/svg+xml;utf8,${encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
@@ -315,7 +316,7 @@ export const DEFAULT_JUDGE_FULL = `data:image/svg+xml;utf8,${encodeURIComponent(
   <!-- Bottom Crest Label -->
   <rect x="40" y="375" width="240" height="38" rx="6" fill="#09090b" fill-opacity="0.9" stroke="#f59e0b" stroke-width="1.5"/>
   <text x="160" y="395" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="900" font-size="14" fill="#ffffff" letter-spacing="1">HỘI ĐỒNG GIÁM KHẢO</text>
-  <text x="160" y="407" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="10" fill="#fbbf24" letter-spacing="2">HIPHOP XỨ TRÀ 2026</text>
+  <text x="160" y="407" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="10" fill="#fbbf24" letter-spacing="2">${escapeXml(EVENT.title.toLocaleUpperCase('vi'))}</text>
 </svg>
 `)}`;
 

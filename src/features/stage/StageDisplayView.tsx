@@ -10,6 +10,7 @@ import { AutomatedVictoryDisplay } from './AutomatedVictoryDisplay';
 import { ChampionPopup } from './ChampionPopup';
 import { DEFAULT_WINNER_DELAY, FLIP_MS, FLIP_STEP_MS, roundOffset, rowFlipMs } from '../../domain/reveal';
 import { BattleTheme, battlePalette } from './battleTheme';
+import { EVENT } from '../../services/branding';
 
 // Main battle on the 16:9 LED (/led). Drawn on a fixed 1920×1080 canvas and scaled to the window, so the HDMI
 // output is pixel-exact and the /admin/led preview is the same picture, smaller.
@@ -405,7 +406,7 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
             </span>
             <span className="h-[3px] flex-1 rounded-full bg-gradient-to-r from-amber-300 to-amber-300/0" />
           </div>
-          <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-[130px] w-auto shrink-0 drop-shadow-[0_0_30px_rgba(239,68,68,0.45)]" />
+          <img src={EVENT.logoUrl} alt={EVENT.title} className="h-[130px] w-auto shrink-0 drop-shadow-[0_0_30px_rgba(239,68,68,0.45)]" />
           <div className="flex flex-1 items-center gap-4">
             <span className="h-[3px] flex-1 rounded-full bg-gradient-to-l from-amber-300 to-amber-300/0" />
             <span className="rounded-lg bg-gradient-to-b from-amber-200 to-amber-400 px-5 py-2 font-condensed text-[32px] font-black uppercase leading-none text-zinc-950 shadow-lg">

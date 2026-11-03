@@ -1,7 +1,12 @@
-# Agent Guide — HIPHOP XỨ TRÀ 2026
+# Agent Guide — Hiphop tournament system (codebase-v1)
 
-Operating system for a U16 Breaking tournament: 9-judge scoring, Prelims Top 32,
-random 2vs2 team draw, battle bracket, and the LED stage display.
+Operating system for Hiphop dance tournaments, being generalised from its first event (a U16 Breaking
+tournament: 9-judge scoring, Prelims Top 32, random 2vs2 team draw, battle bracket, LED stage display).
+The live event runs from `main`; this branch must not deploy or touch its data (Vercel deploys are off here).
+
+Nothing about a particular event goes in the code: its name, edition, tagline, hashtag and logo come from the
+`VITE_EVENT_*` variables (`.env.example`), read by `src/services/branding.ts` (`EVENT`) and by `vite.config.ts`
+(`%EVENT_TITLE%` in index.html).
 
 Read `rules.md` before changing code. Project skills live in `.claude/skills/`.
 Product design (roles, user stories, URLs, LED control hooks): `docs/user-stories.md`.

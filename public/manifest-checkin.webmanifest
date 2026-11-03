@@ -1,8 +1,8 @@
 {
   "id": "/admin/check-in",
-  "name": "HIPHOP XỨ TRÀ 2026 · Check-in",
+  "name": "Check-in",
   "short_name": "Check-in",
-  "description": "Bàn check-in thí sinh giải HIPHOP XỨ TRÀ 2026.",
+  "description": "Bàn check-in thí sinh.",
   "lang": "vi",
   "start_url": "/admin/check-in",
   "scope": "/admin/check-in",

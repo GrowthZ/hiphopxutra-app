@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Build output is content-hashed, so a cached copy is always right.
-  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/logo.png') {
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/')) {
     event.respondWith(
       caches.match(request).then(
         (hit) =>

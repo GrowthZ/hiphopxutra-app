@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Delete, Loader2, Lock, UserRound } from 'lucide-react';
 import { lockRemainingMs } from '../services/judgeAccounts';
+import { EVENT } from '../services/branding';
 
 const PIN_LENGTH = 6;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
@@ -85,7 +86,7 @@ export const PinLoginScreen: React.FC<{
     <div className="min-h-[100dvh] bg-white text-zinc-900 flex flex-col items-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-sm flex flex-col gap-6 flex-1">
         <header className="flex items-center gap-3">
-          <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-14 w-auto" />
+          <img src={EVENT.logoUrl} alt={EVENT.title} className="h-14 w-auto" />
           <p className="text-[11px] font-bold text-red-600 uppercase tracking-wider">{portal}</p>
         </header>
 

@@ -4,6 +4,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../services/firebase';
 import { loginEmail } from '../../services/staffAccounts';
+import { EVENT } from '../../services/branding';
 
 const LAST_USERNAME_KEY = 'hiphop_xu_tra_last_username';
 
@@ -65,7 +66,7 @@ export const AdminLoginGate: React.FC = () => {
     <div className="min-h-screen bg-white text-zinc-900 flex items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-zinc-50 p-6 space-y-5">
         <div className="space-y-3">
-          <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-16 w-auto" />
+          <img src={EVENT.logoUrl} alt={EVENT.title} className="h-16 w-auto" />
           <h1 className="font-condensed text-3xl font-black uppercase">{checkIn ? 'Bàn check-in' : 'Bảng điều hành'}</h1>
         </div>
 

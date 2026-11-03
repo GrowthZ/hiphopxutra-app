@@ -311,16 +311,16 @@ test('LED follows the scene chosen at /admin/led', async ({ browser }) => {
 
   await admin.goto('/admin/led');
   await admin.getByRole('button', { name: 'Màn chờ (logo)' }).click();
-  await expect(led.getByText('Breaking U16')).toBeVisible();
+  await expect(led.getByText('Breaking U16', { exact: true })).toBeVisible();
 
   await admin.getByRole('button', { name: 'Bảng xếp hạng Prelim' }).click();
-  await expect(led.getByText('Breaking U16')).toBeHidden();
+  await expect(led.getByText('Breaking U16', { exact: true })).toBeHidden();
   await expect(led.getByText(/vòng sơ loại/i).first()).toBeVisible();
 
   await admin.getByRole('button', { name: 'Blackout' }).click();
-  await expect(led.getByText('Breaking U16')).toBeVisible();
+  await expect(led.getByText('Breaking U16', { exact: true })).toBeVisible();
   await admin.getByRole('button', { name: 'Bật lại LED' }).click();
-  await expect(led.getByText('Breaking U16')).toBeHidden();
+  await expect(led.getByText('Breaking U16', { exact: true })).toBeHidden();
   await context.close();
 });
 

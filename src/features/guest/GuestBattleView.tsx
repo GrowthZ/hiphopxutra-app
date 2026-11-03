@@ -7,6 +7,7 @@ import { getDancerAvatarUrl, getTeamPhotoUrl, stripBreakerPrefix } from '../../s
 import { QrImage } from '../../shared/QrImage';
 import { TeamThumb } from '../../shared/TeamPhoto';
 import { ArrowLeft, Check, ChevronRight, Copy, QrCode, Radio, Swords, X } from 'lucide-react';
+import { EVENT } from '../../services/branding';
 
 // Public battle pages: /ket-qua/nhanh-dau (bracket) and /ket-qua/tran/{slug} (one match).
 // They read the published copy, so a round's judge sides only appear after the admin reveals it.
@@ -39,7 +40,7 @@ export const GuestHeader: React.FC<{ current: 'prelim' | 'battle' }> = ({ curren
     <>
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2">
-          <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-10 w-auto" />
+          <img src={EVENT.logoUrl} alt={EVENT.title} className="h-10 w-auto" />
           <button
             onClick={() => setIsShareOpen(true)}
             className="flex items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"

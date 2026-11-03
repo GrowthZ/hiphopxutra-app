@@ -30,7 +30,7 @@ export async function createTournamentSpreadsheet(
       },
       body: JSON.stringify({
         properties: {
-          title: `${title} - Hệ Thống Chấm Điểm U16`,
+          title: `${title} - Hệ Thống Chấm Điểm`,
         },
         sheets: [
           { properties: { title: 'PRELIM_NEWBIE_1VS1', gridProperties: { frozenRowCount: 1 } } },

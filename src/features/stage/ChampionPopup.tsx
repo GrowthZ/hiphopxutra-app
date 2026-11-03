@@ -6,6 +6,7 @@ import { TeamPhoto } from '../../shared/TeamPhoto';
 import { getDancerHalfBodyUrl, getTeamPhotoUrl, stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { useTournament } from '../../state/TournamentContext';
 import { HIDDEN, x, yFromBottom } from './archLayout';
+import { EVENT } from '../../services/branding';
 
 /**
  * When the champion popup may show: the final is over, its result has lit up on the LED (`holdUntil`, the last pill
@@ -115,7 +116,7 @@ export const ChampionPopup: React.FC<{ match: BattleMatch; holdUntil: number; de
 
       {/* Logo */}
       <div style={zones.logo} className="led-rise flex items-center justify-center">
-        <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-full w-auto drop-shadow-[0_0_30px_rgba(251,191,36,0.5)]" />
+        <img src={EVENT.logoUrl} alt={EVENT.title} className="h-full w-auto drop-shadow-[0_0_30px_rgba(251,191,36,0.5)]" />
       </div>
 
       {/* Champion */}

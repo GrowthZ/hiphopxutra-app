@@ -5,6 +5,7 @@ import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from '../guest/BracketTree';
 import { ArchFrame } from './ArchFrame';
 import { ARCH_COLUMNS, ARCH_HEIGHT, ARCH_WIDTH, HIDDEN, MODULE_PX, yFromBottom } from './archLayout';
+import { EVENT } from '../../services/branding';
 
 // "Sơ đồ knockout" on the stepped-arch LED (/led?khung=vom), shown between battles. The tree fills the widest
 // rectangle the steps allow (every column but the outermost, which is too short), above the band the seated judges
@@ -42,7 +43,7 @@ export const ArchBracketView: React.FC<{ category: CategoryType; theme?: Bracket
 
       {/* Tower: logo, then what this is */}
       <div className="absolute flex items-center justify-center" style={{ left: ARCH_WIDTH * 0.36, width: ARCH_WIDTH * 0.28, top: yFromBottom(0.95), height: yFromBottom(0.865) - yFromBottom(0.95) }}>
-        <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-full w-auto drop-shadow-[0_0_30px_rgba(239,68,68,0.45)]" />
+        <img src={EVENT.logoUrl} alt={EVENT.title} className="h-full w-auto drop-shadow-[0_0_30px_rgba(239,68,68,0.45)]" />
       </div>
       <div className="absolute flex items-center justify-center" style={{ left: ARCH_WIDTH * 0.3, width: ARCH_WIDTH * 0.4, top: yFromBottom(0.855), height: yFromBottom(0.805) - yFromBottom(0.855) }}>
         <span className="whitespace-nowrap rounded-xl bg-gradient-to-b from-amber-200 to-amber-400 px-6 py-1.5 font-condensed text-[40px] font-black uppercase leading-none text-zinc-950">
@@ -76,7 +77,7 @@ export const ArchBracketView: React.FC<{ category: CategoryType; theme?: Bracket
       {/* Bottom band (hidden by the seated judges): event name only */}
       <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: yFromBottom(HIDDEN), bottom: 0 }}>
         <p className={`font-condensed text-[72px] font-black uppercase tracking-[0.35em] ${dark ? 'text-white/15' : 'text-zinc-300'}`}>
-          HipHop Xứ Trà 2026 · Breaking U16
+          {EVENT.byline}
         </p>
       </div>
     </ArchFrame>

@@ -8,6 +8,7 @@ import { PANEL_SIZE } from '../../domain/model';
 import { QrImage } from '../../shared/QrImage';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { Avatar, GenderBadge, isScored, LIVE_LIMIT, MIN_SCORED_TO_SHOW, QUALIFY, rankForDisplay } from './PrelimGuestView';
+import { EVENT } from '../../services/branding';
 
 // Landscape prelim leaderboard for the audience: /ket-qua/trinh-chieu (light, TV / projector) and
 // /ket-qua/trinh-chieu-led (dark, LED wall). Laid out on a fixed 1920x1080 stage scaled to the window, so it
@@ -263,8 +264,8 @@ export const PrelimScreenView: React.FC<{ theme?: Theme }> = ({ theme: start = '
         {/* Header */}
         <header className={`relative flex h-[150px] shrink-0 items-center gap-8 px-14 ${t.header}`}>
           <img
-            src="/logo.png"
-            alt="HipHop Xứ Trà U16"
+            src={EVENT.logoUrl}
+            alt={EVENT.title}
             className={`h-[110px] w-auto ${theme === 'led' ? 'drop-shadow-[0_0_25px_rgba(239,68,68,0.35)]' : ''}`}
           />
           <div className="flex-1">

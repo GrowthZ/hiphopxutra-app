@@ -20,7 +20,8 @@ export default defineConfig({
   webServer: {
     command: `bunx vite --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
-    env: { VITE_FIREBASE_EMULATORS: 'true' },
+    // Fixed event branding, whatever the local .env says (the LED test looks for the tagline).
+    env: { VITE_FIREBASE_EMULATORS: 'true', VITE_EVENT_NAME: 'Giải thử nghiệm', VITE_EVENT_EDITION: '2026', VITE_EVENT_TAGLINE: 'Breaking U16' },
     reuseExistingServer: true, // lets you keep `VITE_FIREBASE_EMULATORS=true bun run dev -- --port 3200` open while iterating
     timeout: 60_000,
   },

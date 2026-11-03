@@ -4,6 +4,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { soundFX } from '../../services/soundEffects';
 import { panelOfJudge } from '../../domain/model';
 import { getJudgeAvatarUrl, DEFAULT_JUDGE_AVATAR } from '../../shared/placeholderAssets';
+import { EVENT } from '../../services/branding';
 
 /** One line of the scoring guide: icon, what, how. */
 const Step: React.FC<{ icon: React.ReactNode; title: string; tone?: string; children: React.ReactNode }> = ({
@@ -46,7 +47,7 @@ export const JudgeWelcomeScreen: React.FC<{ onEnterPortal: () => void }> = ({ on
         className="pointer-events-none absolute inset-0 opacity-[0.04] bg-[repeating-linear-gradient(135deg,#fff_0_2px,transparent_2px_16px)]"
       />
 
-      <img src="/logo.png" alt="HipHop Xứ Trà U16" className="relative h-[clamp(2.75rem,8vh,4.5rem)] w-auto shrink-0" />
+      <img src={EVENT.logoUrl} alt={EVENT.title} className="relative h-[clamp(2.75rem,8vh,4.5rem)] w-auto shrink-0" />
 
       <main className="relative flex min-h-0 w-full max-w-sm flex-1 flex-col items-center justify-center py-2 text-center">
         <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/60">Xin chào giám khảo</p>
@@ -68,7 +69,7 @@ export const JudgeWelcomeScreen: React.FC<{ onEnterPortal: () => void }> = ({ on
         <h1 className="mt-3 max-w-full break-words font-condensed text-[clamp(2rem,5.5vh,2.75rem)] font-black uppercase leading-none">{name}</h1>
         <p className="mt-1 font-mono text-sm font-bold tracking-wider text-amber-400">{activeJudge.code}</p>
         <p className="mt-1.5 text-[13px] leading-snug text-white/75 [@media(max-height:620px)]:hidden">
-          Cảm ơn bạn đã ngồi “ghế nóng” HIPHOP XỨ TRÀ 2026. Chúc một ngày chấm thi công tâm, nhiều cảm hứng!
+          Cảm ơn bạn đã ngồi “ghế nóng” {EVENT.title}. Chúc một ngày chấm thi công tâm, nhiều cảm hứng!
         </p>
 
         {/* How to score today: only the parts this judge does */}
@@ -96,7 +97,7 @@ export const JudgeWelcomeScreen: React.FC<{ onEnterPortal: () => void }> = ({ on
         Vào bàn chấm điểm
         <ArrowRight className="h-5 w-5" />
       </button>
-      <p className="relative mt-3 shrink-0 text-[11px] font-bold uppercase tracking-[0.2em] text-white/35 [@media(max-height:620px)]:hidden">HIPHOP XỨ TRÀ 2026</p>
+      <p className="relative mt-3 shrink-0 text-[11px] font-bold uppercase tracking-[0.2em] text-white/35 [@media(max-height:620px)]:hidden">{EVENT.title}</p>
     </div>
   );
 };

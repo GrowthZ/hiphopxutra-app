@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { EVENT } from '../../services/branding';
 import confetti from 'canvas-confetti';
 import { Trophy, Award, Zap, Minimize2, Maximize2, X, Check } from 'lucide-react';
 import { BattleMatch, BattleSide } from '../../domain/types';
@@ -281,7 +282,7 @@ export const AutomatedVictoryDisplay: React.FC<AutomatedVictoryDisplayProps> = (
         <div className="relative bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 text-black py-2.5 px-6 flex items-center justify-between border-b-2 border-amber-200 shadow-md">
           <div className="flex items-center gap-2 font-mono font-black text-xs sm:text-sm tracking-widest uppercase">
             <Trophy className="w-4 h-4 text-black fill-black" />
-            <span>HIPHOP XỨ TRÀ 2026 · VÒNG CHUNG KẾT</span>
+            <span>{EVENT.title} · VÒNG CHUNG KẾT</span>
           </div>
 
           <div className="flex items-center gap-2">

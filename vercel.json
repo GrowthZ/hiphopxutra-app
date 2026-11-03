@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "codebase-v1": false
+    }
+  },
   "framework": "vite",
   "installCommand": "bun install",
   "buildCommand": "bun run build",

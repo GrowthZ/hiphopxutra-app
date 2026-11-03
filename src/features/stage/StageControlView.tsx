@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { EVENT } from '../../services/branding';
 import { ExternalLink, MonitorOff, Power, Sun, SunMedium, Moon, Swords, Trophy, Image, DoorOpen, PartyPopper, Network, Upload, Trash2, Loader2 } from 'lucide-react';
 import { uploadPhoto } from '../../services/media';
 import { useTournament } from '../../state/TournamentContext';
@@ -70,7 +71,7 @@ const IdleImageControl: React.FC<{ url?: string; onChange: (url: string) => void
       {url ? (
         <img src={url} alt="Ảnh màn chờ hiện tại" className="w-full rounded border border-zinc-200 bg-black object-contain aspect-[5/3]" />
       ) : (
-        <p className="px-1 text-xs text-zinc-500">Đang dùng màn chữ mặc định “HIPHOP XỨ TRÀ”.</p>
+        <p className="px-1 text-xs text-zinc-500">Đang dùng màn chữ mặc định “{EVENT.name}”.</p>
       )}
       <label
         className={`flex w-full items-center justify-center gap-2 rounded bg-zinc-900 px-3 py-2.5 text-sm font-bold text-white hover:bg-zinc-700 cursor-pointer focus-within:outline-2 focus-within:outline-amber-500 ${

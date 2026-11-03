@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { EVENT } from '../../services/branding';
 import { useTournament } from '../../state/TournamentContext';
 import { useStageState, DEFAULT_SCREEN_ID } from '../../state/useStage';
 import { IS_LED_PREVIEW } from '../../app/routes';
@@ -29,11 +30,15 @@ const StageIdleScreen: React.FC<{ imageUrl?: string }> = ({ imageUrl }) =>
     )
   ) : (
     <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center text-center px-6">
-      <p className="font-condensed font-black uppercase tracking-[0.3em] text-amber-400 text-[3vw]">Breaking U16</p>
+      {EVENT.tagline && (
+        <p className="font-condensed font-black uppercase tracking-[0.3em] text-amber-400 text-[3vw]">{EVENT.tagline}</p>
+      )}
       <h1 className="font-condensed font-black uppercase text-white leading-none text-[11vw] tracking-wide">
-        HIPHOP XỨ TRÀ
+        {EVENT.name}
       </h1>
-      <p className="font-condensed font-black text-zinc-500 text-[4vw] tracking-[0.4em]">2026</p>
+      {EVENT.edition && (
+        <p className="font-condensed font-black text-zinc-500 text-[4vw] tracking-[0.4em]">{EVENT.edition}</p>
+      )}
     </div>
   );
 

@@ -6,6 +6,7 @@ import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { GuestHeader } from './GuestBattleView';
 import { PANEL_SIZE, prelimJudgeIdsFor } from '../../domain/model';
+import { EVENT } from '../../services/branding';
 
 // Public prelim results (/ket-qua/prelim), phone first: one column, total score only; tap a dancer for details.
 // Reads the published copy: a dancer's scores appear only once all 4 prelim judges have scored (KG-06).
@@ -421,7 +422,7 @@ const DancerSheet: React.FC<{
             className="pointer-events-none absolute inset-0 opacity-[0.05] bg-[repeating-linear-gradient(135deg,#fff_0_2px,transparent_2px_14px)]"
           />
           <div className="relative flex flex-col items-center px-5 pb-5 pt-5 text-center">
-            <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-12 w-auto" />
+            <img src={EVENT.logoUrl} alt={EVENT.title} className="h-12 w-auto" />
             <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Vòng loại · {categoryLabel}</p>
 
             <div className="relative mt-4">
@@ -483,7 +484,7 @@ const DancerSheet: React.FC<{
               </p>
             )}
 
-            <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.25em] text-white/35">#HiphopXuTra2026</p>
+            {EVENT.hashtag && <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.25em] text-white/35">{EVENT.hashtag}</p>}
           </div>
         </article>
 

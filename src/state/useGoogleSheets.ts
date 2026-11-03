@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { EVENT } from '../services/branding';
 import { User } from 'firebase/auth';
 import { BattleMatch, Dancer, GoogleSheetConfig, Judge, Team2v2 } from '../domain/types';
 import { createTournamentSpreadsheet, syncAllTournamentData } from '../services/googleSheets';
 import { googleSignIn, initAuth, logout, setCachedAccessToken } from '../services/firebase';
 
 const CONFIG_KEY = 'hiphop_xu_tra_tournament_v1_sheetConfig';
-const DEFAULT_TITLE = 'HIPHOP XỨ TRÀ 2026';
+const DEFAULT_TITLE = EVENT.title;
 
 interface SheetData {
   newbieDancers: Dancer[];
@@ -76,7 +77,7 @@ export function useGoogleSheets(data: SheetData) {
         setSheetConfig({
           spreadsheetId: res.spreadsheetId,
           spreadsheetUrl: res.spreadsheetUrl || '',
-          spreadsheetTitle: `${title || DEFAULT_TITLE} - Hệ Thống Chấm Điểm U16`,
+          spreadsheetTitle: `${title || DEFAULT_TITLE} - Hệ Thống Chấm Điểm`,
           isConnected: true,
           lastSyncedAt: new Date().toLocaleTimeString('vi-VN'),
           isSyncing: false,

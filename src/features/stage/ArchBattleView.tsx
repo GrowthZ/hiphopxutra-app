@@ -1,3 +1,4 @@
+import { EVENT } from '../../services/branding';
 import React from 'react';
 import { useTournament } from '../../state/TournamentContext';
 import { BattleMatch, BattleRound, BattleSide } from '../../domain/types';
@@ -143,7 +144,7 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
 
           {/* Arch top: logo in the tower (kept off the top edge), category · stage · match on the step below */}
           <div style={box(0.36, 0.64, 0.95, 0.865)} className="flex items-center justify-center">
-            <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-full w-auto drop-shadow-[0_0_30px_rgba(239,68,68,0.45)]" />
+            <img src={EVENT.logoUrl} alt={EVENT.title} className="h-full w-auto drop-shadow-[0_0_30px_rgba(239,68,68,0.45)]" />
           </div>
           <div style={box(0.31, 0.69, 0.855, 0.805)} className="flex items-center justify-center">
             <span className="whitespace-nowrap rounded-xl bg-gradient-to-b from-amber-200 to-amber-400 px-6 py-1.5 font-condensed text-[40px] font-black uppercase leading-none text-zinc-950">
@@ -285,7 +286,7 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
 
           {/* Bottom band (hidden by the seated judges): event name only */}
           <div style={box(0.05, 0.95, HIDDEN, 0)} className="flex items-center justify-center">
-            <p className="font-condensed text-[72px] font-black uppercase tracking-[0.35em] text-white/15">HipHop Xứ Trà 2026 · Breaking U16</p>
+            <p className="font-condensed text-[72px] font-black uppercase tracking-[0.35em] text-white/15">{EVENT.byline}</p>
           </div>
 
           {/* Fanfare and confetti for the match winner; the result itself is shown in place above */}

@@ -5,6 +5,7 @@ import { usernameOf } from '../../services/staffAccounts';
 import { VIEW_PATHS } from '../../app/routes';
 import { InstallAppButton } from '../judge/InstallAppButton';
 import { CheckInView } from './CheckInView';
+import { EVENT } from '../../services/branding';
 
 /**
  * The check-in desk on /admin/check-in, for check-in accounts and admins alike. It installs as its own
@@ -28,7 +29,7 @@ export const CheckInDesk: React.FC = () => {
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="HipHop Xứ Trà U16" className="h-10 w-auto" />
+            <img src={EVENT.logoUrl} alt={EVENT.title} className="h-10 w-auto" />
             <span className="font-condensed text-lg font-black uppercase tracking-wide">Bàn check-in</span>
           </div>
           <button
