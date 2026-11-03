@@ -3,7 +3,7 @@ rules_version = '2';
 // Organizers: Google or BTC username accounts listed in events/{eventId}/admins/{email} with a role:
 //   'admin' (or no role) = everything; 'checkin' = check-in desk: read dancers, check in, register walk-ins;
 //   'editor' = "Cập nhật thí sinh": read dancers, change their name, real name, club, gender and photos.
-// Judges: email/password accounts gk-N@giamkhao.sars20.firebaseapp.com (see src/services/judgeAccounts.ts);
+// Judges: email/password accounts gk-N@giamkhao.bars20.firebaseapp.com (see src/services/judgeAccounts.ts);
 //         each judge may only write their own prelim score / battle vote, never other judges'.
 // LED PC: anonymous session, heartbeat only.
 service cloud.firestore {
@@ -19,7 +19,7 @@ service cloud.firestore {
       allow write: if request.auth != null
         && request.auth.token.email is string
         && (request.auth.token.email_verified == true
-          || request.auth.token.email.matches('^[a-z0-9._-]+@btc[.]sars20[.]firebaseapp[.]com$'))
+          || request.auth.token.email.matches('^[a-z0-9._-]+@btc[.]bars20[.]firebaseapp[.]com$'))
         && exists(realStaffEntry())
         && get(realStaffEntry()).data.get('role', 'admin') == 'admin';
     }
@@ -31,13 +31,13 @@ service cloud.firestore {
         return eventId == 'rehearsal' && !exists(own) ? realStaffEntry() : own;
       }
 
-      // BTC accounts (email/password on the made-up btc.sars20.firebaseapp.com domain) can't verify their email;
+      // BTC accounts (email/password on the made-up btc.bars20.firebaseapp.com domain) can't verify their email;
       // only an admin creates them, and they still need an entry in admins/.
       function isStaff() {
         return request.auth != null
           && request.auth.token.email is string
           && (request.auth.token.email_verified == true
-            || request.auth.token.email.matches('^[a-z0-9._-]+@btc[.]sars20[.]firebaseapp[.]com$'))
+            || request.auth.token.email.matches('^[a-z0-9._-]+@btc[.]bars20[.]firebaseapp[.]com$'))
           && exists(staffEntry());
       }
 
@@ -79,7 +79,7 @@ service cloud.firestore {
       function isJudge() {
         return request.auth != null
           && request.auth.token.email is string
-          && request.auth.token.email.matches('^gk-[0-9]+@giamkhao[.]sars20[.]firebaseapp[.]com$');
+          && request.auth.token.email.matches('^gk-[0-9]+@giamkhao[.]bars20[.]firebaseapp[.]com$');
       }
 
       function judgeId() {

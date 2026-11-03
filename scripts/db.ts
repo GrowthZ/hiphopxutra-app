@@ -28,12 +28,12 @@ import { buildSeed, SamplePhoto, SEED_STAGES, SeedStage } from '../src/domain/sa
 const ROOT = path.resolve(import.meta.dir, '..');
 const PROD_EVENT_ID = 'live'; // keep in sync with src/services/firestore.ts
 const DEV_EVENT_ID = 'rehearsal'; // keep in sync with .env.devdb
-const EMULATOR_PROJECT_ID = 'demo-sars20'; // keep in sync with src/services/firebase.ts
+const EMULATOR_PROJECT_ID = 'demo-bars20'; // keep in sync with src/services/firebase.ts
 const CLIENT_CONFIG = JSON.parse(readFileSync(path.join(ROOT, 'src/services/firebase.config.json'), 'utf8'));
 // One key per project, so a key for another project (e.g. the HipHop Xứ Trà one on main) is never picked up here.
 const KEY_FILE = path.join(ROOT, 'secrets', `service-account.${CLIENT_CONFIG.projectId}.json`);
 const SAMPLE_PHOTOS = path.join(ROOT, 'public', 'image', 'seed', 'manifest.json'); // written by scripts/sample-photos.ts
-const STAFF_EMAIL_DOMAIN = 'btc.sars20.firebaseapp.com'; // keep in sync with src/services/staffAccounts.ts
+const STAFF_EMAIL_DOMAIN = 'btc.bars20.firebaseapp.com'; // keep in sync with src/services/staffAccounts.ts
 const PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const KEEP_ON_RESET = ['admins', 'judgeSecrets', 'mcSecrets', 'staffSecrets'];
 // Emulator-only BTC logins (TEST=true): fixed, so testers can share them. Never created on the real project.
@@ -243,7 +243,7 @@ const commands: Record<string, () => Promise<void>> = {
     // MCs mc-1 (Caramel) 121212 and mc-2 (Fury) 343434.
     if (emulator) {
       for (let n = 1; n <= 9; n++) {
-        const email = `gk-${n}@giamkhao.sars20.firebaseapp.com`;
+        const email = `gk-${n}@giamkhao.bars20.firebaseapp.com`;
         const pin = String(n).repeat(6);
         const auth = getAuth();
         await auth.getUserByEmail(email).then(
@@ -253,7 +253,7 @@ const commands: Record<string, () => Promise<void>> = {
         await event.collection('judgeSecrets').doc(`gk-${n}`).set({ pin, updatedAt: Date.now() });
       }
       for (const [mcId, pin] of [['mc-1', '121212'], ['mc-2', '343434']]) {
-        const email = `${mcId}@mc.sars20.firebaseapp.com`;
+        const email = `${mcId}@mc.bars20.firebaseapp.com`;
         const auth = getAuth();
         await auth.getUserByEmail(email).then(
           (u) => auth.updateUser(u.uid, { password: pin }),

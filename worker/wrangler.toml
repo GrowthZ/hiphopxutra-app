@@ -1,14 +1,14 @@
 # Media Worker: `cd worker && npx wrangler deploy` (see HUONG-DAN-CHAY.md, mục Ảnh)
-name = "sars20-media"
+name = "bars20-media"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 
 [[r2_buckets]]
 binding = "MEDIA"
-bucket_name = "sars20-media"
+bucket_name = "bars20-media"
 
 [vars]
-FIREBASE_PROJECT_ID = "sars20"
+FIREBASE_PROJECT_ID = "bars20"
 EVENT_ID = "live"
 # Pages allowed to upload (comma separated); localhost is always allowed for development. Fill in once the
 # product has its own domain.

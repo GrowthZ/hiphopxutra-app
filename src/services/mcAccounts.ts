@@ -2,7 +2,7 @@ import { changePin, createPinAccount, PinAccountKind, pinSignIn, subscribePins }
 
 // The two MCs log in like the judges: a 6-digit PIN from the organizers (admin creates it on the judge accounts
 // page). They only read the published prelim data, the same as guests, so firestore.rules needs nothing extra.
-const MC_EMAIL_DOMAIN = 'mc.sars20.firebaseapp.com';
+const MC_EMAIL_DOMAIN = 'mc.bars20.firebaseapp.com';
 
 /** The two MCs; each picks the prelim panel they call on their screen (and can switch at any time). */
 export const MCS = [

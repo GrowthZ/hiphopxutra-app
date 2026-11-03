@@ -8,7 +8,7 @@
 const FOLDERS = ['dancers', 'teams', 'judges', 'placeholders'];
 const KEY_PATTERN = new RegExp(`^(${FOLDERS.join('|')})/[A-Za-z0-9_-]{1,80}\\.(webp|jpg|png)$`);
 const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
-const BTC_DOMAIN = '@btc.sars20.firebaseapp.com';
+const BTC_DOMAIN = '@btc.bars20.firebaseapp.com';
 const MAX_BYTES = 3 * 1024 * 1024;
 const ADMIN_CACHE_MS = 5 * 60 * 1000;
 

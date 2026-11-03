@@ -6,7 +6,7 @@ import { assertProdAuthUntouched, eventCollection, eventDoc, SHARES_PROD_AUTH, S
 // Organizer (BTC) accounts: email/password on a made-up domain, so staff only type a username.
 // firestore.rules accepts this domain without email verification; the role lives in admins/{email}.
 // Passwords are kept in staffSecrets (admin-only), like judge PINs, so an admin can hand them out again.
-export const STAFF_EMAIL_DOMAIN = 'btc.sars20.firebaseapp.com';
+export const STAFF_EMAIL_DOMAIN = 'btc.bars20.firebaseapp.com';
 export const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
 
 export const staffEmail = (username: string) => `${username.trim().toLowerCase()}@${STAFF_EMAIL_DOMAIN}`;

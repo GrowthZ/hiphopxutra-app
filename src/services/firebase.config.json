@@ -1,8 +1,8 @@
 {
-  "projectId": "sars20",
-  "appId": "1:640288183830:web:e4eae3562706ed96bec737",
-  "apiKey": "AIzaSyCXNbwN5ra0l8QE5VSbTzU8rQYfivfHyAo",
-  "authDomain": "sars20.firebaseapp.com",
-  "storageBucket": "sars20.firebasestorage.app",
-  "messagingSenderId": "640288183830"
+  "projectId": "bars20",
+  "appId": "1:442076317567:web:045004571d980f5f11bc4a",
+  "apiKey": "AIzaSyBM80ESbwbzqVdFS6AWLOPY-sdpMidoZs8",
+  "authDomain": "bars20.firebaseapp.com",
+  "storageBucket": "bars20.firebasestorage.app",
+  "messagingSenderId": "442076317567"
 }

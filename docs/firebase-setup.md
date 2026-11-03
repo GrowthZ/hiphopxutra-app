@@ -1,6 +1,6 @@
 # Cấu hình Firebase & quản trị dữ liệu
 
-Project Firebase: **`sars20`** · Dữ liệu giải: `events/live/…` trên Cloud Firestore.
+Project Firebase: **`bars20`** · Dữ liệu giải: `events/live/…` trên Cloud Firestore.
 
 ## 1. Một database chung cho cả dev và production
 
@@ -13,7 +13,7 @@ dùng **chung** dữ liệu và tài khoản đó.
 | Web trên Vercel (tự deploy khi push `main`) | **Database thật (prod)** | Ngày thi |
 | `bun run db <lệnh>` | **Database thật (prod)**, có hỏi xác nhận trước khi ghi/xoá | Quản trị admin, sao lưu, khôi phục, xoá dữ liệu |
 | `bun run dev:devdb` + `bun run db seed <giai-đoạn> --dev` | **Dữ liệu dev** `events/rehearsal` (cùng project) | Tập dượt trên thiết bị thật, xem [dev-database.md](dev-database.md) |
-| `bun run emulators` + `VITE_FIREBASE_EMULATORS=true bun run dev` | Emulator trên máy (project `demo-sars20`) | Thử nghiệm thoải mái, dữ liệu mất khi tắt |
+| `bun run emulators` + `VITE_FIREBASE_EMULATORS=true bun run dev` | Emulator trên máy (project `demo-bars20`) | Thử nghiệm thoải mái, dữ liệu mất khi tắt |
 | `bun run test:e2e` | Emulator (tự bật, tự tắt) | Kiểm tra trước khi deploy |
 
 > ⚠️ `bun run dev` dùng chung database thật, **mọi thao tác ở đó đều thay đổi dữ liệu giải thật**: bấm
@@ -23,12 +23,12 @@ dùng **chung** dữ liệu và tài khoản đó.
 
 ## 2. Cấu hình project lần đầu (Firebase Console)
 
-Mở [Firebase Console](https://console.firebase.google.com/project/sars20).
+Mở [Firebase Console](https://console.firebase.google.com/project/bars20).
 
 1. **Firestore** → *Create database* → vị trí `asia-southeast1` (Singapore) → chế độ **Production**.
 2. **Authentication → Sign-in method**, bật cả 3:
    - **Google**: admin đăng nhập `/admin`.
-   - **Email/Password**: tài khoản giám khảo `gk-N@giamkhao.sars20.firebaseapp.com` (PIN = mật khẩu).
+   - **Email/Password**: tài khoản giám khảo `gk-N@giamkhao.bars20.firebaseapp.com` (PIN = mật khẩu).
    - **Anonymous**: máy chiếu LED (`/led`) dùng để báo "LED đang online". Thiếu cái này, `/led` báo lỗi 400 khi mở.
 3. **Authentication → Settings → Authorized domains**: `localhost` có sẵn; **thêm domain Vercel**
    (vd. `hiphopxutra-app.vercel.app`) và domain riêng nếu có, nếu không đăng nhập Google sẽ báo `auth/unauthorized-domain`.
@@ -50,7 +50,7 @@ Mở [Firebase Console](https://console.firebase.google.com/project/sars20).
 Script `db` chạy với quyền quản trị (Admin SDK), bỏ qua `firestore.rules`, nên cần khoá riêng:
 
 1. Console → ⚙️ **Project settings → Service accounts** → **Generate new private key**.
-2. Lưu file tải về thành **`secrets/service-account.sars20.json`** trong thư mục dự án.
+2. Lưu file tải về thành **`secrets/service-account.bars20.json`** trong thư mục dự án.
    Thư mục `secrets/` đã nằm trong `.gitignore`, nên file này không bao giờ bị commit.
 
 > 🔐 Khoá này có **toàn quyền** với project. Không gửi qua chat/email, không đưa lên Drive, không commit.
@@ -85,7 +85,7 @@ Ví dụ:
 bun run db admin:add hoangdu.tpg@gmail.com "Hoàng"
 bun run db backup                                  # trước ngày thi, sau mỗi vòng
 bun run db reset                                   # sau buổi tập dượt, trước khi chạy thật
-bun run db restore backups/sars20-2026-11-01T08-00-00.json
+bun run db restore backups/bars20-2026-11-01T08-00-00.json
 ```
 
 Sau `reset`, admin mở `/admin` để app nạp lại dữ liệu mẫu (hoặc `restore` một bản sao lưu).
@@ -127,7 +127,7 @@ bun run db admin:add ban@gmail.com --emulator       # cửa sổ 3: cấp quyề
 ```
 
 Khi đăng nhập Google trên emulator, popup giả lập hiện ra: bấm **Add new account** rồi nhập đúng email vừa thêm.
-Emulator dùng project `demo-sars20` nên **không thể** gửi dữ liệu nhầm sang prod. Tắt emulator là dữ liệu mất.
+Emulator dùng project `demo-bars20` nên **không thể** gửi dữ liệu nhầm sang prod. Tắt emulator là dữ liệu mất.
 Emulator đọc thẳng `firestore.rules`, nên mỗi lần sửa rules hãy thử trên emulator trước khi `deploy:rules`.
 
 ## 6. Test end-to-end: `bun run test:e2e`
@@ -149,7 +149,7 @@ Lần đầu chạy cần `bunx playwright install chromium`. Khi test hỏng, x
 
 ```bash
 bun run test:e2e        # thử rules trên emulator
-bun run deploy:rules    # đẩy rules lên project sars20
+bun run deploy:rules    # đẩy rules lên project bars20
 ```
 
 ## 8. Checklist trước ngày thi

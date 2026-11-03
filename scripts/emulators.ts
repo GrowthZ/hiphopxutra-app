@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /// <reference types="bun" />
-// Runs the Firebase CLI against the local Auth + Firestore emulators (project demo-sars20, never production).
+// Runs the Firebase CLI against the local Auth + Firestore emulators (project demo-bars20, never production).
 // The Firestore emulator needs Java 21+: uses JAVA_HOME, else the newest JDK in ~/.jdks, else `java` on PATH.
 //
 //   bun scripts/emulators.ts start          keep the emulators running (UI off; data is dropped on exit)
@@ -11,7 +11,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-const PROJECT = 'demo-sars20'; // keep in sync with src/services/firebase.ts
+const PROJECT = 'demo-bars20'; // keep in sync with src/services/firebase.ts
 
 function javaHome(): string | undefined {
   if (process.env.JAVA_HOME) return process.env.JAVA_HOME;

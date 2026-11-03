@@ -2,7 +2,7 @@
 
 Operating system for Hiphop dance tournaments, being generalised from its first event (a U16 Breaking
 tournament: 9-judge scoring, Prelims Top 32, random 2vs2 team draw, battle bracket, LED stage display).
-The live event runs from `main` on its own Firebase project; this branch uses the product project `sars20`
+The live event runs from `main` on its own Firebase project; this branch uses the product project `bars20`
 (`src/services/firebase.config.json`, `.firebaserc`, `worker/wrangler.toml`). Vercel deploys stay off here until
 the product has its own Vercel project, since this repo's Vercel project serves the live event.
 
@@ -59,7 +59,7 @@ src/
   features/<area>/           one file per view or modal: admin, prelim, dancers, teams, battle, stage, judge,
                              guest, settings
   shared/placeholderAssets.ts fallback avatars and team images
-e2e/                         Playwright specs, run against the emulators (project demo-sars20)
+e2e/                         Playwright specs, run against the emulators (project demo-bars20)
 scripts/                     dev/maintenance scripts (see scripts/README.md)
 worker/                      Cloudflare Worker in front of the R2 photo bucket (admin-only upload, cached public GET)
 ```
@@ -81,7 +81,7 @@ worker/                      Cloudflare Worker in front of the R2 photo bucket (
   `meta/current` (activeMatchId, Top 32 locks), `votes/{matchId}`, `admins/{email}`. Rules: `firestore.rules`.
 - Admin clients write through `useSyncedCollection` (only changed fields). Judges never write those collections:
   scores go through `writePrelimScore` (one field), battle votes through `writeBattleVote` (`votes` doc).
-- Judges: Firebase email/password accounts `gk-N@giamkhao.sars20.firebaseapp.com`, PIN = password
+- Judges: Firebase email/password accounts `gk-N@giamkhao.bars20.firebaseapp.com`, PIN = password
   (`src/services/judgeAccounts.ts`; admins manage them at `/admin/cai-dat/giam-khao` through a secondary in-memory
   Auth instance). `firestore.rules` derives the judge id from that email, so keep the format in sync.
   PINs live in admin-only `judgeSecrets`; `judgeSessions` enforces one device per judge; `judgePresence` = heartbeat.
@@ -104,7 +104,7 @@ worker/                      Cloudflare Worker in front of the R2 photo bucket (
   `VITE_MEDIA_URL/upload/{folder}/{name}-{sha256}.webp` with the admin's Firebase ID token; the Worker checks the
   `admins` doc with that token. Content-hashed names = immutable caching. Dancers upload one half-body photo; the
   avatar is a crop of it (`avatarCrop`, % of the photo, editable later). `MediaStoragePanel` migrates old base64 photos.
-- Firebase project `sars20`; web hosted on Vercel (GitHub integration). MCP servers for Firebase and
+- Firebase project `bars20`; web hosted on Vercel (GitHub integration). MCP servers for Firebase and
   Vercel are declared in `.mcp.json`.
 - Dev and prod share one Firestore database; `VITE_FIREBASE_EMULATORS=true` switches the app to the local
   emulators. Setup, service-account key, `bun run db` and the emulator workflow: `docs/firebase-setup.md`.
