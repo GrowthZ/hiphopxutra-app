@@ -6,6 +6,10 @@ The live event runs from `main` on its own Firebase project; this branch uses th
 (`src/services/firebase.config.json`, `.firebaserc`, `worker/wrangler.toml`). Vercel deploys stay off here until
 the product has its own Vercel project, since this repo's Vercel project serves the live event.
 
+Branch `event/jungle` runs the Jungle event: branched from `codebase-v1`, it gets its own Firebase project, media
+Worker and Vercel project, and its branding in `.env.production` (setup: `docs/jungle-setup.md`). Product fixes land
+on `codebase-v1` and are merged in.
+
 Nothing about a particular event goes in the code: its name, edition, tagline, hashtag and logo come from the
 `VITE_EVENT_*` variables (`.env.example`), read by `src/services/branding.ts` (`EVENT`) and by `vite.config.ts`
 (`%EVENT_TITLE%` in index.html).

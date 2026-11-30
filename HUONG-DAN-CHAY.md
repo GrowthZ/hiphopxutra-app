@@ -1,5 +1,7 @@
 # Hướng dẫn chạy Localhost & Production
 
+> Giải **Jungle** (nhánh `event/jungle`): dựng hạ tầng riêng theo **[docs/jungle-setup.md](docs/jungle-setup.md)** trước.
+
 App là một **SPA tĩnh** (React + Vite): build ra thư mục `dist/` gồm HTML/JS/CSS, không cần server backend.
 Dữ liệu giải (thí sinh, điểm, đội, trận, phiếu) lưu trên **Cloud Firestore** và đồng bộ realtime giữa mọi thiết bị.
 Đăng nhập chạy qua **Firebase Auth** (cấu hình trong `src/services/firebase.config.json`, project `bars20`).

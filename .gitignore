@@ -7,6 +7,7 @@ coverage/
 .env*
 !.env.example
 !.env.devdb
+!.env.production
 .aistudio/
 secrets/
 backups/
