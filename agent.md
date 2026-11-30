@@ -1,8 +1,8 @@
-# Agent Guide — Hiphop tournament system (codebase-v1)
+# Agent Guide — CTBattle, Hiphop tournament system (codebase-v1)
 
-Operating system for Hiphop dance tournaments, being generalised from its first event (a U16 Breaking
+CTBattle is an operating system for Hiphop dance tournaments, being generalised from its first event (a U16 Breaking
 tournament: 9-judge scoring, Prelims Top 32, random 2vs2 team draw, battle bracket, LED stage display).
-The live event runs from `main` on its own Firebase project; this branch uses the product project `bars20`
+The live event runs from `main` on its own Firebase project; this branch, the CTBattle product, uses the Firebase project `bars20`
 (`src/services/firebase.config.json`, `.firebaserc`, `worker/wrangler.toml`). Vercel deploys stay off here until
 the product has its own Vercel project, since this repo's Vercel project serves the live event.
 
