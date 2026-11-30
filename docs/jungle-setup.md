@@ -1,9 +1,9 @@
 # Setup giải Jungle từ A đến Z
 
 Nhánh **`event/jungle`** tách từ `codebase-v1` (bản sản phẩm, không gắn với giải nào). Mỗi giải chạy trên **bộ hạ tầng
-riêng**, để dữ liệu, tài khoản giám khảo và ảnh của Jungle không lẫn với HipHop Xứ Trà (`main`) hay project sản phẩm `bars20`:
+riêng**, để dữ liệu, tài khoản giám khảo và ảnh của Jungle không lẫn với HipHop Xứ Trà (`main`) hay sản phẩm CTBattle (`codebase-v1`):
 
-| Thành phần | HipHop Xứ Trà | Sản phẩm (`codebase-v1`) | **Jungle (`event/jungle`)** |
+| Thành phần | HipHop Xứ Trà | Sản phẩm CTBattle (`codebase-v1`) | **Jungle (`event/jungle`)** |
 |---|---|---|---|
 | Firebase project (Firestore + Auth) | project riêng | `bars20` | **project mới**, vd `jungle-2026` |
 | Kho ảnh Cloudflare R2 + Worker | riêng | `bars20-media` | **`<project-id>-media`** |
