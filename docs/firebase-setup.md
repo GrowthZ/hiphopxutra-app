@@ -163,17 +163,23 @@ bun run deploy:rules    # đẩy rules lên project bars20
 - [ ] `/admin/led` hiện "LED đang online" khi máy chiếu mở `/led`.
 - [ ] Trong ngày: `bun run db backup` sau mỗi vòng.
 
-## 9. MCP cho Claude Code (Firebase & Vercel)
+## 9. MCP cho Claude Code (Firebase, Vercel, Cloudflare)
 
-`.mcp.json` khai báo 2 MCP server cho dự án, giúp Claude đọc/ghi Firestore, xem Auth, deploy rules (Firebase)
-và xem các bản deploy, log build (Vercel):
+`.mcp.json` khai báo các MCP server cho dự án, để Claude tự thao tác ở từng bên:
 
-| Server | Chạy bằng | Đăng nhập |
-|---|---|---|
-| `firebase` | `bun x firebase mcp` (firebase-tools trong devDependencies, project lấy từ `.firebaserc`) | `bunx firebase login` một lần |
-| `vercel` | `https://mcp.vercel.com` | Trong Claude Code gõ `/mcp` → `vercel` → Authenticate (OAuth) |
+| Server | Làm được | Chạy bằng | Đăng nhập |
+|---|---|---|---|
+| `firebase` | Tạo project/web app, lấy `firebaseConfig`, đọc/ghi Firestore, xem Auth, rules | `node node_modules/firebase-tools/... mcp --only core,firestore,auth` (firebase-tools trong devDependencies, project lấy từ `.firebaserc`; cần `bun install` trước) | `bunx firebase login` một lần |
+| `vercel` | Xem project, bản deploy, log build | `https://mcp.vercel.com` | `/mcp` → `vercel` → Authenticate (OAuth) |
+| `cloudflare-bindings` | Tạo/xem bucket R2, Worker, KV | `https://bindings.mcp.cloudflare.com/mcp` | `/mcp` → `cloudflare-bindings` → Authenticate (OAuth) |
+| `cloudflare-observability` | Log và lỗi của Worker ảnh | `https://observability.mcp.cloudflare.com/mcp` | `/mcp` → `cloudflare-observability` → Authenticate (OAuth) |
 
-Lần đầu mở Claude Code trong thư mục này sẽ được hỏi có cho phép 2 server không; chọn đồng ý.
+GitHub dùng `gh` CLI (`gh auth login`), không cần MCP. Deploy Worker vẫn chạy `npx wrangler deploy` (mục 0b của
+HUONG-DAN-CHAY.md).
+
+Lần đầu mở Claude Code trong thư mục này sẽ được hỏi có cho phép các server không; chọn đồng ý.
+Firebase MCP được chạy thẳng bằng `node` (không qua `bun x`) và chỉ nạp nhóm công cụ app dùng, để khởi động kịp
+trước giới hạn 30 giây của Claude Code.
 Firebase MCP dùng quyền của tài khoản Google đã `firebase login`, nên ghi thẳng vào **prod**; hãy yêu cầu Claude
 `bun run db backup` trước khi nhờ nó sửa dữ liệu.
 

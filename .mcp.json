@@ -2,17 +2,21 @@
   "mcpServers": {
     "firebase": {
       "type": "stdio",
-      "command": "bun",
-      "args": [
-        "x",
-        "firebase",
-        "mcp"
-      ],
+      "command": "node",
+      "args": ["node_modules/firebase-tools/lib/bin/firebase.js", "mcp", "--dir", ".", "--only", "core,firestore,auth"],
       "env": {}
     },
     "vercel": {
       "type": "http",
       "url": "https://mcp.vercel.com"
+    },
+    "cloudflare-bindings": {
+      "type": "http",
+      "url": "https://bindings.mcp.cloudflare.com/mcp"
+    },
+    "cloudflare-observability": {
+      "type": "http",
+      "url": "https://observability.mcp.cloudflare.com/mcp"
     }
   }
 }
