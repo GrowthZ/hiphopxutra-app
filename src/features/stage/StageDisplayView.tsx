@@ -362,7 +362,9 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
   const rowH = roundRows.length > 3 ? 40 : 48;
   const cols = `220px repeat(${Math.max(judges.length, 1)}, minmax(0, 1fr))`;
 
-  const photoBox = isTeamMatch(match) ? 'bottom-[275px] w-[860px]' : 'bottom-0 w-[720px]';
+  // 1vs1: a 3:4 half-body 525x700, centred in its corner, so head to arms sit above the name bar (555) and only the
+  // waist goes behind the bar and the judge table.
+  const photoBox = isTeamMatch(match) ? 'bottom-[275px] w-[860px]' : 'h-[700px] w-[640px]';
 
   const photo = (side: BattleSide, color: 'red' | 'blue') => {
     const shadow = `${p.photoShadow} ${
@@ -441,7 +443,7 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
           />
         )}
 
-        {/* Corner photos (behind everything else). A 1vs1 half-body runs down behind the judge table; a 2vs2 photo is
+        {/* Corner photos (behind everything else). A 1vs1 half-body is sized so only the waist goes behind the bars; a 2vs2 photo is
             usually landscape, so it gets a wider box that ends a little under the name bar, keeping the team in view.
             Both hang from the top of their box, so the heads sit just under the labels whatever the photo's shape */}
         <div key={`rp-${entranceKey}`} style={{ top: PHOTO_TOP }} className={`absolute left-[20px] ${photoBox} transition-all duration-700 ${dim('red')} ${isEntranceActive ? 'animate-entrance-left' : ''}`}>
