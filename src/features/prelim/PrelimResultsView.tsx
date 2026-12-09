@@ -359,7 +359,7 @@ export const PrelimResultsView: React.FC = () => {
                   <strong className="text-amber-400 font-bold">
                     Top {effectiveMode === 'top10' ? '10' : '15'}
                   </strong>{' '}
-                  thí sinh có điểm số cao nhất. Toàn bộ danh sách 40 thí sinh và {QUALIFY} Vé Vàng chính thức
+                  thí sinh có điểm số cao nhất. Toàn bộ danh sách {currentDancers.length} thí sinh và {QUALIFY} Vé Vàng chính thức
                   sẽ được công bố ngay khi Ban Giám Khảo hoàn tất chấm điểm.
                 </p>
               </div>
@@ -372,7 +372,7 @@ export const PrelimResultsView: React.FC = () => {
                 className="flex items-center gap-2 px-3.5 py-2 rounded bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-black text-xs uppercase tracking-wider transition-transform active:scale-95 cursor-pointer shadow-lg shadow-amber-500/20"
               >
                 <Lock className="w-3.5 h-3.5" />
-                <span>Khóa & Công Bố Toàn Bộ 40 Thí Sinh</span>
+                <span>Khóa & Công Bố Toàn Bộ {currentDancers.length} Thí Sinh</span>
               </button>
             </div>
           </div>
@@ -392,7 +392,7 @@ export const PrelimResultsView: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
-                  Toàn bộ 40 thí sinh đã hoàn thành bài thi sơ loại. {QUALIFY} thí sinh xếp hạng 1 đến {QUALIFY}
+                  Toàn bộ {currentDancers.length} thí sinh đã hoàn thành bài thi sơ loại. {QUALIFY} thí sinh xếp hạng 1 đến {QUALIFY}
                   được trao <strong className="text-amber-400 font-bold">VÉ VÀNG BATTLE</strong> để bước
                   vào vòng đấu trực tiếp (Knock-out Stage).
                 </p>
@@ -485,7 +485,7 @@ export const PrelimResultsView: React.FC = () => {
                       <span className="font-mono font-black text-2xl text-slate-200">
                         {Math.round(top2.prelimScoreTotal)}
                       </span>
-                      <span className="text-[10px] text-zinc-500 font-mono">/ 400</span>
+                      <span className="text-[10px] text-zinc-500 font-mono">/ {PRELIM_JUDGES * 100}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-zinc-400 mt-1">
@@ -495,7 +495,7 @@ export const PrelimResultsView: React.FC = () => {
                     </span>
                   </div>
                   {/* 4 Judges mini breakdown */}
-                  <div className="grid grid-cols-4 gap-1 mt-2.5">
+                  <div className="grid gap-1 mt-2.5" style={{ gridTemplateColumns: `repeat(${PRELIM_JUDGES}, minmax(0, 1fr))` }}>
                     {panelJudges(top2).map((j) => (
                       <div key={j.id} className="bg-zinc-800/80 rounded px-1 py-1 text-center border border-zinc-700/60">
                         <div className="text-[9px] font-mono text-zinc-400 truncate font-semibold">
@@ -563,7 +563,7 @@ export const PrelimResultsView: React.FC = () => {
                       <span className="font-mono font-black text-3xl text-amber-400">
                         {Math.round(top1.prelimScoreTotal)}
                       </span>
-                      <span className="text-xs text-amber-500/70 font-mono">/ 400</span>
+                      <span className="text-xs text-amber-500/70 font-mono">/ {PRELIM_JUDGES * 100}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-zinc-400 mt-1">
@@ -573,7 +573,7 @@ export const PrelimResultsView: React.FC = () => {
                     </span>
                   </div>
                   {/* 4 Judges mini breakdown */}
-                  <div className="grid grid-cols-4 gap-1 mt-2.5">
+                  <div className="grid gap-1 mt-2.5" style={{ gridTemplateColumns: `repeat(${PRELIM_JUDGES}, minmax(0, 1fr))` }}>
                     {panelJudges(top1).map((j) => (
                       <div key={j.id} className="bg-amber-950/40 rounded px-1 py-1 text-center border border-amber-800/50">
                         <div className="text-[9px] font-mono text-amber-300/80 truncate font-semibold">
@@ -641,7 +641,7 @@ export const PrelimResultsView: React.FC = () => {
                       <span className="font-mono font-black text-2xl text-amber-500/90">
                         {Math.round(top3.prelimScoreTotal)}
                       </span>
-                      <span className="text-[10px] text-zinc-500 font-mono">/ 400</span>
+                      <span className="text-[10px] text-zinc-500 font-mono">/ {PRELIM_JUDGES * 100}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-zinc-400 mt-1">
@@ -651,7 +651,7 @@ export const PrelimResultsView: React.FC = () => {
                     </span>
                   </div>
                   {/* 4 Judges mini breakdown */}
-                  <div className="grid grid-cols-4 gap-1 mt-2.5">
+                  <div className="grid gap-1 mt-2.5" style={{ gridTemplateColumns: `repeat(${PRELIM_JUDGES}, minmax(0, 1fr))` }}>
                     {panelJudges(top3).map((j) => (
                       <div key={j.id} className="bg-zinc-800/80 rounded px-1 py-1 text-center border border-zinc-700/60">
                         <div className="text-[9px] font-mono text-zinc-400 truncate font-semibold">

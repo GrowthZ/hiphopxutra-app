@@ -105,8 +105,9 @@ const THEMES: Record<
     live: 'bg-red-600/20 text-red-400 ring-1 ring-red-500/50 shadow-[0_0_30px_rgba(239,68,68,0.4)]',
     official: 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/50',
     qr: 'bg-white/5 ring-1 ring-white/15',
-    row: 'bg-white/[0.06] ring-1 ring-white/10 backdrop-blur-sm',
-    rank: 'text-white/40',
+    // Solid, framed rows: they must read clearly over a busy backdrop image (VITE_EVENT_BACKDROP_URL) too.
+    row: 'bg-zinc-950/85 ring-2 ring-white/30 shadow-[0_8px_30px_rgba(0,0,0,0.6)] backdrop-blur-md',
+    rank: 'bg-white/15 text-white ring-1 ring-white/30',
     name: 'text-white',
     score: 'bg-gradient-to-b from-white to-white/70 bg-clip-text text-transparent',
     empty: 'text-white/20',
@@ -118,17 +119,17 @@ const THEMES: Record<
     flash: 'led-flash',
     medal: [
       {
-        card: 'bg-gradient-to-br from-amber-500/30 via-amber-400/10 to-transparent ring-2 ring-amber-400/80 shadow-[0_0_60px_rgba(251,191,36,0.35)]',
+        card: 'bg-gradient-to-br from-amber-700/90 via-zinc-950/90 to-zinc-950/90 ring-[3px] ring-amber-400 shadow-[0_0_60px_rgba(251,191,36,0.35)]',
        
         score: 'bg-gradient-to-b from-amber-100 to-amber-400 bg-clip-text text-transparent',
       },
       {
-        card: 'bg-gradient-to-br from-zinc-300/25 via-zinc-300/5 to-transparent ring-2 ring-zinc-300/70 shadow-[0_0_50px_rgba(212,212,216,0.25)]',
+        card: 'bg-gradient-to-br from-zinc-500/90 via-zinc-950/90 to-zinc-950/90 ring-[3px] ring-zinc-200 shadow-[0_0_50px_rgba(212,212,216,0.25)]',
        
         score: 'bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-transparent',
       },
       {
-        card: 'bg-gradient-to-br from-orange-500/30 via-orange-400/5 to-transparent ring-2 ring-orange-400/70 shadow-[0_0_50px_rgba(251,146,60,0.3)]',
+        card: 'bg-gradient-to-br from-orange-700/90 via-zinc-950/90 to-zinc-950/90 ring-[3px] ring-orange-400 shadow-[0_0_50px_rgba(251,146,60,0.3)]',
        
         score: 'bg-gradient-to-b from-orange-100 to-orange-400 bg-clip-text text-transparent',
       },
@@ -403,7 +404,7 @@ const LiveBoard: React.FC<{ dancers: Dancer[]; flashing: string | null; theme: T
             style={rise(i + 3)}
             className={`led-rise flex h-[94px] items-center gap-6 rounded-2xl px-6 ${t.row} ${d.id === flashing ? t.flash : ''}`}
           >
-            <span className={`w-14 text-center font-condensed text-5xl font-black tabular-nums ${t.rank}`}>{i + 4}</span>
+            <span className={`w-16 shrink-0 rounded-xl py-1 text-center font-condensed text-5xl font-black tabular-nums ${t.rank}`}>{i + 4}</span>
             <Avatar dancer={d} size="h-16 w-16 text-3xl" dark={theme === 'led'} />
             <span className={`min-w-0 flex-1 truncate font-condensed text-5xl font-black uppercase ${t.name}`}>{stripBreakerPrefix(d.name)}</span>
             <span className="origin-right scale-150">
@@ -448,32 +449,49 @@ const PodiumCard: React.FC<{ dancer: Dancer; rank: number; big?: boolean; flashi
   );
 };
 
-/** Official: the 32 qualifiers in 4 columns. */
+/**
+ * Columns for the official list, so any cut-off fills the screen: up to 4 in one column, 16 in 2 (8 rows), 24 in 3,
+ * 32 in 4. Rows share the height evenly, and each row sizes its text from its own height.
+ */
+export const qualifiedColumns = (n: number) => (n <= 4 ? 1 : Math.min(4, Math.ceil(n / 8)));
+
+/** Official: the qualifiers in column-major order, filling the whole body whatever the cut-off (Top 16, Top 32...). */
 const QualifiedGrid: React.FC<{ dancers: Dancer[]; flashing: string | null; theme: Theme }> = ({ dancers, flashing, theme }) => {
   const t = THEMES[theme];
+  const cols = qualifiedColumns(dancers.length);
+  const rows = Math.max(1, Math.ceil(dancers.length / cols));
   return (
-    <div>
-      <p className={`mb-6 font-condensed text-4xl font-black uppercase ${t.qualifiedTitle}`}>Top {QUALIFY} vào vòng Battle</p>
-      <ol className="grid grid-flow-col grid-cols-4 grid-rows-8 gap-x-6 gap-y-3">
+    <div className="flex h-full flex-col">
+      <p className={`mb-6 shrink-0 font-condensed text-4xl font-black uppercase ${t.qualifiedTitle}`}>Top {QUALIFY} vào vòng Battle</p>
+      <ol
+        className="grid min-h-0 flex-1 grid-flow-col gap-x-6 gap-y-3"
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
+      >
         {dancers.map((d, i) => {
           const m = i < 3 ? t.medal[i] : null;
           return (
             <li
               key={d.id}
               style={rise(i)}
-              className={`led-rise relative flex h-[78px] items-center gap-3 overflow-hidden rounded-xl px-4 ${m ? m.card : t.row} ${
+              className={`led-rise relative flex max-h-[180px] items-center gap-5 overflow-hidden rounded-xl px-5 [container-type:size] ${m ? m.card : t.row} ${
                 d.id === flashing ? t.flash : ''
               }`}
             >
               {m ? (
-                <RankEmblem rank={i + 1} className={i === 0 ? 'h-[74px]' : 'h-[62px]'} glow={theme === 'led'} />
+                <RankEmblem rank={i + 1} className={i === 0 ? 'h-[95cqh]' : 'h-[80cqh]'} glow={theme === 'led'} />
               ) : (
-                <span className={`flex h-11 min-w-11 items-center justify-center rounded-full px-1.5 font-condensed text-2xl font-black tabular-nums ${t.rank}`}>
+                <span
+                  className={`flex aspect-square h-[58cqh] shrink-0 items-center justify-center rounded-full font-condensed text-[length:min(34cqh,56px)] font-black tabular-nums ${t.rank}`}
+                >
                   {i + 1}
                 </span>
               )}
-              <span className={`min-w-0 flex-1 truncate font-condensed text-3xl font-black uppercase ${t.name}`}>{stripBreakerPrefix(d.name)}</span>
-              <span className={`font-condensed text-4xl font-black tabular-nums ${m ? m.score : t.score}`}>{d.prelimScoreTotal}</span>
+              <span className={`min-w-0 flex-1 truncate font-condensed text-[length:min(44cqh,72px)] font-black uppercase leading-none ${t.name}`}>
+                {stripBreakerPrefix(d.name)}
+              </span>
+              <span className={`font-condensed text-[length:min(54cqh,88px)] font-black tabular-nums leading-none ${m ? m.score : t.score}`}>
+                {d.prelimScoreTotal}
+              </span>
             </li>
           );
         })}
