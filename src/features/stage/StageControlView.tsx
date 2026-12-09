@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { EVENT } from '../../services/branding';
-import { ExternalLink, MonitorOff, Power, Sun, SunMedium, Moon, Swords, Trophy, Image, DoorOpen, PartyPopper, Network, Upload, Trash2, Loader2 } from 'lucide-react';
-import { uploadPhoto } from '../../services/media';
+import { ExternalLink, MonitorOff, Power, Sun, SunMedium, Moon, Swords, Trophy, Image, DoorOpen, PartyPopper, Network, Upload, Trash2, Loader2, Play, Square } from 'lucide-react';
+import { uploadPhoto, uploadVideo } from '../../services/media';
 import { useTournament } from '../../state/TournamentContext';
 import { useStageController, DEFAULT_SCREEN_ID } from '../../state/useStage';
 import { VIEW_PATHS } from '../../app/routes';
-import { StageSceneType, StageState } from '../../domain/types';
+import { StageSceneType, StageState, StageVideo } from '../../domain/types';
 import { FORMAT } from '../../services/tournamentFormat';
 import { bracketLabel } from '../../domain/format';
 
@@ -98,11 +98,82 @@ const IdleImageControl: React.FC<{ url?: string; onChange: (url: string) => void
   );
 };
 
+/**
+ * Standby screen videos: upload MP4s (≤ 95MB, compressed beforehand), then play one on the LED or stop it.
+ * The LED downloads every listed video ahead of time, so keep only the ones the event needs.
+ */
+const IdleVideoControl: React.FC<{
+  videos: StageVideo[];
+  playing?: string;
+  onChange: (videos: StageVideo[], playing?: string) => void;
+  onPlay: (url: string) => void;
+}> = ({ videos, playing, onChange, onPlay }) => {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setBusy(`${file.name} (${Math.round(file.size / 1024 / 1024)}MB)`);
+    setError(null);
+    try {
+      const url = await uploadVideo(file);
+      if (!videos.some((v) => v.url === url)) onChange([...videos, { name: file.name.replace(/\.[^.]+$/, ''), url }]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const remove = (video: StageVideo) =>
+    window.confirm(`Bỏ video “${video.name}” khỏi danh sách?`) &&
+    onChange(
+      videos.filter((v) => v.url !== video.url),
+      video.url === playing ? '' : undefined
+    );
+  return (
+    <section className="rounded-lg border border-zinc-200 bg-white p-3 space-y-2">
+      <h2 className="px-1 text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">Video màn chờ</h2>
+      {videos.map((video) => {
+        const active = video.url === playing;
+        return (
+          <div key={video.url} className={`flex items-center gap-2 rounded border px-2 py-1.5 ${active ? 'border-emerald-500 bg-emerald-50' : 'border-zinc-200'}`}>
+            <button
+              onClick={() => onPlay(active ? '' : video.url)}
+              aria-pressed={active}
+              className={`flex flex-1 min-w-0 items-center gap-2 text-left text-sm font-bold cursor-pointer ${active ? 'text-emerald-700' : 'text-zinc-800'}`}
+            >
+              {active ? <Square className="w-4 h-4 shrink-0" /> : <Play className="w-4 h-4 shrink-0" />}
+              <span className="truncate">{video.name}</span>
+              {active && <span className="ml-auto shrink-0 text-[11px]">Đang phát · bấm để dừng</span>}
+            </button>
+            <button onClick={() => remove(video)} aria-label={`Bỏ video ${video.name}`} className="p-1 text-zinc-400 hover:text-red-600 cursor-pointer">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        );
+      })}
+      <label
+        className={`flex w-full items-center justify-center gap-2 rounded bg-zinc-900 px-3 py-2.5 text-sm font-bold text-white hover:bg-zinc-700 cursor-pointer focus-within:outline-2 focus-within:outline-amber-500 ${
+          busy ? 'pointer-events-none opacity-60' : ''
+        }`}
+      >
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+        <span className="truncate">{busy ? `Đang tải ${busy}…` : 'Tải video lên'}</span>
+        <input type="file" accept="video/mp4" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={Boolean(busy)} />
+      </label>
+      <p className="px-1 text-[11px] text-zinc-500">
+        MP4 tối đa 95MB, nên nén trước (H.264, giữ độ phân giải và fps gốc). Video phát không tiếng, lặp lại, thay cho ảnh màn
+        chờ. Máy LED tải sẵn mọi video trong danh sách.
+      </p>
+      {error && <p role="alert" className="px-1 text-xs font-bold text-red-600">{error}</p>}
+    </section>
+  );
+};
+
 export const StageControlView: React.FC = () => {
   const { authUser, matches, activeMatch, setActiveMatchId, judges, triggerTeamEntrance, triggerVictoryAnimation } =
     useTournament();
   const [archPreview, setArchPreview] = useState(false);
-  const { state, error, isScreenOnline, setScene, setCategory, setTheme, setBlackout, setArchEdge, setBracketTheme, setIdleImage } =
+  const { state, error, isScreenOnline, setScene, setCategory, setTheme, setBlackout, setArchEdge, setBracketTheme, setIdleImage, setIdleVideos, playIdleVideo } =
     useStageController(
     DEFAULT_SCREEN_ID,
     authUser?.email ?? ''
@@ -259,7 +330,12 @@ export const StageControlView: React.FC = () => {
             })}
           </section>
 
-          {(state.scene === 'idle' || state.blackout) && <IdleImageControl url={state.idleImageUrl} onChange={setIdleImage} />}
+          {(state.scene === 'idle' || state.blackout) && (
+            <>
+              <IdleVideoControl videos={state.idleVideos ?? []} playing={state.idleVideoUrl} onChange={setIdleVideos} onPlay={playIdleVideo} />
+              <IdleImageControl url={state.idleImageUrl} onChange={setIdleImage} />
+            </>
+          )}
 
           {(state.scene === 'prelim_leaderboard' || state.scene === 'bracket') && (
             <section className="rounded-lg border border-zinc-200 bg-white p-3 space-y-2">

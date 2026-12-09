@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { StageVideo } from '../../domain/types';
 import { EVENT } from '../../services/branding';
 import { useTournament } from '../../state/TournamentContext';
 import { useStageState, DEFAULT_SCREEN_ID } from '../../state/useStage';
@@ -13,22 +14,66 @@ import { ArchFrame } from './ArchFrame';
 
 const CURSOR_HIDE_MS = 3000;
 
+// Standby videos, downloaded whole into memory one after the other: playback and looping then never touch the
+// venue network, and switching between videos is instant. url -> object URL; kept for the page's lifetime.
+const videoCache = new Map<string, Promise<string | null>>();
+let downloadQueue: Promise<unknown> = Promise.resolve();
+
+function preloadVideo(url: string) {
+  let entry = videoCache.get(url);
+  if (!entry) {
+    entry = downloadQueue.then(() =>
+      fetch(url)
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => (blob ? URL.createObjectURL(blob) : null))
+        .catch(() => null)
+    );
+    // A failed download is retried the next time the list changes.
+    entry.then((blobUrl) => blobUrl || videoCache.delete(url));
+    videoCache.set(url, entry);
+    downloadQueue = entry;
+  }
+  return entry;
+}
+
+/** Object URLs of the standby videos downloaded so far (none in the admin preview: it streams instead). */
+function usePreloadedVideos(videos: StageVideo[] = []) {
+  const [ready, setReady] = useState<Record<string, string>>({});
+  const key = videos.map((v) => v.url).join('|');
+  useEffect(() => {
+    if (IS_LED_PREVIEW) return;
+    let live = true;
+    for (const { url } of videos) {
+      preloadVideo(url).then((blobUrl) => {
+        if (live && blobUrl) setReady((r) => (r[url] === blobUrl ? r : { ...r, [url]: blobUrl }));
+      });
+    }
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return ready;
+}
+
+/** Muted, looping, whole on black. Keeps the source it started with, so a download finishing never restarts it. */
+const IdleVideo: React.FC<{ src: string }> = ({ src }) => {
+  const [startSrc] = useState(src);
+  return <video src={startSrc} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-contain" />;
+};
+
 /**
- * Standby / blackout screen, safe to show at any moment: the picture an admin uploaded (whole, on black; on the arch
- * wall it fills the 2560×1536 picture), else the event name.
+ * Standby / blackout screen, safe to show at any moment: the video an admin picked, else the picture an admin
+ * uploaded (whole, on black; on the arch wall it fills the 2560×1536 picture), else the event name.
  */
-const StageIdleScreen: React.FC<{ imageUrl?: string }> = ({ imageUrl }) =>
-  imageUrl ? (
-    IS_ARCH_LED ? (
-      <ArchFrame>
-        <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full object-contain" />
-      </ArchFrame>
-    ) : (
-      <div className="fixed inset-0 bg-black">
-        <img src={imageUrl} alt="" className="h-full w-full object-contain" />
-      </div>
-    )
-  ) : (
+const StageIdleScreen: React.FC<{ imageUrl?: string; videoUrl?: string; videoSrc?: string }> = ({ imageUrl, videoUrl, videoSrc }) => {
+  const media = videoUrl ? (
+    <IdleVideo key={videoUrl} src={videoSrc || videoUrl} />
+  ) : imageUrl ? (
+    <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full object-contain" />
+  ) : null;
+  if (media) return IS_ARCH_LED ? <ArchFrame>{media}</ArchFrame> : <div className="fixed inset-0 bg-black">{media}</div>;
+  return (
     <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center text-center px-6">
       {EVENT.tagline && (
         <p className="font-condensed font-black uppercase tracking-[0.3em] text-amber-400 text-[3vw]">{EVENT.tagline}</p>
@@ -41,6 +86,7 @@ const StageIdleScreen: React.FC<{ imageUrl?: string }> = ({ imageUrl }) =>
       )}
     </div>
   );
+};
 
 /**
  * /led: what the venue screen shows, driven entirely by admins from /admin/led.
@@ -52,6 +98,7 @@ export const LedScreen: React.FC = () => {
   const { state, isOnline } = useStageState(DEFAULT_SCREEN_ID, { heartbeat: !IS_LED_PREVIEW });
   const [cursorHidden, setCursorHidden] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
+  const videoBlobs = usePreloadedVideos(state.idleVideos);
 
   useEffect(() => {
     if (state.category !== 'mixed_2v2') setActiveCategory(state.category);
@@ -85,7 +132,13 @@ export const LedScreen: React.FC = () => {
   return (
     <div className={`relative min-h-screen bg-black ${cursorHidden ? 'cursor-none' : ''}`}>
       <div className="kiosk">
-        {scene === 'idle' && <StageIdleScreen imageUrl={state.idleImageUrl} />}
+        {scene === 'idle' && (
+          <StageIdleScreen
+            imageUrl={state.idleImageUrl}
+            videoUrl={state.idleVideoUrl}
+            videoSrc={state.idleVideoUrl ? videoBlobs[state.idleVideoUrl] : undefined}
+          />
+        )}
         {scene === 'battle' &&
           (IS_ARCH_LED ? (
             <ArchBattleView winnerDelay={state.winnerDelay} championDelay={state.championDelay} edge={state.archEdge} theme={state.theme} />
