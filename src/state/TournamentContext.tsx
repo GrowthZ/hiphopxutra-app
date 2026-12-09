@@ -15,7 +15,7 @@ import {
 } from '../domain/types';
 import { FORMAT } from '../services/tournamentFormat';
 import { bracketOf, qualifyOf } from '../domain/format';
-import { DEFAULT_JUDGES, INITIAL_NEWBIE_DANCERS, INITIAL_PRO_DANCERS, INITIAL_PRO_TEAMS, buildInitialMatches, generateRandomTeams } from '../domain/seed';
+import { DEFAULT_JUDGES, generateRandomTeams } from '../domain/seed';
 import {
   MatchVotes,
   Votes,
@@ -59,7 +59,7 @@ import { useAuthSession } from './useAuthSession';
 import { useGoogleSheets } from './useGoogleSheets';
 import { usePublisherHeartbeat } from './usePublisher';
 import { revealMs } from '../domain/reveal';
-import { demoMatches, legacy } from './legacyStorage';
+import { demoMatches, demoNewbieDancers, demoProDancers, demoTeams, legacy } from './legacyStorage';
 
 export type DancerMediaUpdate = Partial<Pick<Dancer, 'avatarUrl' | 'halfBodyUrl' | 'avatarCrop' | 'gender'>>;
 export interface DancerInfoUpdate {
@@ -784,11 +784,11 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const resetAllData = () => {
     legacy.clear();
-    setNewbieDancers(INITIAL_NEWBIE_DANCERS);
-    setProDancers(INITIAL_PRO_DANCERS);
+    setNewbieDancers(demoNewbieDancers());
+    setProDancers(demoProDancers());
     setIsNewbieTop32Locked(false);
     setIsProTop32Locked(false);
-    setProTeams(FORMAT.id === 'xu-tra' ? INITIAL_PRO_TEAMS : []);
+    setProTeams(demoTeams());
     setJudges(DEFAULT_JUDGES);
     const m = demoMatches();
     setMatches(m);

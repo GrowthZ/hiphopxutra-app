@@ -53,20 +53,23 @@ function mergeJudges(raw: unknown): Judge[] {
   });
 }
 
-// The built-in demo bracket is Xứ Trà-shaped; another format starts with no teams (Jungle's draw starts empty) and no
-// battles until its prelim is locked.
-const demoTeams = (): Team2v2[] => (FORMAT.id === 'xu-tra' ? INITIAL_PRO_TEAMS : []);
+// The built-in demo data is Xứ Trà-shaped; another format starts empty: no dancers (an empty event must stay empty, or
+// an admin's first load would push sample dancers into it), no teams (Jungle's draw starts empty) and no battles until
+// its prelim is locked.
+export const demoNewbieDancers = (): Dancer[] => (FORMAT.id === 'xu-tra' ? INITIAL_NEWBIE_DANCERS : []);
+export const demoProDancers = (): Dancer[] => (FORMAT.id === 'xu-tra' ? INITIAL_PRO_DANCERS : []);
+export const demoTeams = (): Team2v2[] => (FORMAT.id === 'xu-tra' ? INITIAL_PRO_TEAMS : []);
 export const demoMatches = (): BattleMatch[] => (FORMAT.id === 'xu-tra' ? buildInitialMatches() : []);
 
 export const legacy = {
   judges: () => read('judges_v2', mergeJudges, DEFAULT_JUDGES),
   newbieDancers: (isPublic: boolean) =>
-    isPublic ? [] : read('newbie', (r) => sanitizeDancers(r, INITIAL_NEWBIE_DANCERS), INITIAL_NEWBIE_DANCERS),
+    isPublic ? [] : read('newbie', (r) => sanitizeDancers(r, demoNewbieDancers()), demoNewbieDancers()),
   proDancers: (isPublic: boolean) =>
-    isPublic ? [] : read('pro', (r) => sanitizeDancers(r, INITIAL_PRO_DANCERS), INITIAL_PRO_DANCERS),
+    isPublic ? [] : read('pro', (r) => sanitizeDancers(r, demoProDancers()), demoProDancers()),
   teams: (isPublic: boolean): Team2v2[] => (isPublic ? [] : read('teams', (r) => r as Team2v2[], demoTeams())),
   matches: (isPublic: boolean): BattleMatch[] => (isPublic ? [] : read('matches', (r) => r as BattleMatch[], demoMatches())),
   locked: (category: 'newbie' | 'pro') => localStorage.getItem(`${KEY}_locked_${category}`) === 'true',
-  activeMatchId: () => localStorage.getItem(`${KEY}_activeMatchId`) || 'match-pro_2v2-top16-1',
+  activeMatchId: () => localStorage.getItem(`${KEY}_activeMatchId`) || (FORMAT.id === 'xu-tra' ? 'match-pro_2v2-top16-1' : ''),
   clear: () => SUFFIXES.forEach((s) => localStorage.removeItem(`${KEY}_${s}`)),
 };
