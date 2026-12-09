@@ -9,6 +9,7 @@ import { QrImage } from '../../shared/QrImage';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { Avatar, GenderBadge, isScored, LIVE_LIMIT, MIN_SCORED_TO_SHOW, QUALIFY, rankForDisplay } from './PrelimGuestView';
 import { EVENT } from '../../services/branding';
+import { EventBackdrop } from '../stage/EventBackdrop';
 
 // Landscape prelim leaderboard for the audience: /ket-qua/trinh-chieu (light, TV / projector) and
 // /ket-qua/trinh-chieu-led (dark, LED wall). Laid out on a fixed 1920x1080 stage scaled to the window, so it
@@ -259,7 +260,11 @@ export const PrelimScreenView: React.FC<{ theme?: Theme }> = ({ theme: start = '
         className={`absolute left-1/2 top-1/2 flex flex-col overflow-hidden ${t.page}`}
         style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}
       >
-        {t.backdrop && <div className="pointer-events-none absolute inset-0">{t.backdrop}</div>}
+        {t.backdrop && (
+          <div className="pointer-events-none absolute inset-0">
+            <EventBackdrop fallback={t.backdrop} />
+          </div>
+        )}
 
         {/* Header */}
         <header className={`relative flex h-[150px] shrink-0 items-center gap-8 px-14 ${t.header}`}>

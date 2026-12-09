@@ -22,6 +22,7 @@ import {
 import { isTeamMatch } from '../../domain/battle';
 import { FORMAT } from '../../services/tournamentFormat';
 import { screenLabel } from '../../domain/format';
+import { EventBackdrop } from './EventBackdrop';
 
 // Main battle on the stepped-arch LED wall (/led?khung=vom, 2560×1536, 10 m × 6 m), in the same style as the 16:9
 // screen (StageDisplayView). Zones follow what the audience can actually see (heights for the default map):
@@ -142,10 +143,16 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
   return (
     <ArchFrame edge={edge}>
           {/* Backdrop */}
-          <div className={`absolute inset-0 bg-gradient-to-b ${p.backdrop}`} />
-          <div className={`absolute -left-[10%] top-[20%] h-[90%] w-[60%] rounded-full blur-[140px] ${p.glow[0]}`} />
-          <div className={`absolute -right-[10%] top-[20%] h-[90%] w-[60%] rounded-full blur-[140px] ${p.glow[1]}`} />
-          <div className={`absolute inset-0 [background:repeating-linear-gradient(115deg,currentColor_0_2px,transparent_2px_56px)] ${p.stripes}`} />
+          <EventBackdrop
+            fallback={
+              <>
+                <div className={`absolute inset-0 bg-gradient-to-b ${p.backdrop}`} />
+                <div className={`absolute -left-[10%] top-[20%] h-[90%] w-[60%] rounded-full blur-[140px] ${p.glow[0]}`} />
+                <div className={`absolute -right-[10%] top-[20%] h-[90%] w-[60%] rounded-full blur-[140px] ${p.glow[1]}`} />
+                <div className={`absolute inset-0 [background:repeating-linear-gradient(115deg,currentColor_0_2px,transparent_2px_56px)] ${p.stripes}`} />
+              </>
+            }
+          />
 
           {/* Arch top: logo in the tower (kept off the top edge), category · stage · match on the step below */}
           <div style={box(0.36, 0.64, 0.95, 0.865)} className="flex items-center justify-center">
