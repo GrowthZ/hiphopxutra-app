@@ -5,6 +5,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { CheckCircle2, Image as ImageIcon, Trash2, Upload, X, ZoomIn } from 'lucide-react';
 import { CropArea, isInlineImage, loadImage, MEDIA_URL, SIZES, uploadDancerPhotos } from '../../services/media';
 import { getDancerAvatarUrl } from '../../shared/placeholderAssets';
+import { FORMAT } from '../../services/tournamentFormat';
 
 interface DancerPhotoUploadModalProps {
   dancer: Dancer | null;
@@ -146,8 +147,8 @@ export const DancerPhotoUploadModal: React.FC<DancerPhotoUploadModalProps> = ({ 
         </div>
 
         <div className="flex gap-2">
-          {genderButton('male', '♂ Nam (BBOY)')}
-          {genderButton('female', '♀ Nữ (BGIRL)')}
+          {genderButton('male', FORMAT.breaking ? '♂ Nam (BBOY)' : '♂ Nam')}
+          {genderButton('female', FORMAT.breaking ? '♀ Nữ (BGIRL)' : '♀ Nữ')}
         </div>
 
         {!MEDIA_URL && (

@@ -4,6 +4,7 @@ import { CategoryType, Dancer } from '../../domain/types';
 import { otherCategory, twinOf } from '../../domain/model';
 import { useTournament } from '../../state/TournamentContext';
 import { walkInName } from '../../services/firestore';
+import { FORMAT } from '../../services/tournamentFormat';
 
 const field =
   'w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-bold text-zinc-900 focus-visible:outline-2 focus-visible:outline-amber-500';
@@ -137,8 +138,8 @@ export const DancerInfoModal: React.FC<{
               onChange={(e) => setForm((f) => ({ ...f, gender: e.target.value as Dancer['gender'] }))}
               className={`${field} cursor-pointer`}
             >
-              <option value="male">♂ Nam (Bboy)</option>
-              <option value="female">♀ Nữ (Bgirl)</option>
+              <option value="male">{FORMAT.breaking ? '♂ Nam (Bboy)' : '♂ Nam'}</option>
+              <option value="female">{FORMAT.breaking ? '♀ Nữ (Bgirl)' : '♀ Nữ'}</option>
             </select>
           </label>
         </div>

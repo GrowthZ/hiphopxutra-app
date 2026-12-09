@@ -6,7 +6,7 @@ import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { GuestHeader } from './GuestBattleView';
 import { prelimJudgeIdsFor } from '../../domain/model';
-import { PRELIM_JUDGES, PRELIM_ORDER, QUALIFY, titleOf } from '../../services/tournamentFormat';
+import { PRELIM_JUDGES, PRELIM_ORDER, QUALIFY, genderOf, titleOf } from '../../services/tournamentFormat';
 import { EVENT } from '../../services/branding';
 
 // Public prelim results (/ket-qua/prelim), phone first: one column, total score only; tap a dancer for details.
@@ -54,9 +54,9 @@ const hashOf = (id: string) => [...id].reduce((h, c) => (Math.imul(h, 31) + c.ch
 
 export const GenderBadge: React.FC<{ dancer: Dancer }> = ({ dancer }) =>
   dancer.gender === 'female' ? (
-    <span className="shrink-0 rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-black uppercase text-pink-700">BGirl</span>
+    <span className="shrink-0 rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-black uppercase text-pink-700">{genderOf('female')}</span>
   ) : (
-    <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-black uppercase text-sky-700">BBoy</span>
+    <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-black uppercase text-sky-700">{genderOf('male')}</span>
   );
 
 const RankBadge: React.FC<{ rank: number; scored: boolean }> = ({ rank, scored }) =>
