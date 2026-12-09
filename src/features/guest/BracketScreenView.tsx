@@ -7,6 +7,7 @@ import { FORMAT } from '../../services/tournamentFormat';
 import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from './BracketTree';
 import { EVENT } from '../../services/branding';
+import { EventBackdrop } from '../stage/EventBackdrop';
 
 // /ket-qua/so-do: the knockout tree for everyone (phones, TV), live; also the 16:9 LED's "Sơ đồ knockout" scene
 // (kiosk: category and look set at /admin/led, no controls). Drawn on a fixed 1920×1080 canvas scaled to the window;
@@ -77,10 +78,14 @@ export const BracketScreenView: React.FC<{ category?: BracketId; theme?: Bracket
           style={{ width: W, height: H, transform: `scale(${scale})` }}
         >
           {dark ? (
-            <>
-              <div className="pointer-events-none absolute -left-60 -top-60 h-[900px] w-[900px] rounded-full bg-rose-600/20 blur-[160px]" />
-              <div className="pointer-events-none absolute -bottom-72 -right-40 h-[900px] w-[1000px] rounded-full bg-amber-500/15 blur-[180px]" />
-            </>
+            <EventBackdrop
+              fallback={
+                <>
+                  <div className="pointer-events-none absolute -left-60 -top-60 h-[900px] w-[900px] rounded-full bg-rose-600/20 blur-[160px]" />
+                  <div className="pointer-events-none absolute -bottom-72 -right-40 h-[900px] w-[1000px] rounded-full bg-amber-500/15 blur-[180px]" />
+                </>
+              }
+            />
           ) : (
             <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background:repeating-linear-gradient(115deg,#be123c_0_2px,transparent_2px_46px)]" />
           )}

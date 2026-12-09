@@ -14,6 +14,7 @@ import { EVENT } from '../../services/branding';
 import { isTeamMatch } from '../../domain/battle';
 import { FORMAT } from '../../services/tournamentFormat';
 import { screenLabel } from '../../domain/format';
+import { EventBackdrop } from './EventBackdrop';
 
 // Main battle on the 16:9 LED (/led). Drawn on a fixed 1920×1080 canvas and scaled to the window, so the HDMI
 // output is pixel-exact and the /admin/led preview is the same picture, smaller.
@@ -398,10 +399,16 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
         style={{ width: W, height: H, left: fit.left, top: fit.top, transform: `scale(${fit.scale})` }}
       >
         {/* Backdrop */}
-        <div className={`absolute inset-0 bg-gradient-to-b ${p.backdrop}`} />
-        <div className={`absolute -left-[12%] top-[8%] h-[80%] w-[55%] rounded-full blur-[140px] ${p.glow[0]}`} />
-        <div className={`absolute -right-[12%] top-[8%] h-[80%] w-[55%] rounded-full blur-[140px] ${p.glow[1]}`} />
-        <div className={`absolute inset-0 [background:repeating-linear-gradient(115deg,currentColor_0_2px,transparent_2px_64px)] ${p.stripes}`} />
+        <EventBackdrop
+          fallback={
+            <>
+              <div className={`absolute inset-0 bg-gradient-to-b ${p.backdrop}`} />
+              <div className={`absolute -left-[12%] top-[8%] h-[80%] w-[55%] rounded-full blur-[140px] ${p.glow[0]}`} />
+              <div className={`absolute -right-[12%] top-[8%] h-[80%] w-[55%] rounded-full blur-[140px] ${p.glow[1]}`} />
+              <div className={`absolute inset-0 [background:repeating-linear-gradient(115deg,currentColor_0_2px,transparent_2px_64px)] ${p.stripes}`} />
+            </>
+          }
+        />
 
         {/* Top: category · logo · stage */}
         <div className="absolute inset-x-[40px] top-[22px] flex h-[130px] items-center gap-6">

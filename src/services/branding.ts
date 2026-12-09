@@ -61,6 +61,8 @@ export function eventBranding(env: Env = {}) {
     /** Small badge next to the name: 'Breaking U16 · 2026'. */
     badge: [tagline, edition].filter(Boolean).join(' · '),
     logoUrl: read(env, 'VITE_EVENT_LOGO_URL') || wordmark(name, edition),
+    /** Image behind the dark LED screens (battle, prelim, bracket); empty: the built-in gradient. */
+    backdropUrl: read(env, 'VITE_EVENT_BACKDROP_URL'),
   };
 }
 
