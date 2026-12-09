@@ -24,39 +24,97 @@ import {
   X,
 } from 'lucide-react';
 import { openInNewTab, SCREEN_VIEWS } from '../../app/routes';
-import { FORMAT, PRELIM_ALL_JUDGES } from '../../services/tournamentFormat';
+import { FORMAT, PRELIM_ALL_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import type { BracketFormat } from '../../domain/format';
+import type { ActiveViewType, BracketId, CategoryType } from '../../domain/types';
+
+interface MenuItem {
+  key: string;
+  view: ActiveViewType;
+  label: string;
+  icon: typeof Users;
+  category?: CategoryType; // opens the view on this prelim category
+  bracket?: BracketId; // opens the view on this bracket
+}
 
 /** The admin menu: a column on wide screens; below `lg` a drawer opened from the navbar's hamburger. */
 export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> = ({ mobileOpen = false, onClose }) => {
   const {
     activeView,
     setActiveView,
+    activeCategory,
+    setActiveCategory,
+    activeBracket,
+    setActiveBracket,
     googleUser,
     activeJudge,
     setIsJudgeConfigModalOpen,
   } = useTournament();
 
-  const menuItems = [
-    { id: 'checkin', label: 'Check-in thí sinh', icon: UserCheck },
-    { id: 'prelim', label: `Bàn chấm Prelim (${PRELIM_ALL_JUDGES} GK)`, icon: FileSpreadsheet },
-    { id: 'prelim_results', label: 'Bảng Kết quả Prelim (LED)', icon: Trophy },
-    { id: 'prelim_guest', label: 'Khách xem Prelim (Mobile)', icon: Eye },
-    { id: 'prelim_screen', label: 'Màn chiếu TV', icon: MonitorPlay },
-    { id: 'prelim_screen_led', label: 'Màn chiếu LED', icon: MonitorPlay },
-    { id: 'teams', label: 'Ghép đội 2vs2', icon: Shuffle },
-    { id: 'bracket', label: 'Nhánh đấu', icon: GitFork },
-    { id: 'bracket_screen', label: 'Sơ đồ knockout (công khai)', icon: Network },
-    { id: 'battle', label: `Điều hành Battle (${FORMAT.judgeCount} GK)`, icon: Swords },
-    { id: 'stage_control', label: 'Điều khiển màn LED', icon: Tv },
-    { id: 'judge', label: 'Cổng Giám khảo', icon: Smartphone },
-    { id: 'mc', label: 'Màn MC', icon: Mic },
-    { id: 'judge_accounts', label: 'Tài khoản GK & MC', icon: KeyRound },
-    { id: 'staff_accounts', label: 'Người dùng BTC', icon: UserCog },
-    { id: 'rehearsal', label: 'Tổng duyệt (dữ liệu mẫu)', icon: FlaskConical },
-    { id: 'dancers', label: 'Danh sách Thí sinh', icon: Users },
-    { id: 'storage', label: 'Lưu trữ & Ảnh mẫu', icon: Cloud },
-    { id: 'sheets', label: 'Google Sheets DB', icon: ShieldCheck },
-  ] as const;
+  // The menu follows the day: prelim of each category in running order, then each knockout bracket in playing order,
+  // with the team draw just before the bracket it seeds. Category / bracket entries open their view on that tab.
+  const stagesOf = (b: BracketFormat) =>
+    b.stages.length > 1 ? `${b.stages[0].name} → ${b.stages.at(-1)!.name}` : b.stages[0]?.name ?? '';
+  const battleItems: MenuItem[] = FORMAT.brackets.flatMap((b): MenuItem[] => [
+    ...(b.source === 'draw'
+      ? [
+          {
+            key: 'teams',
+            view: 'teams' as const,
+            label: FORMAT.teamDraw.mixed ? `Bốc thăm đội ${b.label} (1 Newbie + 1 Pro)` : `Bốc thăm đội ${b.label}`,
+            icon: Shuffle,
+          },
+        ]
+      : []),
+    { key: `bracket-${b.id}`, view: 'bracket', label: `Nhánh ${b.label} · ${stagesOf(b)}`, icon: GitFork, bracket: b.id },
+  ]);
+  const sections: { title: string; items: MenuItem[] }[] = [
+    {
+      title: 'Chuẩn bị',
+      items: [
+        { key: 'checkin', view: 'checkin', label: 'Check-in thí sinh', icon: UserCheck },
+        { key: 'dancers', view: 'dancers', label: 'Danh sách Thí sinh', icon: Users },
+      ],
+    },
+    {
+      title: `Prelim (${PRELIM_ALL_JUDGES} GK chấm)`,
+      items: [
+        ...PRELIM_ORDER.map(
+          (c, i): MenuItem => ({ key: `prelim-${c}`, view: 'prelim', label: `${i + 1}. Chấm Prelim ${titleOf(c)}`, icon: FileSpreadsheet, category: c })
+        ),
+        { key: 'prelim_results', view: 'prelim_results', label: 'Bảng Kết quả Prelim (LED)', icon: Trophy },
+        { key: 'prelim_guest', view: 'prelim_guest', label: 'Khách xem Prelim (Mobile)', icon: Eye },
+        { key: 'prelim_screen', view: 'prelim_screen', label: 'Màn chiếu TV', icon: MonitorPlay },
+        { key: 'prelim_screen_led', view: 'prelim_screen_led', label: 'Màn chiếu LED', icon: MonitorPlay },
+      ],
+    },
+    {
+      title: `Battle (${FORMAT.judgeCount} GK chấm)`,
+      items: [
+        ...battleItems,
+        { key: 'battle', view: 'battle', label: 'Điều hành Battle', icon: Swords },
+        { key: 'stage_control', view: 'stage_control', label: 'Điều khiển màn LED', icon: Tv },
+        { key: 'bracket_screen', view: 'bracket_screen', label: 'Sơ đồ knockout (công khai)', icon: Network },
+      ],
+    },
+    {
+      title: 'Giám khảo, MC & hệ thống',
+      items: [
+        { key: 'judge', view: 'judge', label: 'Cổng Giám khảo', icon: Smartphone },
+        { key: 'mc', view: 'mc', label: 'Màn MC', icon: Mic },
+        { key: 'judge_accounts', view: 'judge_accounts', label: 'Tài khoản GK & MC', icon: KeyRound },
+        { key: 'staff_accounts', view: 'staff_accounts', label: 'Người dùng BTC', icon: UserCog },
+        { key: 'rehearsal', view: 'rehearsal', label: 'Tổng duyệt (dữ liệu mẫu)', icon: FlaskConical },
+        { key: 'storage', view: 'storage', label: 'Lưu trữ & Ảnh mẫu', icon: Cloud },
+        { key: 'sheets', view: 'sheets', label: 'Google Sheets DB', icon: ShieldCheck },
+      ],
+    },
+  ];
+
+  const isActive = (item: MenuItem) =>
+    activeView === item.view &&
+    (!item.category || item.category === activeCategory) &&
+    (!item.bracket || item.bracket === activeBracket);
 
   // Escape closes the drawer.
   React.useEffect(() => {
@@ -66,9 +124,11 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen, onClose]);
 
-  const go = (id: (typeof menuItems)[number]['id']) => {
-    if ((SCREEN_VIEWS as readonly string[]).includes(id)) openInNewTab(id as (typeof SCREEN_VIEWS)[number]);
-    else setActiveView(id);
+  const go = (item: MenuItem) => {
+    if (item.category) setActiveCategory(item.category);
+    if (item.bracket) setActiveBracket(item.bracket);
+    if ((SCREEN_VIEWS as readonly string[]).includes(item.view)) openInNewTab(item.view as (typeof SCREEN_VIEWS)[number]);
+    else setActiveView(item.view);
     onClose?.();
   };
 
@@ -76,36 +136,33 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
     <>
       <div className="p-3 min-h-0 flex-1 overflow-y-auto">
         {/* Navigation list */}
-        <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 px-3 py-1.5">
-          MENU ĐIỀU HÀNH
-        </div>
-        <nav className="space-y-0.5 mt-1">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeView === item.id;
-            const newTab = (SCREEN_VIEWS as readonly string[]).includes(item.id);
-            return (
-              <button
-                key={item.id}
-                onClick={() => go(item.id)}
-                title={newTab ? 'Mở ở tab mới' : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 lg:py-2 rounded text-sm lg:text-xs font-semibold transition-colors text-left cursor-pointer ${
-                  isActive
-                    ? 'bg-zinc-900 text-white font-bold'
-                    : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-white' : 'text-zinc-400'
-                  }`}
-                />
-                <span className="truncate flex-1">{item.label}</span>
-                {newTab && <ExternalLink className="w-3.5 h-3.5 shrink-0 text-zinc-400" />}
-              </button>
-            );
-          })}
-        </nav>
+        {sections.map((section) => (
+          <div key={section.title} className="mb-2">
+            <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 px-3 py-1.5">{section.title}</div>
+            <nav className="space-y-0.5">
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item);
+                const newTab = (SCREEN_VIEWS as readonly string[]).includes(item.view);
+                return (
+                  <button
+                    key={item.key}
+                    onClick={() => go(item)}
+                    title={newTab ? 'Mở ở tab mới' : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 lg:py-2 rounded text-sm lg:text-xs font-semibold transition-colors text-left cursor-pointer ${
+                      active ? 'bg-zinc-900 text-white font-bold' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-zinc-400'}`} />
+                    <span className="truncate flex-1">{item.label}</span>
+                    {newTab && <ExternalLink className="w-3.5 h-3.5 shrink-0 text-zinc-400" />}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        ))}
 
         {/* Quick Button for Judge 2-Photos Config */}
         <div className="mt-3 pt-3 border-t border-zinc-100">

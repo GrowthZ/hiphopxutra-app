@@ -34,7 +34,7 @@ import {
 } from '../../shared/placeholderAssets';
 import confetti from 'canvas-confetti';
 import { EVENT } from '../../services/branding';
-import { QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES } from '../../services/tournamentFormat';
+import { QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 
 export const PrelimResultsView: React.FC = () => {
   const {
@@ -167,7 +167,7 @@ export const PrelimResultsView: React.FC = () => {
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center gap-6 px-6 text-center">
         <img src={EVENT.logoUrl} alt={EVENT.title} className="h-28 w-auto" />
         <p className="font-condensed text-3xl font-black uppercase tracking-wider text-white">
-          Kết quả vòng sơ loại Prelim · {activeCategory === 'newbie_1v1' ? 'Newbie 1vs1' : 'Pro 2vs2'}
+          Kết quả vòng sơ loại Prelim · {titleOf(activeCategory)}
         </p>
         <WaitingForScores scored={scoredCount} dark className="w-full max-w-xl" />
       </div>
@@ -220,32 +220,21 @@ export const PrelimResultsView: React.FC = () => {
           <div className="flex items-center gap-2 flex-wrap lg:justify-end">
             {/* Category Toggle */}
             <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded p-1">
-              <button data-kiosk-keep
-                onClick={() => {
-                  setActiveCategory('newbie_1v1');
-                  soundFX.click();
-                }}
-                className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-                  activeCategory === 'newbie_1v1'
-                    ? 'bg-amber-500 text-zinc-950 shadow-md font-black'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                KID NEWBIE 1VS1
-              </button>
-              <button data-kiosk-keep
-                onClick={() => {
-                  setActiveCategory('pro_2v2');
-                  soundFX.click();
-                }}
-                className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-                  activeCategory === 'pro_2v2'
-                    ? 'bg-amber-500 text-zinc-950 shadow-md font-black'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                KID PRO 2VS2
-              </button>
+              {PRELIM_ORDER.map((id) => (
+                <button
+                  data-kiosk-keep
+                  key={id}
+                  onClick={() => {
+                    setActiveCategory(id);
+                    soundFX.click();
+                  }}
+                  className={`px-3 py-1.5 rounded text-xs font-bold uppercase transition-all cursor-pointer ${
+                    activeCategory === id ? 'bg-amber-500 text-zinc-950 shadow-md font-black' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {titleOf(id)}
+                </button>
+              ))}
             </div>
 
             {/* If Ongoing: Toggle Top 10 vs Top 15 */}

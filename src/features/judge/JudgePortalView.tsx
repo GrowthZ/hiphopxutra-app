@@ -12,6 +12,7 @@ import { BattleScoringPanel } from './BattleScoringPanel';
 import { InstallAppButton } from './InstallAppButton';
 import { useJudgeHeartbeat } from '../../state/useJudgePresence';
 import { CategoryType } from '../../domain/types';
+import { FORMAT, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 
 // Pro and Newbie prelims are separate menu entries (in their own colours, as on the scoring screen), so a judge
 // always knows which list they are scoring.
@@ -19,7 +20,7 @@ type Mode = 'prelim_pro' | 'prelim_newbie' | 'battle';
 const MODES: Record<Mode, { label: string; sub: string; Icon: typeof ListChecks; icon: string; row: string; text: string }> = {
   prelim_pro: {
     label: 'Prelim Pro',
-    sub: 'Vòng loại Pro 2vs2',
+    sub: `Vòng loại ${titleOf('pro_2v2')}`,
     Icon: ListChecks,
     icon: 'bg-violet-600 text-white',
     row: 'bg-violet-50',
@@ -27,13 +28,13 @@ const MODES: Record<Mode, { label: string; sub: string; Icon: typeof ListChecks;
   },
   prelim_newbie: {
     label: 'Prelim Newbie',
-    sub: 'Vòng loại Newbie 1vs1',
+    sub: `Vòng loại ${titleOf('newbie_1v1')}`,
     Icon: ListChecks,
     icon: 'bg-sky-600 text-white',
     row: 'bg-sky-50',
     text: 'text-sky-600',
   },
-  battle: { label: 'Main Battle', sub: 'Đối kháng · 9 GK', Icon: Swords, icon: 'bg-amber-500 text-zinc-950', row: 'bg-amber-50', text: 'text-amber-600' },
+  battle: { label: 'Main Battle', sub: `Đối kháng · ${FORMAT.judgeCount} GK`, Icon: Swords, icon: 'bg-amber-500 text-zinc-950', row: 'bg-amber-50', text: 'text-amber-600' },
 };
 const CATEGORY_OF: Partial<Record<Mode, CategoryType>> = { prelim_pro: 'pro_2v2', prelim_newbie: 'newbie_1v1' };
 
@@ -69,7 +70,9 @@ export const JudgePortalView: React.FC = () => {
   const battle = !canScorePrelim || (pickedBattle ?? !isPrelimJudge);
   // The prelim category is the app's active category, so the scoring screen and this menu always agree.
   const scoringMode: Mode = battle ? 'battle' : activeCategory === 'newbie_1v1' ? 'prelim_newbie' : 'prelim_pro';
-  const modes: Mode[] = canScorePrelim ? ['prelim_pro', 'prelim_newbie', 'battle'] : ['battle'];
+  // Prelim entries in running order (Pro first at Xứ Trà, Newbie first at Jungle), then the battle.
+  const prelimModes = PRELIM_ORDER.map((c): Mode => (c === 'newbie_1v1' ? 'prelim_newbie' : 'prelim_pro'));
+  const modes: Mode[] = canScorePrelim ? [...prelimModes, 'battle'] : ['battle'];
   const pickMode = (mode: Mode) => {
     const category = CATEGORY_OF[mode];
     if (category) setActiveCategory(category);

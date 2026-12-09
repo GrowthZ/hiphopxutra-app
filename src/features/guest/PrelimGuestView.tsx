@@ -6,7 +6,7 @@ import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { GuestHeader } from './GuestBattleView';
 import { prelimJudgeIdsFor } from '../../domain/model';
-import { PRELIM_JUDGES, QUALIFY } from '../../services/tournamentFormat';
+import { PRELIM_JUDGES, PRELIM_ORDER, QUALIFY, titleOf } from '../../services/tournamentFormat';
 import { EVENT } from '../../services/branding';
 
 // Public prelim results (/ket-qua/prelim), phone first: one column, total score only; tap a dancer for details.
@@ -172,12 +172,7 @@ export const PrelimGuestView: React.FC = () => {
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Category */}
         <div className="grid grid-cols-2 rounded-xl bg-zinc-200/70 p-1 text-sm font-bold" role="group" aria-label="Hạng mục">
-          {(
-            [
-              ['newbie_1v1', 'Newbie 1vs1'],
-              ['pro_2v2', 'Pro 2vs2'],
-            ] as const
-          ).map(([id, label]) => (
+          {PRELIM_ORDER.map((id) => [id, titleOf(id)] as const).map(([id, label]) => (
             <button
               key={id}
               onClick={() => setActiveCategory(id)}
@@ -363,7 +358,7 @@ export const PrelimGuestView: React.FC = () => {
           cheer={CHEERS[hashOf(selected.id) % CHEERS.length]}
           judges={prelimJudgeIdsFor(selected, prelimPanels).map((id) => ({ id, code: judges.find((j) => j.id === id)?.code ?? id }))}
           locked={locked}
-          categoryLabel={activeCategory === 'newbie_1v1' ? 'Newbie 1vs1' : 'Pro 2vs2'}
+          categoryLabel={titleOf(activeCategory)}
           onClose={() => setSelected(null)}
         />
       )}

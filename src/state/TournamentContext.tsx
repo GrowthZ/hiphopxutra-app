@@ -13,7 +13,7 @@ import {
   GoogleSheetConfig,
   StorageConfig,
 } from '../domain/types';
-import { FORMAT } from '../services/tournamentFormat';
+import { FORMAT, PRELIM_ORDER } from '../services/tournamentFormat';
 import { bracketOf, qualifyOf } from '../domain/format';
 import { DEFAULT_JUDGES, generateRandomTeams } from '../domain/seed';
 import {
@@ -193,8 +193,9 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // ---------- Local UI state ----------
   const [selectedJudgeId, setSelectedJudgeId] = useState('gk-1');
-  const [activeCategory, setActiveCategoryState] = useState<CategoryType>('pro_2v2');
-  const [activeBracket, setActiveBracketState] = useState<BracketId>('pro_2v2');
+  // Start on the category whose prelim runs first: Pro at Xứ Trà, Newbie at Jungle.
+  const [activeCategory, setActiveCategoryState] = useState<CategoryType>(PRELIM_ORDER[0]);
+  const [activeBracket, setActiveBracketState] = useState<BracketId>(PRELIM_ORDER[0]);
   const setActiveCategory = useCallback((c: CategoryType) => {
     setActiveCategoryState(c);
     setActiveBracketState(c);

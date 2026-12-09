@@ -1,7 +1,14 @@
-import { formatById } from '../domain/format';
+import { categoryTitle, formatById } from '../domain/format';
+import type { CategoryType } from '../domain/types';
 
 /** The tournament format this deployment runs: VITE_TOURNAMENT_FORMAT (`xu-tra` by default, `jungle`). */
 export const FORMAT = formatById(import.meta.env.VITE_TOURNAMENT_FORMAT);
+
+/** Prelim categories in running order: Pro then Newbie (Xứ Trà), Newbie then Pro (Jungle). */
+export const PRELIM_ORDER: CategoryType[] = FORMAT.categories.map((c) => c.id);
+
+/** A category's name on prelim tabs, screens and menus: 'Pro 2vs2' (Xứ Trà), 'Pro' (Jungle). */
+export const titleOf = (c: CategoryType) => categoryTitle(FORMAT, c);
 
 /** Prelim qualifiers per category (both categories share it in every preset): 32 Xứ Trà, 16 Jungle. */
 export const QUALIFY = Math.max(...FORMAT.categories.map((c) => c.qualify));
