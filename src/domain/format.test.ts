@@ -1,0 +1,32 @@
+import { describe, expect, test } from 'bun:test';
+import { JUNGLE, XU_TRA, bracketOf, formatById, qualifyOf } from './format';
+import { isSingleFloor } from './model';
+
+const rounds = (f: typeof XU_TRA, id: Parameters<typeof bracketOf>[1]) => bracketOf(f, id)!.stages.map((s) => s.rounds);
+
+describe('tournament format presets', () => {
+  test('an empty or unknown id gives Xứ Trà', () => {
+    expect(formatById(undefined)).toBe(XU_TRA);
+    expect(formatById('')).toBe(XU_TRA);
+    expect(formatById('nope')).toBe(XU_TRA);
+    expect(formatById('jungle')).toBe(JUNGLE);
+  });
+
+  test('Xứ Trà keeps its rounds per stage (docs/main-battle.md 2.3)', () => {
+    expect(rounds(XU_TRA, 'newbie_1v1')).toEqual([1, 1, 1, 2, 2]);
+    expect(rounds(XU_TRA, 'pro_2v2')).toEqual([2, 2, 4, 4]);
+    expect(qualifyOf(XU_TRA, 'newbie_1v1')).toBe(32);
+    expect(XU_TRA.drawVotes).toBe(false);
+  });
+
+  test('Jungle: Top 16 1vs1 per category, then 2vs2 rounds 2 / 2 / 3, 5 judges on one floor', () => {
+    expect(rounds(JUNGLE, 'newbie_1v1')).toEqual([1]);
+    expect(rounds(JUNGLE, 'pro_2v2')).toEqual([1]);
+    expect(rounds(JUNGLE, 'mixed_2v2')).toEqual([2, 2, 3]);
+    expect(qualifyOf(JUNGLE, 'pro_2v2')).toBe(16);
+    expect(JUNGLE.judgeCount).toBe(5);
+    expect(isSingleFloor(JUNGLE.panels)).toBe(true);
+    expect(isSingleFloor(XU_TRA.panels)).toBe(false);
+    expect(JUNGLE.drawVotes).toBe(true);
+  });
+});

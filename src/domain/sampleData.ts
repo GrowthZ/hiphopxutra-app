@@ -3,9 +3,10 @@
 // All names are made up (rules.md: no real dancer data in the repo). The same fixed random seed is used for every
 // stage, so the same dancers move from one stage to the next: registration → check-in → prelim → Top 32 → battle.
 
-import { matchToDoc, dancerToDoc, teamToDoc, DEFAULT_PANELS, panelOf, PrelimPanels, recalculateDancers, cutoffTie, toPublicDancer, applyVotes, matchVotesToDoc, sortMatches, toPublicVotes, Votes } from './model';
-import { advanceBracket, confirmRound, seedNewbieTop32, seedProTop16 } from './battle';
+import { matchToDoc, dancerToDoc, teamToDoc, panelOf, PrelimPanels, recalculateDancers, cutoffTie, toPublicDancer, applyVotes, matchVotesToDoc, sortMatches, toPublicVotes, Votes } from './model';
+import { advanceBracket, confirmRound, mixedDrawPools, seedFromPrelim, seedTeamBracket } from './battle';
 import { DEFAULT_JUDGES } from './seed';
+import { TournamentFormat, XU_TRA, qualifyOf } from './format';
 import type { BattleMatch, CategoryType, Dancer, Judge, Team2v2 } from './types';
 
 export const SEED_STAGES = ['dang-ky', 'check-in', 'prelim', 'chot-top32', 'battle', 'tu-ket', 'ban-ket', 'chung-ket'] as const;
@@ -101,7 +102,7 @@ function person(nick: string, rnd: () => number): Person {
 }
 
 /** One category through the stages. Returns the dancers (scored as far as the stage goes) and the SBD counter. */
-function category(cat: CategoryType, stage: SeedStage, rnd: () => number, people: Person[], panels: PrelimPanels) {
+function category(cat: CategoryType, stage: SeedStage, rnd: () => number, people: Person[], panels: PrelimPanels, qualify: number) {
   const { prefix, idPrefix } = PREFIX[cat];
   const count = people.length;
   const noShow = noShowsOf(cat, count);
@@ -141,20 +142,20 @@ function category(cat: CategoryType, stage: SeedStage, rnd: () => number, people
     });
   }
 
-  // Full prelim: a 3-way tie across the cut-off (ranks 32-34) so the tie-break can be rehearsed.
+  // Full prelim: a 3-way tie across the cut-off (ranks N to N+2) so the tie-break can be rehearsed.
   if (at >= STAGE_INDEX('chot-top32')) {
-    const ranked = recalculateDancers(dancers, panels);
-    const target = Object.values(ranked[31].prelimScores);
-    for (const d of [ranked[32], ranked[33]]) {
+    const ranked = recalculateDancers(dancers, panels, qualify);
+    const target = Object.values(ranked[qualify - 1].prelimScores);
+    for (const d of [ranked[qualify], ranked[qualify + 1]]) {
       const judges = panels[d.panel!];
       d.prelimScores = Object.fromEntries(judges.map((j, i) => [j, target[i]]));
     }
     dancers = dancers.map((d) => ranked.find((r) => r.id === d.id) ?? d);
   }
 
-  // Battle: the tie-break has been scored by all 8 judges and the category is locked.
+  // Battle: the tie-break has been scored by every prelim judge and the category is locked.
   if (at >= STAGE_INDEX('battle')) {
-    const tied = cutoffTie(recalculateDancers(dancers, panels));
+    const tied = cutoffTie(recalculateDancers(dancers, panels, qualify), qualify);
     const all8 = [...panels.A, ...panels.B];
     tied.forEach((t, i) => {
       const d = dancers.find((x) => x.id === t.id)!;
@@ -163,7 +164,7 @@ function category(cat: CategoryType, stage: SeedStage, rnd: () => number, people
     });
   }
 
-  return { dancers: recalculateDancers(dancers, panels), issued: at >= STAGE_INDEX('check-in') ? arrivals.length : 0 };
+  return { dancers: recalculateDancers(dancers, panels, qualify), issued: at >= STAGE_INDEX('check-in') ? arrivals.length : 0 };
 }
 
 /** A local sample photo (scripts/sample-photos.ts): half-body cut-out + avatar, BBOY or BGIRL. */
@@ -202,17 +203,25 @@ const drawnPortrait = (name: string) => {
 const PLAYED_AT = new Date('2026-11-01T14:00:00+07:00').getTime(); // long past: no LED replays a win from it
 
 /**
- * Plays a battle out: every judge votes each round (one side is the favourite), rounds are announced in turn, and a
- * level score goes to the tie-break, exactly as the operator's "Công bố" does. The votes land in `votes`.
+ * Plays a battle out: every judge votes each round (one side is the favourite; with draw votes, now and then a Draw),
+ * rounds are announced in turn, and a level score goes to the tie-break, exactly as the operator's "Công bố" does.
+ * The votes land in `votes`.
  */
-function playMatch(m: BattleMatch, judgeIds: string[], rnd: () => number, votes: Record<string, Votes>): BattleMatch {
+function playMatch(m: BattleMatch, judgeIds: string[], rnd: () => number, votes: Record<string, Votes>, drawVotes = false): BattleMatch {
   const redShare = rnd() < 0.5 ? 0.68 : 0.32;
   const cast: Votes = {};
   let match = m;
   while (match.status !== 'finished') {
     const round = match.currentRound;
-    cast[`r${round}`] = Object.fromEntries(judgeIds.map((j) => [j, rnd() < redShare ? 'red' : 'blue']));
-    const outcome = confirmRound(applyVotes(match, cast), round, PLAYED_AT);
+    const tieBreak = Boolean(match.rounds.find((r) => r.roundNumber === round)?.isTieBreak);
+    const ballot = () => (drawVotes && !tieBreak && rnd() < 0.12 ? 'draw' : rnd() < redShare ? 'red' : 'blue');
+    cast[`r${round}`] = Object.fromEntries(judgeIds.map((j) => [j, ballot()]));
+    let outcome = confirmRound(applyVotes(match, cast), round, PLAYED_AT, drawVotes);
+    if (!outcome && tieBreak) {
+      // A level tie-break (odd judges never are, but just in case): the first judge goes red.
+      cast[`r${round}`] = { ...cast[`r${round}`], [judgeIds[0]]: 'red' };
+      outcome = confirmRound(applyVotes(match, cast), round, PLAYED_AT, drawVotes);
+    }
     if (!outcome) break;
     match = outcome.match;
   }
@@ -221,24 +230,25 @@ function playMatch(m: BattleMatch, judgeIds: string[], rnd: () => number, votes:
 }
 
 /** Why these counts can't make that stage (a Vietnamese message for the admin page), or null when they can. */
-export function sampleCountsProblem(stage: SeedStage, { newbie, pro, both }: SampleCounts): string | null {
+export function sampleCountsProblem(stage: SeedStage, { newbie, pro, both }: SampleCounts, format: TournamentFormat = XU_TRA): string | null {
   if ([newbie, pro, both].some((n) => !Number.isInteger(n) || n < 0)) return 'Số thí sinh phải là số nguyên không âm.';
   if (newbie + pro + both > NICKNAMES.length) return `Tối đa ${NICKNAMES.length} thí sinh mẫu (tổng 3 ô).`;
   // The bracket placeholder is a Top 32 (Newbie 32 dancers, Pro 16 teams); the cut-off tie needs ranks 32-34.
-  const needed = presentNeeded(stage);
+  const qualify = Math.max(...format.categories.map((c) => c.qualify));
+  const needed = presentNeeded(stage, qualify);
   for (const [label, count, cat] of [
     ['Newbie', newbie + both, 'newbie_1v1'],
     ['Pro', pro + both, 'pro_2v2'],
   ] as const) {
     const present = count - noShowsOf(cat, count);
-    if (present < needed) return `${label} cần ít nhất ${needed} thí sinh có mặt (hiện ${present}): nhánh đấu theo thể thức Top 32.`;
+    if (present < needed) return `${label} cần ít nhất ${needed} thí sinh có mặt (hiện ${present}): nhánh đấu theo thể thức Top ${qualify}.`;
   }
   return null;
 }
 
 /** The event's own judges (names, photos) and prelim panels, so the rehearsal looks like the real day. */
-/** Present dancers a stage needs: the Top 32 bracket placeholder, and ranks 32-34 for the cut-off tie. */
-const presentNeeded = (stage: SeedStage) => (STAGE_INDEX(stage) >= STAGE_INDEX('chot-top32') ? 34 : 32);
+/** Present dancers a stage needs: the Top N bracket, and ranks N to N+2 for the cut-off tie. */
+const presentNeeded = (stage: SeedStage, qualify = 32) => (STAGE_INDEX(stage) >= STAGE_INDEX('chot-top32') ? qualify + 2 : qualify);
 
 export interface SampleSetup {
   counts?: SampleCounts;
@@ -246,14 +256,18 @@ export interface SampleSetup {
   real?: { newbie: RealDancer[]; pro: RealDancer[] };
   judges?: Judge[];
   panels?: PrelimPanels;
+  /** The tournament format to rehearse (default Xứ Trà). */
+  format?: TournamentFormat;
 }
 
 export function buildSeed(
   stage: SeedStage,
   photos: SamplePhoto[] = [],
-  { counts = DEFAULT_COUNTS, judges = DEFAULT_JUDGES, panels = DEFAULT_PANELS, real }: SampleSetup = {}
+  { counts = DEFAULT_COUNTS, format = XU_TRA, judges = DEFAULT_JUDGES.slice(0, format.judgeCount), panels = format.panels, real }: SampleSetup = {}
 ): Record<string, Docs> {
-  const problem = real ? null : sampleCountsProblem(stage, counts);
+  const problem = real ? null : sampleCountsProblem(stage, counts, format);
+  const qNewbie = qualifyOf(format, 'newbie_1v1');
+  const qPro = qualifyOf(format, 'pro_2v2');
   if (problem) throw new Error(problem);
   const rnd = prng(2026);
   const nicks = shuffle(NICKNAMES, rnd);
@@ -267,7 +281,7 @@ export function buildSeed(
     const spare = nicks.filter((n) => !taken.has(`BBOY ${n}`) && !taken.has(`BGIRL ${n}`));
     const topUp = (list: Person[], cat: CategoryType) => {
       const out = [...list];
-      while (out.length - noShowsOf(cat, out.length) < presentNeeded(stage)) {
+      while (out.length - noShowsOf(cat, out.length) < presentNeeded(stage, qualifyOf(format, cat))) {
         const p = person(spare.shift()!, rnd);
         samples.add(p.name);
         out.push(p);
@@ -283,29 +297,47 @@ export function buildSeed(
     proPeople = shuffle([...shuffle(newbiePeople, rnd).slice(0, counts.both), ...proOnly.map((n) => person(n, rnd))], rnd);
     newbiePeople.concat(proPeople).forEach((p) => samples.add(p.name));
   }
-  const newbie = category('newbie_1v1', stage, rnd, newbiePeople, panels);
-  const pro = category('pro_2v2', stage, rnd, proPeople, panels);
+  const newbie = category('newbie_1v1', stage, rnd, newbiePeople, panels, qNewbie);
+  const pro = category('pro_2v2', stage, rnd, proPeople, panels, qPro);
   const locked = STAGE_INDEX(stage) >= STAGE_INDEX('battle');
 
-  // Before the lock the bracket is only a placeholder (replaced by "Chốt Top 32"), but the collections must not
+  // Before the lock the bracket is only a placeholder (replaced by "Chốt Top N"), but the collections must not
   // be empty: an admin client would then push its built-in demo bracket, whose dancers don't exist here.
-  const top32 = (list: Dancer[]) => list.slice(0, 32);
-  const proPool = locked ? shuffle(top32(pro.dancers), rnd) : top32(pro.dancers);
-  const teams: Team2v2[] = Array.from({ length: 16 }, (_, i) => ({
+  const judgeIds = judges.map((j) => j.id);
+  const votes: Record<string, Votes> = {};
+  const play = (all: BattleMatch[], stageId: string) =>
+    advanceBracket(all.map((m) => (m.stage === stageId && m.status !== 'finished' ? playMatch(m, judgeIds, rnd, votes, format.drawVotes) : m)), format);
+  const team = (i: number, d1: Dancer, d2: Dancer): Team2v2 => ({
     id: `team-${i + 1}`,
     teamNumber: i + 1,
     name: `ĐỘI ${String(i + 1).padStart(2, '0')}`,
-    dancer1: proPool[i * 2],
-    dancer2: proPool[i * 2 + 1],
-  }));
-  let matches: BattleMatch[] = [...seedProTop16(teams), ...seedNewbieTop32(top32(newbie.dancers))];
+    dancer1: d1,
+    dancer2: d2,
+  });
+  // Stages played before each seed stage: Xứ Trà 'tu-ket' = Top 32 + Top 16 played, ...; Jungle the same count of
+  // knockout stages (Top 16, then the 2vs2 Top 8, semi-final).
+  const playedCount = { 'tu-ket': 2, 'ban-ket': 3, 'chung-ket': 4 }[stage as string] ?? 0;
+  let teams: Team2v2[] = [];
+  let matches: BattleMatch[];
 
-  // Past the first round: those stages are played out (9 judges, a tie-break when level) and winners move on.
-  const votes: Record<string, Votes> = {};
-  const played = { 'tu-ket': ['top32', 'top16'], 'ban-ket': ['top32', 'top16', 'top8'], 'chung-ket': ['top32', 'top16', 'top8', 'top4'] }[stage as string] ?? [];
-  const judgeIds = judges.map((j) => j.id);
-  for (const roundStage of played) {
-    matches = advanceBracket(matches.map((m) => (m.stage === roundStage ? playMatch(m, judgeIds, rnd, votes) : m)));
+  if (!format.teamDraw.mixed) {
+    const top = (list: Dancer[]) => list.slice(0, qPro);
+    const proPool = locked ? shuffle(top(pro.dancers), rnd) : top(pro.dancers);
+    teams = Array.from({ length: format.teamDraw.teams }, (_, i) => team(i, proPool[i * 2], proPool[i * 2 + 1]));
+    matches = [...seedTeamBracket(format, teams), ...seedFromPrelim(format, 'newbie_1v1', newbie.dancers.slice(0, qNewbie))];
+    // Past the first round: those stages are played out (a tie-break when level) and winners move on.
+    for (const roundStage of ['top32', 'top16', 'top8', 'top4'].slice(0, playedCount)) matches = play(matches, roundStage);
+  } else {
+    // Jungle: Top 16 1vs1 per category; once played, the 8 + 8 winners are drawn into teams of one Newbie + one Pro.
+    matches = [...seedFromPrelim(format, 'newbie_1v1', newbie.dancers.slice(0, qNewbie)), ...seedFromPrelim(format, 'pro_2v2', pro.dancers.slice(0, qPro))];
+    if (playedCount >= 1) {
+      matches = play(matches, 'top16');
+      const pools = mixedDrawPools(format, matches)!;
+      const [n, p] = [shuffle(pools.newbie_1v1, rnd), shuffle(pools.pro_2v2, rnd)];
+      teams = n.map((d, i) => team(i, d, p[i]));
+      matches = [...matches, ...seedTeamBracket(format, teams)];
+      for (const roundStage of ['top8', 'top4'].slice(0, playedCount - 2)) matches = play(matches, roundStage);
+    }
   }
   matches = sortMatches(matches);
 

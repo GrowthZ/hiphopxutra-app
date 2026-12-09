@@ -1,4 +1,4 @@
-import { BattleMatch, BattleSide, CategoryType, RoundStage } from './types';
+import { BattleMatch, BattleSide, BracketId, RoundStage } from './types';
 
 // The knockout tree of one category, column by column, for the public bracket screen. Column 0 holds the sides of
 // the first stage (Newbie Top 32, Pro Top 16), two slots per battle; each next column holds the next stage's sides,
@@ -23,7 +23,7 @@ export interface BracketLayout {
   champion?: BattleSide;
 }
 
-export function bracketLayout(matches: BattleMatch[], category: CategoryType, activeMatchId?: string): BracketLayout {
+export function bracketLayout(matches: BattleMatch[], category: BracketId, activeMatchId?: string): BracketLayout {
   const own = matches.filter((m) => m.category === category);
   const first = STAGES.findIndex((s) => own.some((m) => m.stage === s));
   if (first < 0) return { stages: [], columns: [] };

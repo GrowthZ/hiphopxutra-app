@@ -1,4 +1,6 @@
 export type CategoryType = 'newbie_1v1' | 'pro_2v2';
+// A knockout bracket: one per category, plus (Jungle) the 2vs2 bracket of teams drawn across both categories.
+export type BracketId = CategoryType | 'mixed_2v2';
 
 export type ActiveViewType =
   | 'prelim'
@@ -30,7 +32,7 @@ export type StageSceneType = 'idle' | 'battle' | 'prelim_leaderboard' | 'bracket
 export interface StageState {
   id: string; // screenId
   scene: StageSceneType;
-  category: CategoryType; // category for the prelim leaderboard and knockout bracket scenes
+  category: BracketId; // category for the prelim leaderboard, bracket for the knockout bracket scene
   theme: 'daylight' | 'night' | 'light'; // main battle backdrop: navy, near-black, or white (light)
   blackout: boolean; // overrides scene with the idle/logo screen
   winnerDelay?: number; // seconds between the last ballot flipping over and the result lighting up (default 0.5)
@@ -99,10 +101,11 @@ export interface BattleSide {
 export interface BattleRound {
   roundNumber: number;
   // judgeId -> side; 'hidden' = voted but not revealed yet (public copy read by guests and the LED)
-  votes: Record<string, 'red' | 'blue' | 'hidden' | null>;
+  votes: Record<string, 'red' | 'blue' | 'draw' | 'hidden' | null>;
   redVotesCount: number;
   blueVotesCount: number;
-  winner?: 'red' | 'blue' | null;
+  drawVotesCount?: number; // Draw votes (formats with draw votes)
+  winner?: 'red' | 'blue' | 'draw' | null; // 'draw': as many Red as Blue votes (formats with draw votes)
   isConfirmed: boolean;
   isRevealed?: boolean; // Admin đã ấn nút công bố hiển thị màu giám khảo chọn
   isTieBreak?: boolean; // Hiệp phụ / Round Tie-break khi hòa
@@ -110,7 +113,7 @@ export interface BattleRound {
 
 export interface BattleMatch {
   id: string;
-  category: CategoryType;
+  category: BracketId;
   stage: RoundStage;
   stageName: string; // 'Top 32', 'Top 16', 'Tứ kết (Top 8)', 'Bán kết (Top 4)', 'Chung kết'
   matchNumber: number; // 1, 2, ...

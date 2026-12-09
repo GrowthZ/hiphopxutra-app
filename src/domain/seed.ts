@@ -1,4 +1,5 @@
-import { Dancer, Judge, BattleMatch, Team2v2, CategoryType, RoundStage } from './types';
+import { Dancer, Judge, BattleMatch, Team2v2, BracketId, RoundStage } from './types';
+import { TournamentFormat, XU_TRA, bracketOf, stageOf } from './format';
 import { DEFAULT_PANELS, PANEL_SIZE, panelOf, prelimJudgeIdsFor } from './model';
 
 // 9 Judges for Main Battle (Updated Official List)
@@ -120,29 +121,19 @@ export function generateRandomTeams(top32Dancers: Dancer[]): Team2v2[] {
 
 export const INITIAL_PRO_TEAMS = generateRandomTeams(INITIAL_PRO_DANCERS);
 
-/** Regulation rounds per battle by stage (docs/main-battle.md 2.3). Pro has no Top 32. */
-export const ROUNDS_BY_STAGE: Record<CategoryType, Record<RoundStage, number>> = {
-  newbie_1v1: { top32: 1, top16: 1, top8: 1, top4: 2, final: 2 },
-  pro_2v2: { top32: 2, top16: 2, top8: 2, top4: 4, final: 4 },
-};
-
 export function createInitialMatch(
-  category: 'newbie_1v1' | 'pro_2v2',
+  category: BracketId,
   stage: RoundStage,
   matchNumber: number,
   sideRed: { id: string; name: string; dancers: Dancer[]; sbdText: string },
-  sideBlue: { id: string; name: string; dancers: Dancer[]; sbdText: string }
+  sideBlue: { id: string; name: string; dancers: Dancer[]; sbdText: string },
+  format: TournamentFormat = XU_TRA
 ): BattleMatch {
-  // Số round chính thức theo vòng (docs/main-battle.md 2.3); hòa sau các round đó thì thêm 1 round Tie-break.
-  const totalRounds = ROUNDS_BY_STAGE[category][stage];
-
-  const stageTitles: Record<string, string> = {
-    top32: 'Top 32',
-    top16: 'Top 16',
-    top8: 'Tứ kết (Top 8)',
-    top4: 'Bán kết (Top 4)',
-    final: 'Chung kết',
-  };
+  // Số round chính thức theo vòng, theo thể thức giải; hòa sau các round đó thì thêm 1 round Tie-break.
+  const bracket = bracketOf(format, category);
+  const stageFormat = stageOf(format, category, stage);
+  const totalRounds = stageFormat?.rounds ?? 1;
+  const stageName = stageFormat?.name ?? stage;
 
   const rounds = Array.from({ length: totalRounds }).map((_, rIdx) => ({
     roundNumber: rIdx + 1,
@@ -157,9 +148,9 @@ export function createInitialMatch(
     id: `match-${category}-${stage}-${matchNumber}`,
     category,
     stage,
-    stageName: stageTitles[stage] || stage,
+    stageName,
     matchNumber,
-    title: `${category === 'newbie_1v1' ? 'KID NEWBIE • 1vs1' : 'KID PRO • 2vs2'} • ${stageTitles[stage]} • Trận ${String(matchNumber).padStart(2, '0')}`,
+    title: `${bracket?.titlePrefix ?? category} • ${stageName} • Trận ${String(matchNumber).padStart(2, '0')}`,
     sideRed,
     sideBlue,
     totalRoundsRequired: totalRounds,

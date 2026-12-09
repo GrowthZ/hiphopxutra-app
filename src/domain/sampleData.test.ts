@@ -1,6 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from 'bun:test';
 import { buildSeed, RealDancer, SEED_STAGES } from './sampleData';
+import { JUNGLE } from './format';
+import type { BattleMatch } from './types';
 
 const real = (prefix: string, count: number, withPhoto = (i: number) => i % 3 === 0): RealDancer[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -44,5 +46,29 @@ describe('rehearsal on the real dancer list', () => {
     const samples = battlePro.filter((d) => !String(d.name).startsWith('BBOY PRO') && !String(d.name).startsWith('BBOY HAI'));
     expect(samples.length).toBe(2);
     for (const d of samples) expect(String(d.avatarUrl)).toContain('dicebear');
+  });
+});
+
+describe('rehearsal in the Jungle format', () => {
+  const stageOf = (seed: ReturnType<typeof buildSeed>) => docsOf(seed, 'matches') as unknown as BattleMatch[];
+
+  test('every stage builds: 5 judges, Top 16 1vs1 per category, then mixed 2vs2 teams', () => {
+    for (const stage of SEED_STAGES) expect(() => buildSeed(stage, [], { format: JUNGLE })).not.toThrow();
+    const battle = buildSeed('battle', [], { format: JUNGLE });
+    expect(Object.keys(battle.judges)).toEqual(['gk-1', 'gk-2', 'gk-3', 'gk-4', 'gk-5']);
+    expect(battle.teams).toEqual({}); // the draw comes after the Top 16
+    const first = stageOf(battle);
+    expect(first.filter((m) => m.category === 'newbie_1v1' && m.stage === 'top16')).toHaveLength(8);
+    expect(first.filter((m) => m.category === 'pro_2v2' && m.stage === 'top16')).toHaveLength(8);
+    expect(docsOf(battle, 'newbieDancers').filter((d) => d.panel === 'B')).toHaveLength(0); // one floor
+
+    const top8 = buildSeed('tu-ket', [], { format: JUNGLE });
+    const teams = docsOf(top8, 'teams');
+    expect(teams).toHaveLength(8);
+    expect(teams.every((t) => String(t.dancer1Id).startsWith('newbie') && String(t.dancer2Id).startsWith('pro'))).toBe(true);
+    expect(stageOf(top8).filter((m) => m.category === 'mixed_2v2' && m.stage === 'top8')).toHaveLength(4);
+
+    const final = stageOf(buildSeed('chung-ket', [], { format: JUNGLE })).find((m) => m.stage === 'final');
+    expect(final).toMatchObject({ category: 'mixed_2v2', totalRoundsRequired: 3, status: 'upcoming' });
   });
 });
