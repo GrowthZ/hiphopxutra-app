@@ -3,6 +3,7 @@ import { User } from 'firebase/auth';
 import { onSnapshot } from 'firebase/firestore';
 import {
   CategoryType,
+  BracketId,
   ActiveViewType,
   Dancer,
   Judge,
@@ -12,12 +13,13 @@ import {
   GoogleSheetConfig,
   StorageConfig,
 } from '../domain/types';
+import { FORMAT } from '../services/tournamentFormat';
+import { bracketOf, qualifyOf } from '../domain/format';
 import { DEFAULT_JUDGES, INITIAL_NEWBIE_DANCERS, INITIAL_PRO_DANCERS, INITIAL_PRO_TEAMS, buildInitialMatches, generateRandomTeams } from '../domain/seed';
 import {
   MatchVotes,
   Votes,
   recalculateDancers,
-  DEFAULT_PANELS,
   PrelimPanels,
   dancerToDoc,
   teamToDoc,
@@ -57,7 +59,7 @@ import { useAuthSession } from './useAuthSession';
 import { useGoogleSheets } from './useGoogleSheets';
 import { usePublisherHeartbeat } from './usePublisher';
 import { revealMs } from '../domain/reveal';
-import { legacy } from './legacyStorage';
+import { demoMatches, legacy } from './legacyStorage';
 
 export type DancerMediaUpdate = Partial<Pick<Dancer, 'avatarUrl' | 'halfBodyUrl' | 'avatarCrop' | 'gender'>>;
 export interface DancerInfoUpdate {
@@ -91,6 +93,10 @@ interface TournamentContextType {
   // Dancers & Prelims
   activeCategory: CategoryType;
   setActiveCategory: (cat: CategoryType) => void;
+  /** Knockout bracket shown by the bracket screens (a category, or Jungle's 2vs2 bracket); picking a category's
+   *  bracket also makes it the active category. */
+  activeBracket: BracketId;
+  setActiveBracket: (id: BracketId) => void;
   newbieDancers: Dancer[];
   proDancers: Dancer[];
   updatePrelimScore: (category: CategoryType, dancerId: string, judgeId: string, score: number) => Promise<boolean>;
@@ -120,7 +126,8 @@ interface TournamentContextType {
   activeMatchId: string;
   setActiveMatchId: (id: string) => void;
   activeMatch: BattleMatch | undefined;
-  submitJudgeVote: (matchId: string, roundNumber: number, judgeId: string, side: Side) => Promise<boolean>;
+  /** 'draw': Hoà (formats with draw votes). */
+  submitJudgeVote: (matchId: string, roundNumber: number, judgeId: string, side: Side | 'draw') => Promise<boolean>;
   /** `winnerDelay` (s): the LED lights the result up that long after the last pill has turned; cues wait for it. */
   confirmRoundResult: (matchId: string, roundNumber: number, winnerDelay?: number) => void;
   revealAllRounds: (matchId: string, winnerDelay?: number) => void;
@@ -186,7 +193,16 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // ---------- Local UI state ----------
   const [selectedJudgeId, setSelectedJudgeId] = useState('gk-1');
-  const [activeCategory, setActiveCategory] = useState<CategoryType>('pro_2v2');
+  const [activeCategory, setActiveCategoryState] = useState<CategoryType>('pro_2v2');
+  const [activeBracket, setActiveBracketState] = useState<BracketId>('pro_2v2');
+  const setActiveCategory = useCallback((c: CategoryType) => {
+    setActiveCategoryState(c);
+    setActiveBracketState(c);
+  }, []);
+  const setActiveBracket = useCallback((id: BracketId) => {
+    setActiveBracketState(id);
+    if (id !== 'mixed_2v2') setActiveCategoryState(id);
+  }, []);
   const [isStorageModalOpen, setIsStorageModalOpen] = useState(false);
   const [isJudgeConfigModalOpen, setIsJudgeConfigModalOpen] = useState(false);
   const [storageConfig, setStorageConfigState] = useState<StorageConfig>(getSavedStorageConfig);
@@ -200,7 +216,9 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [judgeAccountId]);
 
   // ---------- Tournament data (Firestore-backed, see the sync section) ----------
-  const [judges, setJudges] = useState<Judge[]>(legacy.judges);
+  const [judgesBase, setJudges] = useState<Judge[]>(legacy.judges);
+  // The format's judges only (gk-1 .. gk-N): a project seeded with more keeps the extra docs out of every screen.
+  const judges = useMemo(() => judgesBase.filter((j) => Number(j.id.split('-')[1]) <= FORMAT.judgeCount), [judgesBase]);
   const [newbieBase, setNewbieDancers] = useState<Dancer[]>(() => legacy.newbieDancers(IS_PUBLIC_SOURCE));
   const [proBase, setProDancers] = useState<Dancer[]>(() => legacy.proDancers(IS_PUBLIC_SOURCE));
   const [isNewbieTop32Locked, setIsNewbieTop32Locked] = useState(() => legacy.locked('newbie'));
@@ -208,7 +226,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [teamsBase, setProTeams] = useState<Team2v2[]>(() => legacy.teams(IS_PUBLIC_SOURCE));
   const [matchesBase, setMatchesBase] = useState<BattleMatch[]>(() => legacy.matches(IS_PUBLIC_SOURCE));
   const [activeMatchId, setActiveMatchId] = useState(legacy.activeMatchId);
-  const [prelimPanels, setPrelimPanels] = useState<PrelimPanels>(DEFAULT_PANELS);
+  const [prelimPanels, setPrelimPanels] = useState<PrelimPanels>(FORMAT.panels);
 
   const [votes, setVotes] = useState<Record<string, Votes>>({});
   const votesRef = useRef(votes);
@@ -225,7 +243,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   /** Applies a pure battle transition to one match; a stage that is now complete draws the next one. */
   const updateMatch = (matchId: string, update: (m: BattleMatch) => BattleMatch) =>
-    setMatches((prev) => battle.advanceBracket(prev.map((m) => (m.id === matchId ? update(m) : m))));
+    setMatches((prev) => battle.advanceBracket(prev.map((m) => (m.id === matchId ? update(m) : m)), FORMAT));
 
   /** The match as the next updater will see it, for deciding which cues to play. */
   const currentMatch = (matchId: string) => {
@@ -287,10 +305,13 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // ---------- Derived views exposed to components ----------
   const newbieDancers = useMemo(
-    () => recalculateDancers(withOwnScores(newbieBase), prelimPanels),
+    () => recalculateDancers(withOwnScores(newbieBase), prelimPanels, qualifyOf(FORMAT, 'newbie_1v1')),
     [newbieBase, withOwnScores, prelimPanels]
   );
-  const proDancers = useMemo(() => recalculateDancers(withOwnScores(proBase), prelimPanels), [proBase, withOwnScores, prelimPanels]);
+  const proDancers = useMemo(
+    () => recalculateDancers(withOwnScores(proBase), prelimPanels, qualifyOf(FORMAT, 'pro_2v2')),
+    [proBase, withOwnScores, prelimPanels]
+  );
   const dancersById = useMemo(
     () => new Map([...newbieDancers, ...proDancers].map((d) => [d.id, d])),
     [newbieDancers, proDancers]
@@ -327,7 +348,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       toDoc: matchToDoc,
       fromDoc: matchFromDoc,
     }),
-    useSyncedCollection('judges', judges, (list: Judge[]) => setJudges(sortJudges(list)), { canWrite }),
+    useSyncedCollection('judges', judgesBase, (list: Judge[]) => setJudges(sortJudges(list)), { canWrite }),
     useSyncedCollection('meta', meta, applyRemoteMeta, { canWrite }),
     useSyncedCollection('votes', [] as MatchVotes[], applyRemoteVotes, {
       canWrite: false,
@@ -439,24 +460,26 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   // Regenerated matches reuse ids like `match-pro_2v2-top16-1`, so votes from the previous draw must go.
-  const replaceCategoryMatches = (category: CategoryType, newMatches: BattleMatch[]) => {
+  const replaceCategoryMatches = (category: BracketId, newMatches: BattleMatch[]) => {
     setMatches((prev) => [...prev.filter((m) => m.category !== category), ...newMatches]);
     clearVotes(newMatches.map((m) => m.id).filter((id) => votes[id])).catch((err: Error) =>
       setActionError(`Không xoá được phiếu cũ: ${err.message}`)
     );
   };
 
-  // Shuffle Pro Top 32 into 16 teams and seed the Top 16 bracket
+  // Shuffle the Pro qualifiers into teams and seed the team bracket (Xứ Trà: Pro Top 32 into 16 teams, Top 16)
   const shuffleProTeams = () => {
-    const newTeams = generateRandomTeams(proDancers.slice(0, 32));
+    const newTeams = generateRandomTeams(proDancers.slice(0, FORMAT.teamDraw.teams * 2));
     setProTeams(newTeams);
-    const newMatches = battle.seedProTop16(newTeams);
-    replaceCategoryMatches('pro_2v2', newMatches);
+    const newMatches = battle.seedTeamBracket(FORMAT, newTeams);
+    replaceCategoryMatches(FORMAT.teamDraw.bracket, newMatches);
     setActiveMatchId(newMatches[0]?.id || '');
   };
 
+  /** Saves the drawn teams (dancer ids, in team order) and seeds the team bracket; refused with an empty slot. */
   const saveProLineup = (pairs: [string, string][]) => {
-    const byId = new Map(proDancers.map((d) => [d.id, d]));
+    const byId = new Map([...newbieDancers, ...proDancers].map((d) => [d.id, d]));
+    if (pairs.some(([a, b]) => !byId.has(a) || !byId.has(b) || a === b)) return;
     const newTeams: Team2v2[] = pairs.map(([a, b], i) => {
       const old = teamsBase.find((t) => t.teamNumber === i + 1);
       const same = old && old.dancer1.id === a && old.dancer2.id === b;
@@ -470,19 +493,17 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       };
     });
     setProTeams(newTeams);
-    const newMatches = battle.seedProTop16(newTeams);
-    replaceCategoryMatches('pro_2v2', newMatches);
+    const newMatches = battle.seedTeamBracket(FORMAT, newTeams);
+    replaceCategoryMatches(FORMAT.teamDraw.bracket, newMatches);
     setActiveMatchId(newMatches[0]?.id || '');
   };
 
   const replaceMatchSide = (matchId: string, color: Side, candidateId: string) => {
     const m = matchesBase.find((x) => x.id === matchId);
     if (!m) return;
-    const team = m.category === 'pro_2v2' ? proTeams.find((t) => t.id === candidateId) : undefined;
-    const dancer = m.category === 'newbie_1v1' ? newbieDancers.find((d) => d.id === candidateId) : undefined;
-    const side = team
-      ? battle.teamSide(team)
-      : dancer && { id: dancer.id, name: dancer.name, dancers: [dancer], sbdText: `SBD ${dancer.sbd}` };
+    const team = bracketOf(FORMAT, m.category)?.teams ? proTeams.find((t) => t.id === candidateId) : undefined;
+    const dancer = !team ? [...newbieDancers, ...proDancers].find((d) => d.id === candidateId && d.category === m.category) : undefined;
+    const side = team ? battle.teamSide(team) : dancer && battle.dancerSide(dancer);
     if (side) updateMatch(matchId, (x) => battle.replaceSide(x, color, side));
   };
 
@@ -526,12 +547,19 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     else setProDancers(mark);
   };
 
+  /**
+   * Locks a category's prelim. Its bracket seeded from the prelim gets its first stage (1 vs N); otherwise (Xứ Trà
+   * Pro) the qualifiers are shuffled into teams for the team bracket. Jungle's mixed team draw waits for the
+   * Top 16 battles (TeamDrawView).
+   */
   const lockTop32 = (category: CategoryType) => {
-    if (category === 'newbie_1v1') {
-      setIsNewbieTop32Locked(true);
-      replaceCategoryMatches('newbie_1v1', battle.seedNewbieTop32(newbieDancers.slice(0, 32)));
-    } else {
-      setIsProTop32Locked(true);
+    const list = category === 'newbie_1v1' ? newbieDancers : proDancers;
+    if (category === 'newbie_1v1') setIsNewbieTop32Locked(true);
+    else setIsProTop32Locked(true);
+    if (bracketOf(FORMAT, category)?.source === 'prelim') {
+      const qualified = list.filter((d) => d.isQualifiedTop32).slice(0, qualifyOf(FORMAT, category));
+      replaceCategoryMatches(category, battle.seedFromPrelim(FORMAT, category, qualified));
+    } else if (FORMAT.teamDraw.bracket === category) {
       shuffleProTeams();
     }
     cues.top32Locked();
@@ -546,11 +574,12 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const list = category === 'newbie_1v1' ? newbieDancers : proDancers;
     const pending = list.filter((d) => prelimJudgeIdsFor(d, prelimPanels).length > 0 && !isPrelimComplete(d, prelimPanels));
     if (pending.length) return 'incomplete';
-    if (!isCutoffUndecided(list)) {
+    const qualify = qualifyOf(FORMAT, category);
+    if (!isCutoffUndecided(list, qualify)) {
       lockTop32(category);
       return 'locked';
     }
-    const toOpen = cutoffTie(list).filter((d) => !d.tieBreak);
+    const toOpen = cutoffTie(list, qualify).filter((d) => !d.tieBreak);
     if (!toOpen.length) return 'tie-pending';
     openTieBreak(category, toOpen.map((d) => d.id));
     return 'tie-opened';
@@ -664,7 +693,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const updateTeamPhoto = (teamId: string, teamPhotoUrl: string) =>
     setProTeams((prev) => prev.map((t) => (t.id === teamId ? { ...t, teamPhotoUrl } : t)));
 
-  const submitJudgeVote = (matchId: string, roundNumber: number, judgeId: string, side: Side) => {
+  const submitJudgeVote = (matchId: string, roundNumber: number, judgeId: string, side: Side | 'draw') => {
     const saved = writeBattleVote(matchId, roundNumber, judgeId, side).then(
       () => {
         recordOwnBallot((b) => ({
@@ -684,8 +713,9 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const confirmRoundResult = (matchId: string, roundNumber: number, winnerDelay?: number) => {
     const now = Date.now();
     const m = currentMatch(matchId);
-    const outcome = m && battle.confirmRound(m, roundNumber, now);
-    updateMatch(matchId, (x) => battle.confirmRound(x, roundNumber, now)?.match ?? x);
+    const outcome = m && battle.confirmRound(m, roundNumber, now, FORMAT.drawVotes);
+    if (m && !outcome) return; // a level tie-break: wait for a side to lead
+    updateMatch(matchId, (x) => battle.confirmRound(x, roundNumber, now, FORMAT.drawVotes)?.match ?? x);
 
     const lit = revealMs(1, judges.length, winnerDelay);
     if (m && outcome?.matchWinner) {
@@ -698,12 +728,12 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const revealAllRounds = (matchId: string, winnerDelay?: number) => {
     const now = Date.now();
     const m = currentMatch(matchId);
-    updateMatch(matchId, (x) => battle.revealAllRounds(x, now).match);
+    updateMatch(matchId, (x) => battle.revealAllRounds(x, now, FORMAT.drawVotes).match);
     if (!m) return;
 
     const rounds = battle.regulationRounds(m).map((r) => r.roundNumber);
     const lit = revealMs(rounds.length, judges.length, winnerDelay);
-    const outcome = battle.revealAllRounds(m, now);
+    const outcome = battle.revealAllRounds(m, now, FORMAT.drawVotes);
     if (!outcome.tieBreak && outcome.matchWinner) {
       cues.celebrateMatchWin(matchId, outcome.matchWinner, battle.sideName(m, outcome.matchWinner), lit);
     }
@@ -755,9 +785,9 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setProDancers(INITIAL_PRO_DANCERS);
     setIsNewbieTop32Locked(false);
     setIsProTop32Locked(false);
-    setProTeams(INITIAL_PRO_TEAMS);
+    setProTeams(FORMAT.id === 'xu-tra' ? INITIAL_PRO_TEAMS : []);
     setJudges(DEFAULT_JUDGES);
-    const m = buildInitialMatches();
+    const m = demoMatches();
     setMatches(m);
     setActiveMatchId(m[0]?.id || '');
     clearVotes(Object.keys(votes)).catch((err: Error) => setActionError(`Không xoá được phiếu: ${err.message}`));
@@ -780,6 +810,8 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setIsJudgeConfigModalOpen,
         activeCategory,
         setActiveCategory,
+        activeBracket,
+        setActiveBracket,
         newbieDancers,
         proDancers,
         updatePrelimScore,

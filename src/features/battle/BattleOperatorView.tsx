@@ -9,6 +9,9 @@ import { BattleMatch, BattleRound, BattleSide } from '../../domain/types';
 import { isRoundOpen } from '../../domain/model';
 import { regulationRounds } from '../../domain/battle';
 import { DEFAULT_CHAMPION_DELAY, DEFAULT_WINNER_DELAY } from '../../domain/reveal';
+import { FORMAT } from '../../services/tournamentFormat';
+import { bracketLabel } from '../../domain/format';
+import { isTeamMatch } from '../../domain/battle';
 
 type Side = 'red' | 'blue';
 
@@ -82,7 +85,7 @@ export const BattleOperatorView: React.FC = () => {
             Bàn điều hành battle
           </span>
           <h1 className="font-condensed font-black text-2xl sm:text-3xl text-zinc-900 tracking-tight mt-1 uppercase">
-            {match.category === 'pro_2v2' ? 'Pro 2vs2' : 'Newbie 1vs1'} · {match.stageName} · Trận {String(match.matchNumber).padStart(2, '0')}
+            {bracketLabel(FORMAT, match.category)} · {match.stageName} · Trận {String(match.matchNumber).padStart(2, '0')}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +97,7 @@ export const BattleOperatorView: React.FC = () => {
           >
             {matches.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.category === 'pro_2v2' ? 'Pro 2v2' : 'Newbie 1v1'} · {m.stageName} · Trận {m.matchNumber} ({sideName(m.sideRed)} vs {sideName(m.sideBlue)})
+                {bracketLabel(FORMAT, m.category)} · {m.stageName} · Trận {m.matchNumber} ({sideName(m.sideRed)} vs {sideName(m.sideBlue)})
                 {m.status === 'finished' ? ' ✓' : ''}
               </option>
             ))}
@@ -344,7 +347,7 @@ const Corner: React.FC<{ match: BattleMatch; side: Side; placeholder: string; av
   winner,
 }) => {
   const data = side === 'red' ? match.sideRed : match.sideBlue;
-  const pro = match.category === 'pro_2v2';
+  const pro = isTeamMatch(match);
   const sub = pro ? [data.name, data.sbdText].filter(Boolean).join(' · ') : [data.dancers[0]?.crew, data.sbdText].filter(Boolean).join(' · ');
   return (
     <div
@@ -377,6 +380,7 @@ const RoundRow: React.FC<{ round: BattleRound; match: BattleMatch; judgeIds: str
   const open = isRoundOpen(round);
   const red = Object.values(round.votes).filter((v) => v === 'red').length;
   const blue = Object.values(round.votes).filter((v) => v === 'blue').length;
+  const draw = Object.values(round.votes).filter((v) => v === 'draw').length;
   const tie = Boolean(round.isTieBreak);
   return (
     <tr className={`border-t border-zinc-100 ${tie ? 'bg-amber-50' : ''}`}>
@@ -395,23 +399,28 @@ const RoundRow: React.FC<{ round: BattleRound; match: BattleMatch; judgeIds: str
           <td key={id} className="px-1 py-2">
             <span
               className={`flex h-8 items-center justify-center rounded font-condensed text-sm font-black uppercase ${
-                v === 'red' ? 'bg-red-600 text-white' : v === 'blue' ? 'bg-blue-600 text-white' : 'bg-zinc-100 text-zinc-400'
+                v === 'red' ? 'bg-red-600 text-white' : v === 'blue' ? 'bg-blue-600 text-white' : v === 'draw' ? 'bg-yellow-400 text-black' : 'bg-zinc-100 text-zinc-400'
               } ${!open && v ? 'opacity-70' : ''}`}
             >
-              {v === 'red' ? 'Đỏ' : v === 'blue' ? 'Xanh' : '—'}
+              {v === 'red' ? 'Đỏ' : v === 'blue' ? 'Xanh' : v === 'draw' ? 'Hoà' : '—'}
             </span>
           </td>
         );
       })}
       <td className="px-3 py-2 text-right">
-        {open ? (
+        {open && round.winner === 'draw' ? (
+          <span className="inline-flex items-center gap-1 font-bold text-yellow-600">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Hoà {red}–{blue}
+          </span>
+        ) : open ? (
           <span className={`inline-flex items-center gap-1 font-bold ${round.winner === 'red' ? 'text-red-600' : 'text-blue-600'}`}>
             <CheckCircle2 className="h-3.5 w-3.5" />
             {round.winner === 'red' ? 'Đỏ' : 'Xanh'} {Math.max(red, blue)}–{Math.min(red, blue)}
           </span>
         ) : (
-          <span className={`font-mono font-bold ${red + blue === judgeIds.length ? 'text-emerald-600' : 'text-zinc-500'}`}>
-            {red + blue}/{judgeIds.length} phiếu
+          <span className={`font-mono font-bold ${red + blue + draw === judgeIds.length ? 'text-emerald-600' : 'text-zinc-500'}`}>
+            {red + blue + draw}/{judgeIds.length} phiếu
           </span>
         )}
       </td>

@@ -2,12 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { useTournament } from '../../state/TournamentContext';
 import { isRoundOpen, matchSlug } from '../../domain/model';
 import { matchSlugFromPath, VIEW_PATHS } from '../../app/routes';
-import { BattleMatch, BattleSide, CategoryType, RoundStage } from '../../domain/types';
+import { BattleMatch, BattleSide, BracketId, RoundStage } from '../../domain/types';
 import { getDancerAvatarUrl, getTeamPhotoUrl, stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { QrImage } from '../../shared/QrImage';
 import { TeamThumb } from '../../shared/TeamPhoto';
 import { ArrowLeft, Check, ChevronRight, Copy, QrCode, Radio, Swords, X } from 'lucide-react';
 import { EVENT } from '../../services/branding';
+import { isTeamMatch } from '../../domain/battle';
+import { FORMAT } from '../../services/tournamentFormat';
 
 // Public battle pages: /ket-qua/nhanh-dau (bracket) and /ket-qua/tran/{slug} (one match).
 // They read the published copy, so a round's judge sides only appear after the admin reveals it.
@@ -109,8 +111,8 @@ const SideAvatar: React.FC<{ match: BattleMatch; side: BattleSide; ring: string;
   const { storageConfig } = useTournament();
   return (
     <TeamThumb
-      photoUrl={match.category === 'pro_2v2' ? side.teamPhotoUrl : getDancerAvatarUrl(side.dancers[0], storageConfig.placeholders)}
-      dancers={match.category === 'pro_2v2' ? side.dancers : []}
+      photoUrl={isTeamMatch(match) ? side.teamPhotoUrl : getDancerAvatarUrl(side.dancers[0], storageConfig.placeholders)}
+      dancers={isTeamMatch(match) ? side.dancers : []}
       placeholder={getTeamPhotoUrl(undefined, storageConfig.placeholders)}
       className={`${size} shrink-0 rounded-full border-2 object-cover ${ring}`}
       overlapClassName={size.includes('h-8') ? '-ml-3' : '-ml-7'}
@@ -136,12 +138,13 @@ const useLiveMatchId = () => {
 };
 
 const CategoryToggle: React.FC = () => {
-  const { activeCategory, setActiveCategory } = useTournament();
-  const option = (id: CategoryType, label: string) => (
+  const { activeBracket, setActiveBracket } = useTournament();
+  const option = (id: BracketId, label: string) => (
     <button
-      onClick={() => setActiveCategory(id)}
+      key={id}
+      onClick={() => setActiveBracket(id)}
       className={`flex-1 rounded px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer sm:flex-none ${
-        activeCategory === id ? 'bg-white text-zinc-950' : 'text-zinc-500 hover:text-zinc-900'
+        activeBracket === id ? 'bg-white text-zinc-950' : 'text-zinc-500 hover:text-zinc-900'
       }`}
     >
       {label}
@@ -149,8 +152,7 @@ const CategoryToggle: React.FC = () => {
   );
   return (
     <div className="flex rounded-lg border border-zinc-200 bg-zinc-50 p-1">
-      {option('pro_2v2', 'U16 Pro • 2vs2')}
-      {option('newbie_1v1', 'U16 Newbie • 1vs1')}
+      {[...FORMAT.brackets].reverse().map((b) => option(b.id, b.screenLabel))}
     </div>
   );
 };
@@ -196,12 +198,12 @@ const MatchCard: React.FC<{ match: BattleMatch; live: boolean }> = ({ match, liv
 
 // ---------- /ket-qua/nhanh-dau ----------
 export const GuestBracketView: React.FC = () => {
-  const { matches, activeCategory, activeMatch, navigate } = useTournament();
+  const { matches, activeBracket, activeMatch, navigate } = useTournament();
   const liveId = useLiveMatchId();
   const byStage = useMemo(() => {
-    const list = matches.filter((m) => m.category === activeCategory);
+    const list = matches.filter((m) => m.category === activeBracket);
     return STAGES.map((stage) => list.filter((m) => m.stage === stage)).filter((group) => group.length > 0);
-  }, [matches, activeCategory]);
+  }, [matches, activeBracket]);
 
   return (
     <div className="min-h-[100dvh] bg-white text-zinc-900">
@@ -327,7 +329,11 @@ export const GuestMatchView: React.FC = () => {
                   <span className="font-condensed text-base font-black uppercase text-zinc-900">
                     {round.isTieBreak ? 'Hiệp phụ' : `Hiệp ${round.roundNumber}`}
                   </span>
-                  {open && round.winner ? (
+                  {open && round.winner === 'draw' ? (
+                    <span className="rounded bg-yellow-400 px-2 py-0.5 text-xs font-black uppercase text-black">
+                      Hoà {round.redVotesCount}–{round.blueVotesCount}
+                    </span>
+                  ) : open && round.winner ? (
                     <span
                       className={`rounded px-2 py-0.5 text-xs font-black uppercase text-zinc-900 ${
                         round.winner === 'red' ? 'bg-red-600' : 'bg-blue-600'
@@ -354,7 +360,7 @@ export const GuestMatchView: React.FC = () => {
                           key={j.id}
                           title={j.name}
                           className={`rounded py-1 text-center font-mono text-[10px] font-bold ${
-                            v === 'red' ? 'bg-red-600 text-white' : v === 'blue' ? 'bg-blue-600 text-white' : 'bg-zinc-100 text-zinc-500'
+                            v === 'red' ? 'bg-red-600 text-white' : v === 'blue' ? 'bg-blue-600 text-white' : v === 'draw' ? 'bg-yellow-400 text-black' : 'bg-zinc-100 text-zinc-500'
                           }`}
                         >
                           {j.code.replace('GK ', 'GK')}

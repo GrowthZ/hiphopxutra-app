@@ -6,6 +6,7 @@ import {
   INITIAL_PRO_TEAMS,
   buildInitialMatches,
 } from '../domain/seed';
+import { FORMAT } from '../services/tournamentFormat';
 
 // Pre-Firestore builds kept the tournament in localStorage. It is read once, as the starting state an admin's
 // first load migrates into Firestore; afterwards Firestore wins. Guests never see local or sample data.
@@ -52,15 +53,19 @@ function mergeJudges(raw: unknown): Judge[] {
   });
 }
 
+// The built-in demo bracket is Xứ Trà-shaped; another format starts with no teams (Jungle's draw starts empty) and no
+// battles until its prelim is locked.
+const demoTeams = (): Team2v2[] => (FORMAT.id === 'xu-tra' ? INITIAL_PRO_TEAMS : []);
+export const demoMatches = (): BattleMatch[] => (FORMAT.id === 'xu-tra' ? buildInitialMatches() : []);
+
 export const legacy = {
   judges: () => read('judges_v2', mergeJudges, DEFAULT_JUDGES),
   newbieDancers: (isPublic: boolean) =>
     isPublic ? [] : read('newbie', (r) => sanitizeDancers(r, INITIAL_NEWBIE_DANCERS), INITIAL_NEWBIE_DANCERS),
   proDancers: (isPublic: boolean) =>
     isPublic ? [] : read('pro', (r) => sanitizeDancers(r, INITIAL_PRO_DANCERS), INITIAL_PRO_DANCERS),
-  teams: (isPublic: boolean): Team2v2[] => (isPublic ? [] : read('teams', (r) => r as Team2v2[], INITIAL_PRO_TEAMS)),
-  matches: (isPublic: boolean): BattleMatch[] =>
-    isPublic ? [] : read('matches', (r) => r as BattleMatch[], buildInitialMatches()),
+  teams: (isPublic: boolean): Team2v2[] => (isPublic ? [] : read('teams', (r) => r as Team2v2[], demoTeams())),
+  matches: (isPublic: boolean): BattleMatch[] => (isPublic ? [] : read('matches', (r) => r as BattleMatch[], demoMatches())),
   locked: (category: 'newbie' | 'pro') => localStorage.getItem(`${KEY}_locked_${category}`) === 'true',
   activeMatchId: () => localStorage.getItem(`${KEY}_activeMatchId`) || 'match-pro_2v2-top16-1',
   clear: () => SUFFIXES.forEach((s) => localStorage.removeItem(`${KEY}_${s}`)),

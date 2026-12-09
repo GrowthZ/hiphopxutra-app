@@ -28,12 +28,13 @@ import {
   cutoffStillTied,
   cutoffTie,
   isCutoffUndecided,
-  PANEL_SIZE,
   panelOfDancer,
   prelimJudgeIdsFor,
 } from '../../domain/model';
 import { PrelimPanelsCard } from './PrelimPanelsCard';
 import { openInNewTab } from '../../app/routes';
+import { FORMAT, QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES } from '../../services/tournamentFormat';
+import { isSingleFloor } from '../../domain/model';
 
 export const PrelimView: React.FC = () => {
   const {
@@ -116,17 +117,17 @@ export const PrelimView: React.FC = () => {
     (acc, d) => acc + judgeIdsOf(d).filter((j) => d.prelimScores[j] !== undefined).length,
     0
   );
-  const totalExpectedVotes = currentDancers.filter((d) => judgeIdsOf(d).length > 0).length * PANEL_SIZE;
+  const totalExpectedVotes = currentDancers.filter((d) => judgeIdsOf(d).length > 0).length * PRELIM_JUDGES;
 
   // Tie across the cut-off (rank 32 vs 33): all 8 prelim judges score the tied dancers once more.
-  const tiedAtCutoff = cutoffTie(currentDancers);
-  const hasTieAtThreshold = isCutoffUndecided(currentDancers);
+  const tiedAtCutoff = cutoffTie(currentDancers, QUALIFY);
+  const hasTieAtThreshold = isCutoffUndecided(currentDancers, QUALIFY);
   const tieJudgeIds = allPrelimJudgeIds(prelimPanels);
   const tieBreakDancers = currentDancers.filter((d) => d.tieBreak);
   const tieNotOpened = tiedAtCutoff.filter((d) => !d.tieBreak);
 
   // Tie-break level again: the judges' pick, ticked here by the admin (as many as the places left in the Top 32).
-  const stillTied = cutoffStillTied(currentDancers);
+  const stillTied = cutoffStillTied(currentDancers, QUALIFY);
   const pickedCount = stillTied.group.filter((d) => d.judgesPick).length;
   const togglePick = (id: string) => {
     const picked = stillTied.group.filter((d) => (d.id === id ? !d.judgesPick : d.judgesPick)).map((d) => d.id);
@@ -142,47 +143,47 @@ export const PrelimView: React.FC = () => {
     : hasTieAtThreshold && tieNotOpened.length > 0
       ? {
           label: 'Công bố Prelim',
-          hint: `Có ${tiedAtCutoff.length} thí sinh đồng điểm ở ngưỡng 32: công bố sẽ mở tie-break cho cả ${tieJudgeIds.length} GK.`,
+          hint: `Có ${tiedAtCutoff.length} thí sinh đồng điểm ở ngưỡng ${QUALIFY}: công bố sẽ mở tie-break cho cả ${tieJudgeIds.length} GK.`,
           disabled: false,
         }
       : hasTieAtThreshold && !tieScored
-        ? { label: 'Đang chấm tie-break…', hint: 'Chốt Top 32 khi cả 8 GK chấm xong tie-break.', disabled: true }
+        ? { label: 'Đang chấm tie-break…', hint: `Chốt Top ${QUALIFY} khi cả ${PRELIM_ALL_JUDGES} GK chấm xong tie-break.`, disabled: true }
         : hasTieAtThreshold
           ? {
               label: `Chờ BGK chọn · ${pickedCount}/${stillTied.places}`,
               hint: 'Tie-break vẫn đồng điểm: chọn thí sinh đi tiếp theo quyết định của BGK ở khung bên trên.',
               disabled: true,
             }
-          : { label: 'Công bố Prelim & chốt Top 32', hint: 'Công bố bảng xếp hạng chính thức và chuyển sang vòng Battle.', disabled: false };
+          : { label: `Công bố Prelim & chốt Top ${QUALIFY}`, hint: 'Công bố bảng xếp hạng chính thức và chuyển sang vòng Battle.', disabled: false };
 
   const publish = () => {
     const opensTie = hasTieAtThreshold && tieNotOpened.length > 0;
     const question = opensTie
-      ? `Công bố Prelim: ${tiedAtCutoff.length} thí sinh đồng điểm ở ngưỡng Top 32 sẽ được chấm tie-break bởi cả ${tieJudgeIds.length} giám khảo. Tiếp tục?`
-      : 'Công bố kết quả Prelim và chốt Top 32? Sau khi chốt không sửa điểm Prelim được nữa.';
+      ? `Công bố Prelim: ${tiedAtCutoff.length} thí sinh đồng điểm ở ngưỡng Top ${QUALIFY} sẽ được chấm tie-break bởi cả ${tieJudgeIds.length} giám khảo. Tiếp tục?`
+      : `Công bố kết quả Prelim và chốt Top ${QUALIFY}? Sau khi chốt không sửa điểm Prelim được nữa.`;
     if (window.confirm(question)) publishPrelim(activeCategory);
   };
 
   // Bỏ cuộc after passing the prelim: keeps the score, leaves the ranking; the next dancer moves into the Top 32.
   const toggleWithdrawn = (d: Dancer) => {
     const afterLock = isLocked
-      ? '\n\nTop 32 đã chốt: nhánh đấu / đội đã tạo không tự đổi, hãy thay người ở “Sự cố trận” hoặc bốc thăm lại.'
+      ? `\n\nTop ${QUALIFY} đã chốt: nhánh đấu / đội đã tạo không tự đổi, hãy thay người ở “Sự cố trận” hoặc bốc thăm lại.`
       : '';
     const question = d.withdrawn
       ? `Huỷ bỏ cuộc cho ${d.sbd} · ${d.name}? Thí sinh quay lại bảng xếp hạng theo điểm.${afterLock}`
-      : `${d.sbd} · ${d.name} bỏ cuộc, không thi vòng sau?\nVẫn giữ điểm nhưng không xếp hạng, không vào Top 32: thí sinh kế tiếp được đôn lên.${afterLock}`;
+      : `${d.sbd} · ${d.name} bỏ cuộc, không thi vòng sau?\nVẫn giữ điểm nhưng không xếp hạng, không vào Top ${QUALIFY}: thí sinh kế tiếp được đôn lên.${afterLock}`;
     if (window.confirm(question)) setWithdrawn(activeCategory, d.id, !d.withdrawn);
   };
 
   // Display filtering: Sát ngưỡng Top 32 (Hạng 27 - 36) or Tất cả
   const displayedDancers =
     filterMode === 'cutoff'
-      ? currentDancers.filter((d, idx) => (idx >= 26 && idx <= 35) || d.withdrawn) // Around threshold Top 32, plus who withdrew
+      ? currentDancers.filter((d, idx) => (idx >= QUALIFY - 6 && idx <= QUALIFY + 3) || d.withdrawn) // Around the cut-off, plus who withdrew
       : currentDancers;
 
   // Export CSV
   const handleExportCSV = () => {
-    const judgeHeaders = Array.from({ length: PANEL_SIZE }, (_, i) => [`GK ${i + 1}`, `Điểm ${i + 1}`]).flat();
+    const judgeHeaders = Array.from({ length: PRELIM_JUDGES }, (_, i) => [`GK ${i + 1}`, `Điểm ${i + 1}`]).flat();
     const header = [
       'Hạng',
       'SBD',
@@ -203,7 +204,7 @@ export const PrelimView: React.FC = () => {
       ...judgeIdsOf(d).flatMap((j) => [judgeById(j)?.code ?? j, Math.round(d.prelimScores[j] ?? 0)]),
       Math.round(d.prelimScoreTotal),
       Math.round(d.prelimScoreAvg),
-      d.withdrawn ? 'Bỏ cuộc' : d.isQualifiedTop32 ? 'Top 32' : 'Ngoài Top 32',
+      d.withdrawn ? 'Bỏ cuộc' : d.isQualifiedTop32 ? `Top ${QUALIFY}` : `Ngoài Top ${QUALIFY}`,
     ]);
     const csvStr = exportToCSV([header, ...rows]);
     downloadCSV(`prelim_${activeCategory}_results.csv`, csvStr);
@@ -272,7 +273,8 @@ export const PrelimView: React.FC = () => {
         </div>
       </div>
 
-      <PrelimPanelsCard />
+      {/* One prelim floor (Jungle): every judge scores every dancer, nothing to seat */}
+      {!isSingleFloor(FORMAT.panels) && <PrelimPanelsCard />}
 
       {/* Category Segmented Tabs */}
       <div className="flex items-center gap-1 bg-zinc-200 p-1 rounded w-fit text-xs font-bold">
@@ -330,7 +332,7 @@ export const PrelimView: React.FC = () => {
             <Award className="w-4 h-4 text-amber-600" />
           </div>
           <div>
-            <div className="font-condensed font-black text-xl text-zinc-900">Top 32</div>
+            <div className="font-condensed font-black text-xl text-zinc-900">Top {QUALIFY}</div>
             <div className="text-[11px] text-zinc-500 font-medium">
               {activeCategory === 'newbie_1v1' ? 'Đi thẳng vào vòng 1vs1' : 'Ghép thành 16 cặp 2vs2'}
             </div>
@@ -341,7 +343,7 @@ export const PrelimView: React.FC = () => {
           <div>
             <div className="text-[11px] text-zinc-500 font-medium">Chế độ xem bảng</div>
             <div className="text-xs font-bold text-zinc-900 mt-0.5">
-              {filterMode === 'cutoff' ? 'Nhóm sát ngưỡng Top 32' : 'Toàn bộ 40 thí sinh'}
+              {filterMode === 'cutoff' ? `Nhóm sát ngưỡng Top ${QUALIFY}` : 'Toàn bộ 40 thí sinh'}
             </div>
           </div>
           <button
@@ -362,7 +364,7 @@ export const PrelimView: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-bold text-zinc-900 text-sm">
-                  {filterMode === 'cutoff' ? 'Nhóm sát ngưỡng Top 32' : 'Bảng Xếp Hạng Toàn Bộ Prelim'}
+                  {filterMode === 'cutoff' ? `Nhóm sát ngưỡng Top ${QUALIFY}` : 'Bảng Xếp Hạng Toàn Bộ Prelim'}
                 </h2>
                 <span className="px-2 py-0.5 rounded bg-zinc-200 text-zinc-800 text-[10px] font-bold">
                   Bấm ô để nhập điểm
@@ -386,7 +388,7 @@ export const PrelimView: React.FC = () => {
                   <th className="py-2.5 px-3">Thí sinh</th>
                   <th className="py-2.5 px-3 hidden sm:table-cell">CLB / Đội</th>
                   <th className="py-2.5 px-2 text-center w-12">Bảng</th>
-                  {Array.from({ length: PANEL_SIZE }, (_, i) => (
+                  {Array.from({ length: PRELIM_JUDGES }, (_, i) => (
                     <th key={i} className="py-2.5 px-2 text-center w-24" title="Giám khảo thứ i của bảng A / bảng B">
                       <div className="font-mono text-[9px] text-zinc-500 leading-none">GK {i + 1}</div>
                       <div className="mt-0.5 text-[10px] font-bold leading-tight text-zinc-900 normal-case">
@@ -405,7 +407,7 @@ export const PrelimView: React.FC = () => {
                 {displayedDancers.map((dancer) => {
                   const rank = dancer.prelimRank ?? 0; // 0: withdrawn, no rank
                   const isTop32 = Boolean(dancer.isQualifiedTop32);
-                  const isThresholdItem = rank === 32 || rank === 33;
+                  const isThresholdItem = rank === QUALIFY || rank === QUALIFY + 1;
 
                   return (
                     <React.Fragment key={dancer.id}>
@@ -497,7 +499,7 @@ export const PrelimView: React.FC = () => {
                             <span className="text-[10px] text-zinc-400" title="Chưa check-in, chưa có SBD">—</span>
                           )}
                         </td>
-                        {Array.from({ length: PANEL_SIZE }, (_, i) => {
+                        {Array.from({ length: PRELIM_JUDGES }, (_, i) => {
                           const judgeId = judgeIdsOf(dancer)[i];
                           if (!judgeId) return <td key={i} className="py-1.5 px-2 text-center text-zinc-300">—</td>;
                           const j = judgeById(judgeId);
@@ -545,7 +547,7 @@ export const PrelimView: React.FC = () => {
                               </span>
                             ) : isTop32 ? (
                               <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
-                                Vào Top 32
+                                Vào Top {QUALIFY}
                               </span>
                             ) : (
                               <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-500 border border-zinc-200 text-[10px] font-medium">
@@ -559,7 +561,7 @@ export const PrelimView: React.FC = () => {
                                 title={
                                   dancer.withdrawn
                                     ? 'Huỷ bỏ cuộc: thí sinh quay lại bảng xếp hạng theo điểm'
-                                    : 'Thí sinh bỏ cuộc, không thi vòng sau: giữ điểm nhưng không vào Top 32, người kế tiếp được đôn lên'
+                                    : `Thí sinh bỏ cuộc, không thi vòng sau: giữ điểm nhưng không vào Top ${QUALIFY}, người kế tiếp được đôn lên`
                                 }
                               >
                                 {dancer.withdrawn ? <Undo2 className="w-3 h-3" /> : <Flag className="w-3 h-3" />}
@@ -571,10 +573,10 @@ export const PrelimView: React.FC = () => {
                       </tr>
 
                       {/* Threshold separator line after Rank 32 */}
-                      {rank === 32 && (
+                      {rank === QUALIFY && (
                         <tr className="bg-red-500 text-white font-mono text-[10px] font-bold">
                           <td colSpan={12} className="py-1 px-3 tracking-widest text-center uppercase">
-                            --- NGƯỠNG CẮT TOP 32 (RANH GIỚI ĐI TIẾP VÀO VÒNG TRONG) ---
+                            --- NGƯỠNG CẮT TOP {QUALIFY} (RANH GIỚI ĐI TIẾP VÀO VÒNG TRONG) ---
                           </td>
                         </tr>
                       )}
@@ -586,7 +588,7 @@ export const PrelimView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Sidebar: Chốt Top 32 & Quy trình vận hành (Matching Image 1) */}
+        {/* Right Sidebar: Chốt Top N & Quy trình vận hành (Matching Image 1) */}
         <div className="space-y-4">
           <div className="bg-white rounded border border-zinc-200 p-4 shadow-xs space-y-4">
             <div>
@@ -613,7 +615,7 @@ export const PrelimView: React.FC = () => {
                   <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div>
-                      <div className="font-bold">Đồng điểm tại ngưỡng hạng 32 & 33!</div>
+                      <div className="font-bold">Đồng điểm tại ngưỡng hạng {QUALIFY} & {QUALIFY + 1}!</div>
                       <div className="text-[11px] text-amber-600">
                         Tie-break: cả {tieJudgeIds.length} GK của 2 bảng chấm thêm 1 lượt (0–100) cho các thí sinh đồng
                         điểm. Chỉ dùng để xếp thứ tự giữa họ.
@@ -666,7 +668,7 @@ export const PrelimView: React.FC = () => {
                 </div>
                 <p className="text-[11px] leading-snug text-amber-800">
                   {stillTied.group.length} thí sinh cùng {stillTied.group[0].prelimScoreTotal} điểm vòng loại và{' '}
-                  {stillTied.group[0].tieBreakTotal} điểm tie-break, tranh {stillTied.places} suất cuối Top 32. Ban giám
+                  {stillTied.group[0].tieBreakTotal} điểm tie-break, tranh {stillTied.places} suất cuối Top {QUALIFY}. Ban giám
                   khảo hội ý rồi báo lại: chọn {stillTied.places} thí sinh đi tiếp.
                 </p>
                 <div className="space-y-1" role="group" aria-label="Thí sinh BGK chọn đi tiếp">
@@ -706,7 +708,7 @@ export const PrelimView: React.FC = () => {
                 <div className="space-y-2">
                   <div className="p-2.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center flex items-center justify-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>Đã Chốt Danh Sách Top 32</span>
+                    <span>Đã Chốt Danh Sách Top {QUALIFY}</span>
                   </div>
 
                   {activeCategory === 'pro_2v2' ? (
@@ -750,10 +752,10 @@ export const PrelimView: React.FC = () => {
             </div>
             <ul className="list-disc pl-4 space-y-1 text-[11px] text-zinc-500">
               <li>Mỗi thí sinh được chấm bởi đúng 4 giám khảo.</li>
-              <li>Đồng điểm ở ngưỡng Top 32: mở tie-break, cả 8 giám khảo chấm thêm.</li>
+              <li>Đồng điểm ở ngưỡng Top {QUALIFY}: mở tie-break, cả {PRELIM_ALL_JUDGES} giám khảo chấm thêm.</li>
               <li>Điểm số là số nguyên từ 0 đến 100.</li>
               <li>Tổng điểm và điểm trung bình tự động tính toán.</li>
-              <li>Top 32 vận động viên cao điểm nhất sẽ bước vào vòng đối kháng trực tiếp.</li>
+              <li>Top {QUALIFY} vận động viên cao điểm nhất sẽ bước vào vòng đối kháng trực tiếp.</li>
             </ul>
           </div>
         </div>

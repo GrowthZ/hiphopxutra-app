@@ -3,6 +3,8 @@ import { Flag, RefreshCw, RotateCcw, X } from 'lucide-react';
 import { useTournament } from '../../state/TournamentContext';
 import { BattleMatch } from '../../domain/types';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
+import { isTeamMatch } from '../../domain/battle';
+import { FORMAT, QUALIFY } from '../../services/tournamentFormat';
 
 type Side = 'red' | 'blue';
 const LABEL: Record<Side, string> = { red: 'Góc Đỏ', blue: 'Góc Xanh' };
@@ -12,7 +14,7 @@ const LABEL: Record<Side, string> = { red: 'Góc Đỏ', blue: 'Góc Xanh' };
  * replacement), let a side withdraw (the other goes through and the bracket moves on), or undo it all.
  */
 export const MatchIncidentModal: React.FC<{ match: BattleMatch | null; onClose: () => void }> = ({ match, onClose }) => {
-  const { proTeams, newbieDancers, isNewbieTop32Locked, replaceMatchSide, forfeitMatch, resetMatch } = useTournament();
+  const { proTeams, newbieDancers, proDancers, isNewbieTop32Locked, isProTop32Locked, replaceMatchSide, forfeitMatch, resetMatch } = useTournament();
   const [pick, setPick] = useState<Record<Side, string>>({ red: '', blue: '' });
 
   useEffect(() => setPick({ red: '', blue: '' }), [match?.id]);
@@ -25,16 +27,16 @@ export const MatchIncidentModal: React.FC<{ match: BattleMatch | null; onClose: 
 
   if (!match) return null;
 
-  const pro = match.category === 'pro_2v2';
+  const pro = isTeamMatch(match);
   const started = match.status !== 'upcoming' || match.rounds.some((r) => r.isConfirmed || Object.values(r.votes).some(Boolean));
   const name = (s: BattleMatch['sideRed']) =>
     s.dancers.map((d) => stripBreakerPrefix(d.name)).join(' & ') || stripBreakerPrefix(s.name);
   const candidates = pro
     ? proTeams.map((t) => ({ id: t.id, label: `${t.name} · ${stripBreakerPrefix(t.dancer1.name)} & ${stripBreakerPrefix(t.dancer2.name)}`, top: true }))
-    : newbieDancers.map((d, i) => ({
+    : (match?.category === 'pro_2v2' ? proDancers : newbieDancers).map((d, i) => ({
         id: d.id,
         label: `${d.sbd} · ${d.name}`,
-        top: isNewbieTop32Locked ? Boolean(d.isQualifiedTop32) : i < 32,
+        top: (match?.category === 'pro_2v2' ? isProTop32Locked : isNewbieTop32Locked) ? Boolean(d.isQualifiedTop32) : i < QUALIFY,
       }));
 
   const swap = (side: Side) => {
@@ -112,7 +114,7 @@ export const MatchIncidentModal: React.FC<{ match: BattleMatch | null; onClose: 
                   className="min-w-0 flex-1 rounded border border-zinc-300 bg-white px-2 py-2 text-xs font-bold text-zinc-900 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
                 >
                   <option value="">{pro ? 'Đổi sang đội…' : 'Đổi sang thí sinh…'}</option>
-                  <optgroup label={pro ? '16 đội' : 'Top 32'}>
+                  <optgroup label={pro ? `${FORMAT.teamDraw.teams} đội` : `Top ${QUALIFY}`}>
                     {candidates.filter((c) => c.top && c.id !== s.id).map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.label}
@@ -120,7 +122,7 @@ export const MatchIncidentModal: React.FC<{ match: BattleMatch | null; onClose: 
                     ))}
                   </optgroup>
                   {!pro && (
-                    <optgroup label="Ngoài Top 32 (thay thế)">
+                    <optgroup label={`Ngoài Top ${QUALIFY} (thay thế)`}>
                       {candidates.filter((c) => !c.top).map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.label}

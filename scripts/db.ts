@@ -24,6 +24,7 @@ import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { DocumentReference, FieldValue, getFirestore, Timestamp, WriteBatch } from 'firebase-admin/firestore';
 import { buildSeed, SamplePhoto, SEED_STAGES, SeedStage } from '../src/domain/sampleData';
+import { formatById } from '../src/domain/format';
 
 const ROOT = path.resolve(import.meta.dir, '..');
 const PROD_EVENT_ID = 'live'; // keep in sync with src/services/firestore.ts
@@ -283,7 +284,10 @@ const commands: Record<string, () => Promise<void>> = {
     // Local sample photos (`bun scripts/sample-photos.ts`), served by the dev server from public/image/seed.
     const photos: SamplePhoto[] = existsSync(SAMPLE_PHOTOS) ? JSON.parse(readFileSync(SAMPLE_PHOTOS, 'utf8')) : [];
     log(photos.length ? `Ảnh mẫu: ${photos.length} ảnh từ public/image/seed.` : 'Không có ảnh mẫu (chạy bun scripts/sample-photos.ts để có).');
-    const data = buildSeed(stage, photos);
+    // The format to rehearse: VITE_TOURNAMENT_FORMAT, as the app reads it (e.g. VITE_TOURNAMENT_FORMAT=jungle bun run db seed …).
+    const format = formatById(process.env.VITE_TOURNAMENT_FORMAT);
+    log(`Thể thức: ${format.id}.`);
+    const data = buildSeed(stage, photos, { format });
     const writes = Object.entries(data).flatMap(([col, docs]) =>
       Object.entries(docs).map(([id, value]) => [event.collection(col).doc(id), value] as const)
     );

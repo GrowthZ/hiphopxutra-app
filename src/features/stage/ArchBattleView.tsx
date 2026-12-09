@@ -19,6 +19,9 @@ import {
   x,
   yFromBottom,
 } from './archLayout';
+import { isTeamMatch } from '../../domain/battle';
+import { FORMAT } from '../../services/tournamentFormat';
+import { screenLabel } from '../../domain/format';
 
 // Main battle on the stepped-arch LED wall (/led?khung=vom, 2560×1536, 10 m × 6 m), in the same style as the 16:9
 // screen (StageDisplayView). Zones follow what the audience can actually see (heights for the default map):
@@ -47,7 +50,7 @@ const sideName = (side?: BattleSide) =>
 const sideSub = (match: BattleMatch, side: BattleSide) => {
   const sbd = side.sbdText ? side.sbdText.replace(/^SBD\s*/i, '') : side.dancers.map((d) => d.sbd).filter(Boolean).join(' / ');
   const crews = [...new Set(side.dancers.map((d) => d.crew).filter(Boolean))].join(' · ');
-  const team = match.category === 'pro_2v2' ? [side.name, crews].filter(Boolean).join(' · ') : crews;
+  const team = isTeamMatch(match) ? [side.name, crews].filter(Boolean).join(' · ') : crews;
   return [sbd && `SBD ${sbd}`, team].filter(Boolean).join('  ·  ');
 };
 
@@ -75,7 +78,7 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
 
   const photo = (side: BattleSide, color: 'red' | 'blue') => {
     const shadow = `${p.photoShadow} ${color === 'red' ? 'drop-shadow-[0_0_40px_rgba(239,68,68,0.35)]' : 'drop-shadow-[0_0_40px_rgba(59,130,246,0.35)]'}`;
-    return match.category === 'pro_2v2' ? (
+    return isTeamMatch(match) ? (
       <TeamPhoto
         photoUrl={side.teamPhotoUrl}
         dancers={side.dancers}
@@ -97,7 +100,7 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
   // Photos stand on the name bars, clear of the scores (side by side under VS).
   // 2vs2: the pair centred in its own flank. 1vs1: one half-body near the centre, small enough to show whole above the bars.
   const photoBox =
-    match.category === 'pro_2v2'
+    isTeamMatch(match)
       ? { red: [0.16, 0.42], blue: [0.58, 0.84], top: 0.78, bottom: BAR.bottom - 0.03 } // mid-flank, under the 10-row steps
       : { red: [0.24, 0.45], blue: [0.55, 0.76], top: 0.8, bottom: BAR.bottom - 0.02 }; // under the match label: raised arms stay clear
 
@@ -121,7 +124,9 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
       ? match.winnerSide
       : nextStarted
         ? null
-        : (lastOpen?.winner ?? null);
+        : lastOpen?.winner === 'draw'
+          ? null // a drawn round lights neither corner
+          : (lastOpen?.winner ?? null);
   const lost = (side: 'red' | 'blue') => winner !== null && winner !== side;
   const won = (side: 'red' | 'blue') => winner === side;
   const dim = (side: 'red' | 'blue') => `transition-all duration-700 ${lost(side) ? 'grayscale opacity-30' : ''}`;
@@ -148,7 +153,7 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
           </div>
           <div style={box(0.31, 0.69, 0.855, 0.805)} className="flex items-center justify-center">
             <span className="whitespace-nowrap rounded-xl bg-gradient-to-b from-amber-200 to-amber-400 px-6 py-1.5 font-condensed text-[40px] font-black uppercase leading-none text-zinc-950">
-              {match.category === 'pro_2v2' ? 'Kid Pro 2vs2' : 'Kid Newbie 1vs1'} · {match.stageName} · Trận {String(match.matchNumber).padStart(2, '0')}
+              {screenLabel(FORMAT, match.category)} · {match.stageName} · Trận {String(match.matchNumber).padStart(2, '0')}
             </span>
           </div>
 
@@ -265,7 +270,7 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
                         {roundLabel(round)}
                       </span>
                       {open && round.winner && revealed.settled(round.roundNumber) && (
-                        <span className={`h-5 w-5 shrink-0 rounded-full ${round.winner === 'red' ? 'bg-red-500' : 'bg-blue-500'}`} />
+                        <span className={`h-5 w-5 shrink-0 rounded-full ${round.winner === 'draw' ? 'bg-yellow-400' : round.winner === 'red' ? 'bg-red-500' : 'bg-blue-500'}`} />
                       )}
                     </div>
                     {judges.map((j, idx) => (

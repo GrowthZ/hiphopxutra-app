@@ -5,6 +5,7 @@ import { soundFX } from '../../services/soundEffects';
 import { panelOfJudge } from '../../domain/model';
 import { getJudgeAvatarUrl, DEFAULT_JUDGE_AVATAR } from '../../shared/placeholderAssets';
 import { EVENT } from '../../services/branding';
+import { QUALIFY, PRELIM_ALL_JUDGES } from '../../services/tournamentFormat';
 
 /** One line of the scoring guide: icon, what, how. */
 const Step: React.FC<{ icon: React.ReactNode; title: string; tone?: string; children: React.ReactNode }> = ({
@@ -80,7 +81,7 @@ export const JudgeWelcomeScreen: React.FC<{ onEnterPortal: () => void }> = ({ on
                 Menu ☰ → Prelim Pro / Prelim Newbie. Nhập 0–100, bấm Lưu để sang thí sinh kế.
               </Step>
               <Step icon={<Zap className="h-4 w-4" />} title="Tie-break" tone="text-red-400">
-                Khi BTC công bố có đồng điểm ở ngưỡng Top 32: cả 8 GK chấm thêm 1 lượt.
+                Khi BTC công bố có đồng điểm ở ngưỡng Top {QUALIFY}: cả {PRELIM_ALL_JUDGES} GK chấm thêm 1 lượt.
               </Step>
             </>
           )}

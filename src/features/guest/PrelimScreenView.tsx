@@ -4,7 +4,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { CategoryType, Dancer } from '../../domain/types';
 import { VIEW_PATHS } from '../../app/routes';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
-import { PANEL_SIZE } from '../../domain/model';
+import { PRELIM_JUDGES } from '../../services/tournamentFormat';
 import { QrImage } from '../../shared/QrImage';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { Avatar, GenderBadge, isScored, LIVE_LIMIT, MIN_SCORED_TO_SHOW, QUALIFY, rankForDisplay } from './PrelimGuestView';
@@ -196,7 +196,7 @@ export const PrelimScreenView: React.FC<{ theme?: Theme }> = ({ theme: start = '
   };
   const t = THEMES[theme];
   const { newbieDancers, proDancers, isNewbieTop32Locked, isProTop32Locked } = useTournament();
-  const judgeCount = PANEL_SIZE; // the 4 judges of each dancer's panel
+  const judgeCount = PRELIM_JUDGES; // the judges of each dancer's panel
   const scale = useStageScale();
   const idle = useIdle();
 
@@ -309,7 +309,7 @@ export const PrelimScreenView: React.FC<{ theme?: Theme }> = ({ theme: start = '
                 <>
                   <p className={`font-condensed text-8xl font-black uppercase ${t.empty}`}>Vòng loại sắp bắt đầu</p>
                   <p className={`mt-4 text-3xl ${t.emptySub}`}>
-                    Bảng xếp hạng tạm thời hiện khi đủ {MIN_SCORED_TO_SHOW} thí sinh được 4 giám khảo chấm xong.
+                    Bảng xếp hạng tạm thời hiện khi đủ {MIN_SCORED_TO_SHOW} thí sinh được {PRELIM_JUDGES} giám khảo chấm xong.
                   </p>
                 </>
               ) : (
@@ -348,7 +348,7 @@ export const PrelimScreenView: React.FC<{ theme?: Theme }> = ({ theme: start = '
             <span className={`text-3xl ${t.tickerIdle}`}>
               {locked
                 ? `Top ${QUALIFY} bước vào vòng Battle · Chúc mừng các bạn!`
-                : `Top ${LIVE_LIMIT} tạm thời · Tổng điểm của 4 giám khảo, tối đa ${judgeCount * 100}`}
+                : `Top ${LIVE_LIMIT} tạm thời · Tổng điểm của ${PRELIM_JUDGES} giám khảo, tối đa ${judgeCount * 100}`}
             </span>
           )}
         </footer>

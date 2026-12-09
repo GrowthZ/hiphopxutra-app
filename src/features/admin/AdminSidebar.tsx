@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { openInNewTab, SCREEN_VIEWS } from '../../app/routes';
+import { FORMAT, PRELIM_ALL_JUDGES } from '../../services/tournamentFormat';
 
 /** The admin menu: a column on wide screens; below `lg` a drawer opened from the navbar's hamburger. */
 export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> = ({ mobileOpen = false, onClose }) => {
@@ -37,7 +38,7 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
 
   const menuItems = [
     { id: 'checkin', label: 'Check-in thí sinh', icon: UserCheck },
-    { id: 'prelim', label: 'Bàn chấm Prelim (8 GK)', icon: FileSpreadsheet },
+    { id: 'prelim', label: `Bàn chấm Prelim (${PRELIM_ALL_JUDGES} GK)`, icon: FileSpreadsheet },
     { id: 'prelim_results', label: 'Bảng Kết quả Prelim (LED)', icon: Trophy },
     { id: 'prelim_guest', label: 'Khách xem Prelim (Mobile)', icon: Eye },
     { id: 'prelim_screen', label: 'Màn chiếu TV', icon: MonitorPlay },
@@ -45,7 +46,7 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
     { id: 'teams', label: 'Ghép đội 2vs2', icon: Shuffle },
     { id: 'bracket', label: 'Nhánh đấu', icon: GitFork },
     { id: 'bracket_screen', label: 'Sơ đồ knockout (công khai)', icon: Network },
-    { id: 'battle', label: 'Điều hành Battle (9 GK)', icon: Swords },
+    { id: 'battle', label: `Điều hành Battle (${FORMAT.judgeCount} GK)`, icon: Swords },
     { id: 'stage_control', label: 'Điều khiển màn LED', icon: Tv },
     { id: 'judge', label: 'Cổng Giám khảo', icon: Smartphone },
     { id: 'mc', label: 'Màn MC', icon: Mic },
@@ -116,7 +117,7 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition-colors text-left cursor-pointer shadow-xs"
           >
             <Camera className="w-4 h-4 text-amber-700 shrink-0" />
-            <span className="truncate">Cấu hình 2 ảnh (9 GK)</span>
+            <span className="truncate">Cấu hình 2 ảnh ({FORMAT.judgeCount} GK)</span>
           </button>
         </div>
       </div>

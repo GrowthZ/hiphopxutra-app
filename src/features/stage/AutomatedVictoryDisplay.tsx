@@ -10,6 +10,9 @@ import {
 } from '../../shared/placeholderAssets';
 import { TeamPhoto, TeamThumb } from '../../shared/TeamPhoto';
 import { useTournament } from '../../state/TournamentContext';
+import { isTeamMatch } from '../../domain/battle';
+import { FORMAT } from '../../services/tournamentFormat';
+import { bracketOf } from '../../domain/format';
 
 interface AutomatedVictoryDisplayProps {
   match: BattleMatch;
@@ -46,12 +49,12 @@ export const AutomatedVictoryDisplay: React.FC<AutomatedVictoryDisplayProps> = (
     : '000';
 
   // Extract crew or team name
-  const teamCrewText = match.category === 'pro_2v2'
+  const teamCrewText = isTeamMatch(match)
     ? winningSideData.name
     : winningSideData.dancers?.[0]?.crew || '';
 
   // Winner photo url
-  const winnerPhotoUrl = match.category === 'pro_2v2'
+  const winnerPhotoUrl = isTeamMatch(match)
     ? getTeamPhotoUrl(winningSideData, storageConfig.placeholders)
     : getDancerHalfBodyUrl(winningSideData.dancers?.[0], storageConfig.placeholders);
 
@@ -195,8 +198,8 @@ export const AutomatedVictoryDisplay: React.FC<AutomatedVictoryDisplayProps> = (
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="relative shrink-0">
               <TeamThumb
-                photoUrl={match.category === 'pro_2v2' ? winningSideData.teamPhotoUrl : winnerPhotoUrl}
-                dancers={match.category === 'pro_2v2' ? winningSideData.dancers ?? [] : []}
+                photoUrl={isTeamMatch(match) ? winningSideData.teamPhotoUrl : winnerPhotoUrl}
+                dancers={isTeamMatch(match) ? winningSideData.dancers ?? [] : []}
                 placeholder={winnerPhotoUrl}
                 alt={breakerName}
                 className={`w-12 h-12 rounded-full object-cover border-2 ${
@@ -325,8 +328,8 @@ export const AutomatedVictoryDisplay: React.FC<AutomatedVictoryDisplayProps> = (
 
             <div className="relative w-40 h-40 sm:w-56 sm:h-56 rounded-full overflow-hidden border-4 border-amber-300 shadow-2xl bg-zinc-950">
               <TeamPhoto
-                photoUrl={match.category === 'pro_2v2' ? winningSideData.teamPhotoUrl : winnerPhotoUrl}
-                dancers={match.category === 'pro_2v2' ? winningSideData.dancers ?? [] : []}
+                photoUrl={isTeamMatch(match) ? winningSideData.teamPhotoUrl : winnerPhotoUrl}
+                dancers={isTeamMatch(match) ? winningSideData.dancers ?? [] : []}
                 placeholder={winnerPhotoUrl}
                 alt={breakerName}
                 className="w-full h-full object-cover object-center transform hover:scale-105 transition-transform duration-500"
@@ -365,7 +368,7 @@ export const AutomatedVictoryDisplay: React.FC<AutomatedVictoryDisplayProps> = (
               )}
 
               <div className="px-3.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 font-bold uppercase tracking-wider shadow">
-                {match.category === 'pro_2v2' ? 'PRO 2VS2 BREAKING' : '1VS1 NEWBIE U16'}
+                {bracketOf(FORMAT, match.category)?.victoryLabel}
               </div>
             </div>
           </div>

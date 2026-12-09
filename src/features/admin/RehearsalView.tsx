@@ -3,6 +3,7 @@ import { AlertTriangle, FlaskConical, Loader2, Power, Trash2, Wand2 } from 'luci
 import { CAN_SWITCH_TO_REHEARSAL, EVENT_ID, REHEARSAL_EVENT_ID, setRehearsalMode } from '../../services/firestore';
 import { deleteRehearsalData, generateRehearsalData, rehearsalSummary } from '../../services/rehearsal';
 import { DEFAULT_COUNTS, SampleCounts, sampleCountsProblem, SEED_STAGE_LABELS, SEED_STAGES, SeedStage } from '../../domain/sampleData';
+import { FORMAT } from '../../services/tournamentFormat';
 
 /**
  * /admin/cai-dat/tong-duyet: sample data for rehearsing on the real site. The data lives in its own tree, so the
@@ -24,7 +25,7 @@ export const RehearsalView: React.FC = () => {
     refresh();
   }, []);
 
-  const problem = useReal ? null : sampleCountsProblem(stage, counts);
+  const problem = useReal ? null : sampleCountsProblem(stage, counts, FORMAT);
   const hasData = Boolean(summary && summary.newbie + summary.pro > 0);
 
   const run = async (kind: 'generate' | 'delete' | 'switch', action: () => Promise<string>) => {

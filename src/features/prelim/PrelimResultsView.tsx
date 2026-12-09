@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTournament } from '../../state/TournamentContext';
 import { soundFX } from '../../services/soundEffects';
 import { CategoryType, Dancer, Judge } from '../../domain/types';
-import { PANEL_SIZE, prelimJudgeIdsFor } from '../../domain/model';
+import { prelimJudgeIdsFor } from '../../domain/model';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { isScored, MIN_SCORED_TO_SHOW, WaitingForScores } from '../guest/PrelimGuestView';
 import {
@@ -34,6 +34,7 @@ import {
 } from '../../shared/placeholderAssets';
 import confetti from 'canvas-confetti';
 import { EVENT } from '../../services/branding';
+import { QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES } from '../../services/tournamentFormat';
 
 export const PrelimResultsView: React.FC = () => {
   const {
@@ -154,13 +155,13 @@ export const PrelimResultsView: React.FC = () => {
       result === 'incomplete'
         ? 'Chưa thể công bố: còn thí sinh chưa đủ 4 điểm Prelim.'
         : result === 'tie-opened'
-          ? 'Có đồng điểm ở ngưỡng Top 32: đã mở tie-break cho cả 8 giám khảo. Công bố lại sau khi chấm xong tie-break.'
-          : 'Chưa thể chốt Top 32: tie-break đang được chấm, hoặc vẫn đồng điểm và chờ chọn thí sinh đi tiếp theo quyết định của BGK ở Bàn chấm Prelim.'
+          ? `Có đồng điểm ở ngưỡng Top ${QUALIFY}: đã mở tie-break cho cả ${PRELIM_ALL_JUDGES} giám khảo. Công bố lại sau khi chấm xong tie-break.`
+          : `Chưa thể chốt Top ${QUALIFY}: tie-break đang được chấm, hoặc vẫn đồng điểm và chờ chọn thí sinh đi tiếp theo quyết định của BGK ở Bàn chấm Prelim.`
     );
   };
 
   // Provisional ranks stay off screen until enough dancers of this category are fully scored.
-  const scoredCount = currentDancers.filter((d) => isScored(d, PANEL_SIZE)).length;
+  const scoredCount = currentDancers.filter((d) => isScored(d, PRELIM_JUDGES)).length;
   if (!isLocked && scoredCount < MIN_SCORED_TO_SHOW) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center gap-6 px-6 text-center">
@@ -200,7 +201,7 @@ export const PrelimResultsView: React.FC = () => {
                 {isLocked ? (
                   <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/60 shadow-sm animate-pulse">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>ĐÃ KẾT THÚC · CÔNG BỐ TOÀN BỘ 40 THÍ SINH (32 VÉ VÀNG)</span>
+                    <span>ĐÃ KẾT THÚC · CÔNG BỐ TOÀN BỘ 40 THÍ SINH ({QUALIFY} VÉ VÀNG)</span>
                   </span>
                 ) : (
                   <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-red-950 text-red-400 border border-red-700/60 shadow-sm">
@@ -210,7 +211,7 @@ export const PrelimResultsView: React.FC = () => {
                 )}
               </div>
               <p className="text-xs text-zinc-400">
-                Hệ thống chấm điểm chuẩn 4 Trọng Tài · Thang điểm 100/GK · Ngưỡng tuyển chọn Top 32 Battle
+                Hệ thống chấm điểm chuẩn {PRELIM_JUDGES} Trọng Tài · Thang điểm 100/GK · Ngưỡng tuyển chọn Top {QUALIFY} Battle
               </p>
             </div>
           </div>
@@ -369,7 +370,7 @@ export const PrelimResultsView: React.FC = () => {
                   <strong className="text-amber-400 font-bold">
                     Top {effectiveMode === 'top10' ? '10' : '15'}
                   </strong>{' '}
-                  thí sinh có điểm số cao nhất. Toàn bộ danh sách 40 thí sinh và 32 Vé Vàng chính thức
+                  thí sinh có điểm số cao nhất. Toàn bộ danh sách 40 thí sinh và {QUALIFY} Vé Vàng chính thức
                   sẽ được công bố ngay khi Ban Giám Khảo hoàn tất chấm điểm.
                 </p>
               </div>
@@ -398,11 +399,11 @@ export const PrelimResultsView: React.FC = () => {
                     VÒNG SƠ LOẠI ĐÃ KẾT THÚC · KẾT QUẢ CHÍNH THỨC
                   </span>
                   <span className="px-2 py-0.5 rounded bg-emerald-600 text-white font-mono text-[10px] font-black uppercase">
-                    32 VÉ VÀNG BATTLE ĐÃ XÁC ĐỊNH
+                    {QUALIFY} VÉ VÀNG BATTLE ĐÃ XÁC ĐỊNH
                   </span>
                 </div>
                 <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
-                  Toàn bộ 40 thí sinh đã hoàn thành bài thi sơ loại. 32 thí sinh xếp hạng 1 đến 32
+                  Toàn bộ 40 thí sinh đã hoàn thành bài thi sơ loại. {QUALIFY} thí sinh xếp hạng 1 đến {QUALIFY}
                   được trao <strong className="text-amber-400 font-bold">VÉ VÀNG BATTLE</strong> để bước
                   vào vòng đấu trực tiếp (Knock-out Stage).
                 </p>
@@ -693,7 +694,7 @@ export const PrelimResultsView: React.FC = () => {
                 </h3>
                 <p className="text-xs text-zinc-400">
                   {effectiveMode === 'all'
-                    ? 'Hiển thị toàn bộ 40 thí sinh · 32 thí sinh nhận Vé Vàng Battle'
+                    ? `Hiển thị toàn bộ 40 thí sinh · ${QUALIFY} thí sinh nhận Vé Vàng Battle`
                     : `Hiển thị Top ${effectiveMode === 'top10' ? '10' : '15'} dẫn đầu (Đang thi đấu)`}
                 </p>
               </div>
@@ -730,7 +731,7 @@ export const PrelimResultsView: React.FC = () => {
                     <th className="py-3 px-3 text-center w-16">SBD</th>
                     <th className="py-3 px-4 min-w-[200px]">THÍ SINH (BBOY / BGIRL)</th>
                     <th className="py-3 px-3 text-center w-24">CLB / ĐỘI</th>
-                    {Array.from({ length: PANEL_SIZE }, (_, i) => (
+                    {Array.from({ length: PRELIM_JUDGES }, (_, i) => (
                       <th key={i} className="py-2.5 px-2 text-center w-20 text-zinc-300" title="Giám khảo thứ i của bảng thí sinh">
                         <div className="font-mono text-[9px] text-zinc-400">BẢNG A/B</div>
                         <div className="font-bold text-amber-300 text-[11px] uppercase">GK {i + 1}</div>
@@ -745,15 +746,15 @@ export const PrelimResultsView: React.FC = () => {
                   {displayedDancers.map((dancer, index) => {
                     const rank = sortedDancers.findIndex((d) => d.id === dancer.id) + 1;
                     const isTop3 = rank <= 3;
-                    const isQualified = rank <= 32;
-                    const isRank32 = rank === 32;
+                    const isQualified = rank <= QUALIFY;
+                    const isRank32 = rank === QUALIFY;
 
                     // Row styling based on rank
                     let rowBg = 'hover:bg-zinc-800/40 transition-colors';
                     if (rank === 1) rowBg = 'bg-amber-950/20 hover:bg-amber-950/30';
                     else if (rank === 2) rowBg = 'bg-slate-800/20 hover:bg-slate-800/30';
                     else if (rank === 3) rowBg = 'bg-amber-900/10 hover:bg-amber-900/20';
-                    else if (rank > 32) rowBg = 'bg-zinc-950/60 opacity-70 hover:opacity-100 hover:bg-zinc-900/60';
+                    else if (rank > QUALIFY) rowBg = 'bg-zinc-950/60 opacity-70 hover:opacity-100 hover:bg-zinc-900/60';
 
                     return (
                       <React.Fragment key={dancer.id}>
@@ -815,7 +816,7 @@ export const PrelimResultsView: React.FC = () => {
                           </td>
 
                           {/* 4 Judges' Scores */}
-                          {Array.from({ length: PANEL_SIZE }, (_, i) => {
+                          {Array.from({ length: PRELIM_JUDGES }, (_, i) => {
                             const j = panelJudges(dancer)[i];
                             const score = j ? dancer.prelimScores[j.id] : undefined;
                             return (
@@ -865,11 +866,11 @@ export const PrelimResultsView: React.FC = () => {
                             ) : isQualified ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 text-[10px] font-bold shadow-sm">
                                 <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                                <span>VÉ VÀNG TOP 32</span>
+                                <span>VÉ VÀNG TOP {QUALIFY}</span>
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800/60 text-zinc-400 border border-zinc-700/40 text-[10px] font-mono">
-                                <span>Dự Bị #{rank - 32}</span>
+                                <span>Dự Bị #{rank - QUALIFY}</span>
                               </span>
                             )}
                           </td>
@@ -878,16 +879,16 @@ export const PrelimResultsView: React.FC = () => {
                         {/* Cut-off Divider Bar between Rank 32 and Rank 33 when showing all */}
                         {effectiveMode === 'all' && isRank32 && (
                           <tr className="bg-gradient-to-r from-amber-950/80 via-zinc-900 to-amber-950/80 border-y-2 border-amber-500">
-                            <td colSpan={8 + PANEL_SIZE} className="py-2.5 px-4 text-center">
+                            <td colSpan={8 + PRELIM_JUDGES} className="py-2.5 px-4 text-center">
                               <div className="flex items-center justify-center gap-3 text-amber-400 font-bold text-xs uppercase tracking-wider">
                                 <Award className="w-4 h-4 text-amber-400 animate-pulse" />
                                 <span>
-                                  NGƯỠNG TUYỂN CHỌN VÉ VÀNG TOP 32 BATTLE (CUT-OFF LINE)
+                                  NGƯỠNG TUYỂN CHỌN VÉ VÀNG TOP {QUALIFY} BATTLE (CUT-OFF LINE)
                                 </span>
                                 <Award className="w-4 h-4 text-amber-400 animate-pulse" />
                               </div>
                               <p className="text-[10px] text-zinc-400 mt-0.5 font-normal">
-                                32 thí sinh phía trên giành quyền vào nhánh đấu chính thức. Các thí sinh phía dưới nằm trong danh sách dự bị giải đấu.
+                                {QUALIFY} thí sinh phía trên giành quyền vào nhánh đấu chính thức. Các thí sinh phía dưới nằm trong danh sách dự bị giải đấu.
                               </p>
                             </td>
                           </tr>

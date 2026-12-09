@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Maximize } from 'lucide-react';
 import { useTournament } from '../../state/TournamentContext';
-import { CategoryType } from '../../domain/types';
+import { BracketId } from '../../domain/types';
+import { bracketOf } from '../../domain/format';
+import { FORMAT } from '../../services/tournamentFormat';
 import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from './BracketTree';
 import { EVENT } from '../../services/branding';
@@ -15,12 +17,12 @@ const H = 1080;
 const TOP = 190; // bracket area
 const BOTTOM = 1050;
 
-const CATEGORIES: [CategoryType, string][] = [
-  ['pro_2v2', 'Kid Pro 2vs2'],
-  ['newbie_1v1', 'Kid Newbie 1vs1'],
-];
-const LABEL = Object.fromEntries(CATEGORIES) as Record<CategoryType, string>;
-const START: CategoryType = new URLSearchParams(window.location.search).get('hang-muc') === 'newbie' ? 'newbie_1v1' : 'pro_2v2';
+// The format's brackets, the last-played first (Xứ Trà: Pro, Newbie; Jungle: 2vs2, Pro, Newbie).
+const CATEGORIES: [BracketId, string][] = [...FORMAT.brackets].reverse().map((b) => [b.id, b.screenLabel]);
+const LABEL = Object.fromEntries(CATEGORIES) as Record<BracketId, string>;
+const PARAM: Record<string, BracketId> = { newbie: 'newbie_1v1', pro: 'pro_2v2', doi: 'mixed_2v2' };
+const asked = PARAM[new URLSearchParams(window.location.search).get('hang-muc') ?? ''];
+const START: BracketId = asked && LABEL[asked] ? asked : CATEGORIES[0][0];
 
 /** The fullscreen button shows only while the mouse moves, so it never covers a slot on the TV. */
 function useIdle(ms = 3000) {
@@ -54,13 +56,13 @@ function useFit() {
   return { scale, scrolls: size.w < W * scale };
 }
 
-export const BracketScreenView: React.FC<{ category?: CategoryType; theme?: BracketTheme; kiosk?: boolean }> = ({
+export const BracketScreenView: React.FC<{ category?: BracketId; theme?: BracketTheme; kiosk?: boolean }> = ({
   category: fixedCategory,
   theme = 'light',
   kiosk = false,
 }) => {
   const { matches, activeMatchId } = useTournament();
-  const [picked, setPicked] = useState<CategoryType>(START);
+  const [picked, setPicked] = useState<BracketId>(START);
   const category = fixedCategory ?? picked;
   const { scale, scrolls } = useFit();
   const idle = useIdle();
@@ -119,7 +121,7 @@ export const BracketScreenView: React.FC<{ category?: CategoryType; theme?: Brac
             </p>
           ) : (
             <div className="absolute" style={{ left: 0, top: TOP, width: W, height: BOTTOM - TOP }}>
-              <BracketTree layout={layout} pro={category === 'pro_2v2'} width={W} height={BOTTOM - TOP} theme={theme} />
+              <BracketTree layout={layout} pro={Boolean(bracketOf(FORMAT, category)?.teams)} width={W} height={BOTTOM - TOP} theme={theme} />
             </div>
           )}
 

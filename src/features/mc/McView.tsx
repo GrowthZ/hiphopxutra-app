@@ -3,7 +3,8 @@ import { Check, LogOut, Mic } from 'lucide-react';
 import { InstallAppButton } from '../judge/InstallAppButton';
 import { useTournament } from '../../state/TournamentContext';
 import { CategoryType, Dancer } from '../../domain/types';
-import { PANEL_SIZE, PanelId, panelOfDancer } from '../../domain/model';
+import { PanelId, panelOfDancer } from '../../domain/model';
+import { PRELIM_JUDGES } from '../../services/tournamentFormat';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { useMcs } from '../../state/useMcs';
 import { Avatar, GenderBadge, isScored, QUALIFY, rankForDisplay } from '../guest/PrelimGuestView';
@@ -157,7 +158,7 @@ export const McView: React.FC = () => {
 
 /** One panel in SBD order: on the floor now (first without published scores), next up, then everyone. */
 const RunningOrder: React.FC<{ dancers: Dancer[]; panel: PanelId }> = ({ dancers, panel }) => {
-  const scored = (d: Dancer) => isScored(d, PANEL_SIZE);
+  const scored = (d: Dancer) => isScored(d, PRELIM_JUDGES);
   const nowIndex = dancers.findIndex((d) => !scored(d));
   const now = nowIndex >= 0 ? dancers[nowIndex] : null;
   const next = nowIndex >= 0 ? dancers.slice(nowIndex + 1, nowIndex + 3) : [];
@@ -259,8 +260,8 @@ const RunningOrder: React.FC<{ dancers: Dancer[]; panel: PanelId }> = ({ dancers
 
 /** Both panels together, by total; dancers still being scored last. Provisional until Top 32 is locked. */
 const Ranking: React.FC<{ list: Dancer[]; locked: boolean; panels: Parameters<typeof panelOfDancer>[1] }> = ({ list, locked, panels }) => {
-  const ranked = useMemo(() => rankForDisplay(list.filter((d) => d.sbd), PANEL_SIZE), [list]);
-  const scoredCount = ranked.filter((d) => isScored(d, PANEL_SIZE)).length;
+  const ranked = useMemo(() => rankForDisplay(list.filter((d) => d.sbd), PRELIM_JUDGES), [list]);
+  const scoredCount = ranked.filter((d) => isScored(d, PRELIM_JUDGES)).length;
 
   return (
     <div className="space-y-3">
@@ -275,7 +276,7 @@ const Ranking: React.FC<{ list: Dancer[]; locked: boolean; panels: Parameters<ty
       </p>
       <ol className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200 bg-white" aria-label="Xếp hạng">
         {ranked.map((d, i) => {
-          const done = isScored(d, PANEL_SIZE);
+          const done = isScored(d, PRELIM_JUDGES);
           return (
             <React.Fragment key={d.id}>
               {locked && i === QUALIFY && (

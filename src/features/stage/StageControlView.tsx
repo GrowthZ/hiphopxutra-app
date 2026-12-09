@@ -6,6 +6,8 @@ import { useTournament } from '../../state/TournamentContext';
 import { useStageController, DEFAULT_SCREEN_ID } from '../../state/useStage';
 import { VIEW_PATHS } from '../../app/routes';
 import { StageSceneType, StageState } from '../../domain/types';
+import { FORMAT } from '../../services/tournamentFormat';
+import { bracketLabel } from '../../domain/format';
 
 const LED_WIDTH = 1920;
 
@@ -267,8 +269,14 @@ export const StageControlView: React.FC = () => {
                 onChange={(e) => setCategory(e.target.value as typeof state.category)}
                 className="w-full rounded border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-zinc-900 cursor-pointer"
               >
-                <option value="pro_2v2">Pro 2vs2</option>
-                <option value="newbie_1v1">Newbie 1vs1</option>
+                {(state.scene === 'bracket'
+                  ? [...FORMAT.brackets].reverse().map((b) => [b.id, b.label] as const)
+                  : [...FORMAT.categories].reverse().map((c) => [c.id, c.label] as const)
+                ).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
               </select>
               {state.scene === 'bracket' && (
                 <>
@@ -308,7 +316,7 @@ export const StageControlView: React.FC = () => {
               >
                 {matches.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.category === 'pro_2v2' ? 'PRO' : 'NEWBIE'} · {m.stageName} · Trận {m.matchNumber} ({m.sideRed.name} vs{' '}
+                    {bracketLabel(FORMAT, m.category).toUpperCase()} · {m.stageName} · Trận {m.matchNumber} ({m.sideRed.name} vs{' '}
                     {m.sideBlue.name})
                   </option>
                 ))}

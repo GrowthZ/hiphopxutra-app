@@ -1,8 +1,9 @@
 import { collection, doc, DocumentReference, getDoc, getDocs, writeBatch } from 'firebase/firestore';
 import { BUILD_EVENT_ID, db, REHEARSAL_EVENT_ID, setRehearsalMode, SyncedCollection } from './firestore';
 import { buildSeed, RealDancer, SampleCounts, SeedStage } from '../domain/sampleData';
-import { DEFAULT_PANELS, PrelimPanels } from '../domain/model';
+import { PrelimPanels } from '../domain/model';
 import { Judge } from '../domain/types';
+import { FORMAT } from './tournamentFormat';
 
 // The admin page "Tổng duyệt": fills or empties the rehearsal tree (events/rehearsal). Every write
 // below names that tree explicitly, so the real event is never touched, whichever tree the app is on.
@@ -71,13 +72,15 @@ async function realDancers(name: 'newbieDancers' | 'proDancers'): Promise<RealDa
 export async function generateRehearsalData(stage: SeedStage, counts: SampleCounts, useReal = false): Promise<number> {
   const realJudges = (await getDocs(collection(db, 'events', BUILD_EVENT_ID, 'judges'))).docs.map((d) => ({ ...d.data(), id: d.id }) as Judge);
   const meta = (await getDoc(doc(db, 'events', BUILD_EVENT_ID, 'meta', 'current'))).data();
-  const panels = (meta?.prelimPanels as PrelimPanels | undefined) ?? DEFAULT_PANELS;
+  const panels = (meta?.prelimPanels as PrelimPanels | undefined) ?? FORMAT.panels;
+  const ownJudges = realJudges.filter((j) => Number(j.id.split('-')[1]) <= FORMAT.judgeCount);
   const real = useReal ? { newbie: await realDancers('newbieDancers'), pro: await realDancers('proDancers') } : undefined;
   const data = buildSeed(stage, [], {
     counts,
     real,
-    judges: realJudges.length ? realJudges.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })) : undefined,
+    judges: ownJudges.length ? ownJudges.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })) : undefined,
     panels,
+    format: FORMAT,
   });
 
   await clearRehearsalTree();

@@ -1,5 +1,7 @@
 import { getAccessToken } from './firebase';
 import { Dancer, Judge, Team2v2, BattleMatch } from '../domain/types';
+import { FORMAT } from './tournamentFormat';
+import { bracketLabel } from '../domain/format';
 
 export interface SyncResult {
   success: boolean;
@@ -133,7 +135,7 @@ export async function syncAllTournamentData(
       battleHeader,
       ...matches.map((m) => [
         m.id,
-        m.category === 'newbie_1v1' ? 'Newbie 1vs1' : 'Pro 2vs2',
+        bracketLabel(FORMAT, m.category),
         m.stageName,
         m.sideRed.name,
         `${m.roundWinsRed} - ${m.roundWinsBlue}`,
