@@ -33,7 +33,7 @@ import {
 } from '../../domain/model';
 import { PrelimPanelsCard } from './PrelimPanelsCard';
 import { openInNewTab } from '../../app/routes';
-import { FORMAT, QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES } from '../../services/tournamentFormat';
+import { FORMAT, QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 import { isSingleFloor } from '../../domain/model';
 
 export const PrelimView: React.FC = () => {
@@ -278,27 +278,18 @@ export const PrelimView: React.FC = () => {
 
       {/* Category Segmented Tabs */}
       <div className="flex items-center gap-1 bg-zinc-200 p-1 rounded w-fit text-xs font-bold">
-        {/* Prelim runs Pro first, then Newbie */}
-        <button
-          onClick={() => setActiveCategory('pro_2v2')}
-          className={`px-4 py-1.5 rounded transition-colors cursor-pointer ${
-            activeCategory === 'pro_2v2'
-              ? 'bg-zinc-900 text-white shadow-xs'
-              : 'text-zinc-600 hover:text-zinc-900'
-          }`}
-        >
-          Kid Pro • 2vs2
-        </button>
-        <button
-          onClick={() => setActiveCategory('newbie_1v1')}
-          className={`px-4 py-1.5 rounded transition-colors cursor-pointer ${
-            activeCategory === 'newbie_1v1'
-              ? 'bg-zinc-900 text-white shadow-xs'
-              : 'text-zinc-600 hover:text-zinc-900'
-          }`}
-        >
-          Kid Newbie • 1vs1
-        </button>
+        {/* In prelim running order (Pro first at Xứ Trà, Newbie first at Jungle) */}
+        {PRELIM_ORDER.map((id) => (
+          <button
+            key={id}
+            onClick={() => setActiveCategory(id)}
+            className={`px-4 py-1.5 rounded transition-colors cursor-pointer ${
+              activeCategory === id ? 'bg-zinc-900 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+            }`}
+          >
+            {titleOf(id)}
+          </button>
+        ))}
       </div>
 
       {/* Stats Summary Strip (Dense, Unboxed, Swiss Metrics) */}

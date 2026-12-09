@@ -22,9 +22,11 @@ export interface BracketFormat {
   stages: StageFormat[]; // in playing order; winners of one stage meet in the next
 }
 
+/** A prelim category. `TournamentFormat.categories` lists them in prelim running order. */
 export interface CategoryFormat {
   id: CategoryType;
-  label: string;
+  label: string; // short: 'Newbie', 'Pro'
+  title: string; // tabs, prelim screens, judge and MC menus: 'Pro 2vs2' (Xứ Trà), 'Pro' (Jungle)
   qualify: number; // prelim qualifiers (Top N)
 }
 
@@ -57,8 +59,9 @@ export const XU_TRA: TournamentFormat = {
   judgeCount: 9,
   panels: { A: judgeIds(1, 4), B: judgeIds(5, 8), aIsOdd: true },
   categories: [
-    { id: 'newbie_1v1', label: 'Newbie', qualify: 32 },
-    { id: 'pro_2v2', label: 'Pro', qualify: 32 },
+    // Prelim runs Pro first, then Newbie
+    { id: 'pro_2v2', label: 'Pro', title: 'Pro 2vs2', qualify: 32 },
+    { id: 'newbie_1v1', label: 'Newbie', title: 'Newbie 1vs1', qualify: 32 },
   ],
   brackets: [
     {
@@ -106,8 +109,9 @@ export const JUNGLE: TournamentFormat = {
   judgeCount: 5,
   panels: { A: judgeIds(1, 5), B: [], aIsOdd: true },
   categories: [
-    { id: 'newbie_1v1', label: 'Newbie', qualify: 16 },
-    { id: 'pro_2v2', label: 'Pro', qualify: 16 },
+    // Prelim runs Newbie first, then Pro
+    { id: 'newbie_1v1', label: 'Newbie', title: 'Newbie', qualify: 16 },
+    { id: 'pro_2v2', label: 'Pro', title: 'Pro', qualify: 16 },
   ],
   brackets: [
     {
@@ -163,6 +167,8 @@ export const stageOf = (f: TournamentFormat, id: BracketId, stage: RoundStage) =
 export const qualifyOf = (f: TournamentFormat, c: CategoryType) => f.categories.find((x) => x.id === c)?.qualify ?? 32;
 
 export const categoryLabel = (f: TournamentFormat, c: CategoryType) => f.categories.find((x) => x.id === c)?.label ?? c;
+
+export const categoryTitle = (f: TournamentFormat, c: CategoryType) => f.categories.find((x) => x.id === c)?.title ?? c;
 
 export const bracketLabel = (f: TournamentFormat, id: BracketId) => bracketOf(f, id)?.label ?? id;
 

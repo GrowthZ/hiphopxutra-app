@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { JUNGLE, XU_TRA, bracketOf, formatById, qualifyOf } from './format';
+import { JUNGLE, XU_TRA, bracketOf, categoryTitle, formatById, qualifyOf } from './format';
 import { isSingleFloor } from './model';
 
 const rounds = (f: typeof XU_TRA, id: Parameters<typeof bracketOf>[1]) => bracketOf(f, id)!.stages.map((s) => s.rounds);
@@ -28,5 +28,21 @@ describe('tournament format presets', () => {
     expect(isSingleFloor(JUNGLE.panels)).toBe(true);
     expect(isSingleFloor(XU_TRA.panels)).toBe(false);
     expect(JUNGLE.drawVotes).toBe(true);
+  });
+});
+
+describe('prelim categories', () => {
+  test('listed in running order with their titles: Xứ Trà Pro first, Jungle Newbie first and no "Kid"', () => {
+    expect(XU_TRA.categories.map((c) => [c.id, c.title])).toEqual([
+      ['pro_2v2', 'Pro 2vs2'],
+      ['newbie_1v1', 'Newbie 1vs1'],
+    ]);
+    expect(JUNGLE.categories.map((c) => [c.id, c.title])).toEqual([
+      ['newbie_1v1', 'Newbie'],
+      ['pro_2v2', 'Pro'],
+    ]);
+    expect(categoryTitle(JUNGLE, 'pro_2v2')).toBe('Pro');
+    const jungleText = JSON.stringify(JUNGLE);
+    expect(jungleText).not.toMatch(/kid/i);
   });
 });

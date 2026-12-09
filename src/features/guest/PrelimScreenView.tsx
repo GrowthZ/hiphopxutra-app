@@ -4,7 +4,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { CategoryType, Dancer } from '../../domain/types';
 import { VIEW_PATHS } from '../../app/routes';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
-import { PRELIM_JUDGES } from '../../services/tournamentFormat';
+import { PRELIM_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 import { QrImage } from '../../shared/QrImage';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { Avatar, GenderBadge, isScored, LIVE_LIMIT, MIN_SCORED_TO_SHOW, QUALIFY, rankForDisplay } from './PrelimGuestView';
@@ -20,10 +20,7 @@ import { EventBackdrop } from '../stage/EventBackdrop';
 const W = 1920;
 const H = 1080;
 const FLASH_MS = 10_000;
-const CATEGORIES: [CategoryType, string][] = [
-  ['newbie_1v1', 'Newbie 1vs1'],
-  ['pro_2v2', 'Pro 2vs2'],
-];
+const CATEGORIES: [CategoryType, string][] = PRELIM_ORDER.map((id) => [id, titleOf(id)]);
 const LABEL = Object.fromEntries(CATEGORIES) as Record<CategoryType, string>;
 const START: CategoryType = new URLSearchParams(window.location.search).get('hang-muc') === 'pro' ? 'pro_2v2' : 'newbie_1v1';
 

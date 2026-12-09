@@ -4,7 +4,7 @@ import { InstallAppButton } from '../judge/InstallAppButton';
 import { useTournament } from '../../state/TournamentContext';
 import { CategoryType, Dancer } from '../../domain/types';
 import { PanelId, panelOfDancer } from '../../domain/model';
-import { PRELIM_JUDGES } from '../../services/tournamentFormat';
+import { PRELIM_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { useMcs } from '../../state/useMcs';
 import { Avatar, GenderBadge, isScored, QUALIFY, rankForDisplay } from '../guest/PrelimGuestView';
@@ -18,8 +18,8 @@ import { EVENT } from '../../services/branding';
 type Tab = PanelId | 'rank';
 
 const CATEGORIES: Record<CategoryType, { label: string; on: string }> = {
-  pro_2v2: { label: 'Pro 2vs2', on: 'bg-violet-600 text-white' },
-  newbie_1v1: { label: 'Newbie 1vs1', on: 'bg-sky-600 text-white' },
+  pro_2v2: { label: titleOf('pro_2v2'), on: 'bg-violet-600 text-white' },
+  newbie_1v1: { label: titleOf('newbie_1v1'), on: 'bg-sky-600 text-white' },
 };
 
 // The MC's last tab and category survive a reload (the screen is refreshed often during the show).
@@ -117,7 +117,7 @@ export const McView: React.FC = () => {
         <div className="mx-auto max-w-2xl space-y-2 px-4 pb-2">
           {/* Category, in the judges' colours */}
           <div className="grid grid-cols-2 rounded-xl bg-zinc-100 p-1 text-sm font-black uppercase" role="group" aria-label="Hạng mục">
-            {(['pro_2v2', 'newbie_1v1'] as const).map((id) => (
+            {PRELIM_ORDER.map((id) => (
               <button
                 key={id}
                 onClick={() => pickCategory(id)}
