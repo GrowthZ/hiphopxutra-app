@@ -101,12 +101,12 @@ test('prelim panels: a panel B judge scores even SBDs only; panel A cannot touch
     await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'gk-2@giamkhao.bars20.firebaseapp.com', password: '222222', returnSecureToken: true }),
+      body: JSON.stringify({ email: 'gk-2@giamkhao.sars20.firebaseapp.com', password: '222222', returnSecureToken: true }),
     })
   ).json();
   const even = (await event.collection('proDancers').get()).docs.find((d) => /[02468]$/.test(d.get('sbd')))!;
   const res = await fetch(
-    `http://127.0.0.1:8080/v1/${even.ref.path.replace(/^/, 'projects/demo-bars20/databases/(default)/documents/')}?updateMask.fieldPaths=${encodeURIComponent('prelimScores.`gk-2`')}`,
+    `http://127.0.0.1:8080/v1/${even.ref.path.replace(/^/, 'projects/demo-sars20/databases/(default)/documents/')}?updateMask.fieldPaths=${encodeURIComponent('prelimScores.`gk-2`')}`,
     {
       method: 'PATCH',
       signal: AbortSignal.timeout(10_000),
@@ -118,7 +118,7 @@ test('prelim panels: a panel B judge scores even SBDs only; panel A cannot touch
 });
 
 test('MC logs in with a PIN, sees their panel’s running order, and cannot read the raw scores', async ({ browser }) => {
-  await adminAuth.createUser({ email: 'mc-2@mc.bars20.firebaseapp.com', password: '343434' });
+  await adminAuth.createUser({ email: 'mc-2@mc.sars20.firebaseapp.com', password: '343434' });
   const context = await browser.newContext();
   const mc = await context.newPage();
   await mc.goto('/mc');
@@ -150,11 +150,11 @@ test('MC logs in with a PIN, sees their panel’s running order, and cannot read
     await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'mc-2@mc.bars20.firebaseapp.com', password: '343434', returnSecureToken: true }),
+      body: JSON.stringify({ email: 'mc-2@mc.sars20.firebaseapp.com', password: '343434', returnSecureToken: true }),
     })
   ).json();
   const raw = await fetch(
-    `http://127.0.0.1:8080/v1/projects/demo-bars20/databases/(default)/documents/${event.collection('proDancers').path}`,
+    `http://127.0.0.1:8080/v1/projects/demo-sars20/databases/(default)/documents/${event.collection('proDancers').path}`,
     { headers: { Authorization: `Bearer ${idToken}` }, signal: AbortSignal.timeout(10_000) }
   );
   expect(raw.status).toBe(403);
@@ -165,7 +165,7 @@ test('tie-break: any of the 8 judges scores a flagged dancer, never an unflagged
     await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'gk-5@giamkhao.bars20.firebaseapp.com', password: '555555', returnSecureToken: true }),
+      body: JSON.stringify({ email: 'gk-5@giamkhao.sars20.firebaseapp.com', password: '555555', returnSecureToken: true }),
     })
   ).json();
   const odd = (await event.collection('proDancers').get()).docs.filter((d) => /[13579]$/.test(d.get('sbd')));
@@ -174,7 +174,7 @@ test('tie-break: any of the 8 judges scores a flagged dancer, never an unflagged
 
   const patch = (path: string) =>
     fetch(
-      `http://127.0.0.1:8080/v1/projects/demo-bars20/databases/(default)/documents/${path}?updateMask.fieldPaths=${encodeURIComponent('tieBreakScores.`gk-5`')}`,
+      `http://127.0.0.1:8080/v1/projects/demo-sars20/databases/(default)/documents/${path}?updateMask.fieldPaths=${encodeURIComponent('tieBreakScores.`gk-5`')}`,
       {
         method: 'PATCH',
         signal: AbortSignal.timeout(10_000),
@@ -247,12 +247,12 @@ test('judges vote only in the match on stage; past matches are read-only', async
     await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'gk-1@giamkhao.bars20.firebaseapp.com', password: '123456', returnSecureToken: true }),
+      body: JSON.stringify({ email: 'gk-1@giamkhao.sars20.firebaseapp.com', password: '123456', returnSecureToken: true }),
     })
   ).json();
   const vote = (matchId: string) =>
     fetch(
-      `http://127.0.0.1:8080/v1/projects/demo-bars20/databases/(default)/documents/${event.collection('votes').doc(matchId).path}?updateMask.fieldPaths=r1`,
+      `http://127.0.0.1:8080/v1/projects/demo-sars20/databases/(default)/documents/${event.collection('votes').doc(matchId).path}?updateMask.fieldPaths=r1`,
       {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
@@ -365,7 +365,7 @@ test('admin gives a BTC member a check-in account', async () => {
   await admin.getByLabel('Mật khẩu', { exact: true }).fill('desk-pass-1');
   await admin.getByRole('button', { name: 'Cấp tài khoản' }).click();
   await expect(admin.getByRole('status')).toContainText('checkin1');
-  await waitForDoc<{ role: string }>('admins/checkin1@btc.bars20.firebaseapp.com', (a) => a?.role === 'checkin');
+  await waitForDoc<{ role: string }>('admins/checkin1@btc.sars20.firebaseapp.com', (a) => a?.role === 'checkin');
 });
 
 test('admin renames a judge, an MC and a BTC member, and edits a dancer', async () => {
@@ -385,7 +385,7 @@ test('admin renames a judge, an MC and a BTC member, and edits a dancer', async 
 
   await admin.goto('/admin/cai-dat/nguoi-dung');
   await rename('checkin1', 'Bàn check-in 1');
-  await waitForDoc<{ name: string }>('admins/checkin1@btc.bars20.firebaseapp.com', (a) => a?.name === 'Bàn check-in 1');
+  await waitForDoc<{ name: string }>('admins/checkin1@btc.sars20.firebaseapp.com', (a) => a?.name === 'Bàn check-in 1');
 
   await admin.goto('/admin/thi-sinh');
   await admin.getByRole('button', { name: /^Sửa thông tin / }).first().click();
@@ -405,7 +405,7 @@ test('"Cập nhật thí sinh" staff fix dancers from a phone, and nothing else'
   await admin.getByLabel('Mật khẩu', { exact: true }).fill('photo-pass-1');
   await admin.getByText('Cập nhật thí sinh', { exact: true }).first().click();
   await admin.getByRole('button', { name: 'Cấp tài khoản' }).click();
-  await waitForDoc<{ role: string }>('admins/anh1@btc.bars20.firebaseapp.com', (a) => a?.role === 'editor');
+  await waitForDoc<{ role: string }>('admins/anh1@btc.sars20.firebaseapp.com', (a) => a?.role === 'editor');
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const phone = await context.newPage();
@@ -433,13 +433,13 @@ test('"Cập nhật thí sinh" staff fix dancers from a phone, and nothing else'
     await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'anh1@btc.bars20.firebaseapp.com', password: 'photo-pass-1', returnSecureToken: true }),
+      body: JSON.stringify({ email: 'anh1@btc.sars20.firebaseapp.com', password: 'photo-pass-1', returnSecureToken: true }),
     })
   ).json();
   const dancer = (await event.collection('proDancers').where('crew', '==', 'Đội Ảnh').get()).docs[0].ref;
   const patch = (field: string, value: object) =>
     fetch(
-      `http://127.0.0.1:8080/v1/projects/demo-bars20/databases/(default)/documents/${dancer.path}?updateMask.fieldPaths=${field}`,
+      `http://127.0.0.1:8080/v1/projects/demo-sars20/databases/(default)/documents/${dancer.path}?updateMask.fieldPaths=${field}`,
       {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },

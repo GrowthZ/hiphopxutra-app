@@ -123,13 +123,13 @@ test('cut-out photos keep their transparent background (WebP, and PNG on Safari)
 });
 
 test('Worker refuses non-admins, check-in staff and mislabelled files; dancer editors only into dancers/', async () => {
-  const admin = await idToken('uploader@btc.bars20.firebaseapp.com', 'secret-1');
-  const desk = await idToken('desk@btc.bars20.firebaseapp.com', 'secret-2');
-  const stranger = await idToken('stranger@btc.bars20.firebaseapp.com', 'secret-3');
-  await event.collection('admins').doc('uploader@btc.bars20.firebaseapp.com').set({ name: 'BTC', role: 'admin' });
-  await event.collection('admins').doc('desk@btc.bars20.firebaseapp.com').set({ name: 'Desk', role: 'checkin' });
-  const editor = await idToken('photos@btc.bars20.firebaseapp.com', 'secret-4');
-  await event.collection('admins').doc('photos@btc.bars20.firebaseapp.com').set({ name: 'Ảnh', role: 'editor' });
+  const admin = await idToken('uploader@btc.sars20.firebaseapp.com', 'secret-1');
+  const desk = await idToken('desk@btc.sars20.firebaseapp.com', 'secret-2');
+  const stranger = await idToken('stranger@btc.sars20.firebaseapp.com', 'secret-3');
+  await event.collection('admins').doc('uploader@btc.sars20.firebaseapp.com').set({ name: 'BTC', role: 'admin' });
+  await event.collection('admins').doc('desk@btc.sars20.firebaseapp.com').set({ name: 'Desk', role: 'checkin' });
+  const editor = await idToken('photos@btc.sars20.firebaseapp.com', 'secret-4');
+  await event.collection('admins').doc('photos@btc.sars20.firebaseapp.com').set({ name: 'Ảnh', role: 'editor' });
 
   expect((await put('teams/ok-1.webp', admin, WEBP)).status).toBe(200); // BTC username account, admin role
   expect((await put('teams/ok-2.jpg', admin, JPEG, 'image/jpeg')).status).toBe(200);
@@ -147,5 +147,5 @@ test('Worker refuses non-admins, check-in staff and mislabelled files; dancer ed
     body: WEBP,
   });
   expect(fromOtherSite.status).toBe(403); // uploads only from the app's own pages
-  expect(PROJECT_ID).toBe('demo-bars20');
+  expect(PROJECT_ID).toBe('demo-sars20');
 });

@@ -15,7 +15,7 @@ import config from './firebase.config.json';
  * which Firebase never routes to a real project, so nothing can touch the production data.
  */
 export const USE_EMULATORS = import.meta.env.VITE_FIREBASE_EMULATORS === 'true';
-export const EMULATOR_PROJECT_ID = 'demo-bars20';
+export const EMULATOR_PROJECT_ID = 'demo-sars20';
 export const AUTH_EMULATOR_URL = 'http://127.0.0.1:9099';
 export const firebaseConfig = USE_EMULATORS ? { ...config, projectId: EMULATOR_PROJECT_ID } : config;
 

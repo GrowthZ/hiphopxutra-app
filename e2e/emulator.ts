@@ -5,7 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 // Test helpers talking to the emulators with the Admin SDK (bypasses firestore.rules, like a backend would).
 
-export const PROJECT_ID = 'demo-bars20'; // keep in sync with src/services/firebase.ts
+export const PROJECT_ID = 'demo-sars20'; // keep in sync with src/services/firebase.ts
 export const EVENT_ID = 'live';
 export const ADMIN_EMAIL = 'admin@e2e.test';
 const FIRESTORE = '127.0.0.1:8080';
@@ -24,9 +24,9 @@ export async function clearEmulators() {
   await fetch(`http://${AUTH}/emulator/v1/projects/${PROJECT_ID}/accounts`, { method: 'DELETE' });
 }
 
-/** Judge account as the admin page would create it: gk-N@giamkhao.bars20.firebaseapp.com, PIN = password. */
+/** Judge account as the admin page would create it: gk-N@giamkhao.sars20.firebaseapp.com, PIN = password. */
 export const createJudge = (judgeId: string, pin: string) =>
-  adminAuth.createUser({ email: `${judgeId}@giamkhao.bars20.firebaseapp.com`, password: pin });
+  adminAuth.createUser({ email: `${judgeId}@giamkhao.sars20.firebaseapp.com`, password: pin });
 
 /** Signs in through the Auth emulator's fake Google popup. */
 export async function signInAdmin(page: Page, path = '/admin/prelim') {

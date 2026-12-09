@@ -4,7 +4,7 @@
 
 App là một **SPA tĩnh** (React + Vite): build ra thư mục `dist/` gồm HTML/JS/CSS, không cần server backend.
 Dữ liệu giải (thí sinh, điểm, đội, trận, phiếu) lưu trên **Cloud Firestore** và đồng bộ realtime giữa mọi thiết bị.
-Đăng nhập chạy qua **Firebase Auth** (cấu hình trong `src/services/firebase.config.json`, project `bars20`).
+Đăng nhập chạy qua **Firebase Auth** (cấu hình trong `src/services/firebase.config.json`, project `sars20`).
 
 ## 0. Cài đặt Firebase (làm 1 lần, bắt buộc)
 
@@ -13,7 +13,7 @@ checklist ngày thi): **[docs/firebase-setup.md](docs/firebase-setup.md)**. Tóm
 
 Chưa làm bước này thì app vẫn mở được nhưng hiện banner đỏ **"Lỗi đồng bộ dữ liệu"** và không vào được `/admin`.
 
-1. **Bật Firestore:** [Firebase Console](https://console.firebase.google.com/project/bars20/firestore)
+1. **Bật Firestore:** [Firebase Console](https://console.firebase.google.com/project/sars20/firestore)
    → **Create database** → chọn vị trí `asia-southeast1` (Singapore) → chế độ **Production**.
 2. **Bật đăng nhập:** Authentication → **Sign-in method** → bật **Google** (admin), **Email/Password** (giám khảo)
    và **Anonymous** (máy LED báo online).
@@ -39,7 +39,7 @@ Chưa làm bước này thì app vẫn mở được nhưng hiện banner đỏ 
 qua một Cloudflare Worker (thư mục `worker/`). Worker chỉ nhận ảnh từ admin (kiểm tra bằng đăng nhập Firebase)
 và trả ảnh cho mọi người với cache 1 năm (trình duyệt + CDN Cloudflare). R2 không tính phí băng thông tải ra.
 
-1. Cloudflare Dashboard → **R2** → **Create bucket** tên `bars20-media` (chưa tạo; giữ private, không cần bật public). Tên bucket nằm trong `worker/wrangler.toml`.
+1. Cloudflare Dashboard → **R2** → **Create bucket** tên `sars20-media` (chưa tạo; giữ private, không cần bật public). Tên bucket nằm trong `worker/wrangler.toml`.
    Lưu ý: link `https://<account>.r2.cloudflarestorage.com/...` là API S3 cần chữ ký, **không** dùng làm `VITE_MEDIA_URL`.
 2. Deploy Worker:
    ```bash
