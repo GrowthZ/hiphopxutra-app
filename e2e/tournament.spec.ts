@@ -122,7 +122,7 @@ test('MC logs in with a PIN, sees their panel’s running order, and cannot read
   const context = await browser.newContext();
   const mc = await context.newPage();
   await mc.goto('/mc');
-  await mc.getByRole('button', { name: /Fury/ }).click();
+  await mc.getByRole('button', { name: /Teddy/ }).click();
   for (const digit of '343434') await mc.getByRole('button', { name: digit, exact: true }).click();
 
   // The MC picks the panel they call: panel B is the even SBDs.

@@ -7,7 +7,7 @@ const MC_EMAIL_DOMAIN = 'mc.sars20.firebaseapp.com';
 /** The two MCs; each picks the prelim panel they call on their screen (and can switch at any time). */
 export const MCS = [
   { id: 'mc-1', name: 'Caramel' },
-  { id: 'mc-2', name: 'Fury' },
+  { id: 'mc-2', name: 'Teddy' },
 ] as const;
 export type Mc = (typeof MCS)[number];
 

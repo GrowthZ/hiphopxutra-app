@@ -4,11 +4,11 @@ import { DEFAULT_PANELS, PANEL_SIZE, panelOf, prelimJudgeIdsFor } from './model'
 
 // 9 Judges for Main Battle (Updated Official List)
 export const DEFAULT_JUDGES: Judge[] = [
-  { id: 'gk-1', code: 'GK 01', name: 'GK 01 • T-Cat', judgeName: 'T-Cat', isOnline: true },
-  { id: 'gk-2', code: 'GK 02', name: 'GK 02 • Mouse', judgeName: 'Mouse', isOnline: true },
-  { id: 'gk-3', code: 'GK 03', name: 'GK 03 • Patrick', judgeName: 'Patrick', isOnline: true },
-  { id: 'gk-4', code: 'GK 04', name: 'GK 04 • Hope', judgeName: 'Hope', isOnline: true },
-  { id: 'gk-5', code: 'GK 05', name: 'GK 05 • Mystery', judgeName: 'Mystery', isOnline: true },
+  { id: 'gk-1', code: 'GK 01', name: 'GK 01 • Lion T', judgeName: 'Lion T', isOnline: true },
+  { id: 'gk-2', code: 'GK 02', name: 'GK 02 • Ck Animation', judgeName: 'Ck Animation', isOnline: true },
+  { id: 'gk-3', code: 'GK 03', name: 'GK 03 • Small River', judgeName: 'Small River', isOnline: true },
+  { id: 'gk-4', code: 'GK 04', name: 'GK 04 • C2 Low', judgeName: 'C2 Low', isOnline: true },
+  { id: 'gk-5', code: 'GK 05', name: 'GK 05 • Zuky', judgeName: 'Zuky', isOnline: true },
   { id: 'gk-6', code: 'GK 06', name: 'GK 06 • Sakerz', judgeName: 'Sakerz', isOnline: true },
   { id: 'gk-7', code: 'GK 07', name: 'GK 07 • Russo', judgeName: 'Russo', isOnline: true },
   { id: 'gk-8', code: 'GK 08', name: 'GK 08 • Dash', judgeName: 'Dash', isOnline: true },

@@ -3,7 +3,7 @@ import { mcSignIn } from '../../services/mcAccounts';
 import { useMcs } from '../../state/useMcs';
 import { PinLoginScreen } from '../../shared/PinLoginScreen';
 
-/** /mc before login: pick an MC (Caramel or Fury unless renamed), then the 6-digit PIN from the organizers. */
+/** /mc before login: pick an MC (Caramel or Teddy unless renamed), then the 6-digit PIN from the organizers. */
 export const McLoginScreen: React.FC = () => {
   const mcs = useMcs();
   return (

@@ -272,7 +272,7 @@ const commands: Record<string, () => Promise<void>> = {
 
     // Logins: Firebase Auth is shared by every event of a project, so the dev event borrows the real admins,
     // judge / MC PINs and BTC passwords. The emulator has no real event: judges gk-N get PIN NNNNNN there,
-    // MCs mc-1 (Caramel) 121212 and mc-2 (Fury) 343434.
+    // MCs mc-1 (Caramel) 121212 and mc-2 (Teddy) 343434.
     if (emulator) {
       for (let n = 1; n <= 9; n++) {
         const email = `gk-${n}@giamkhao.sars20.firebaseapp.com`;
@@ -328,7 +328,7 @@ const commands: Record<string, () => Promise<void>> = {
     if (emulator) {
       log('Tài khoản trên emulator:');
       log('  Giám khảo   gk-1 = 111111 ... gk-9 = 999999 (chọn mã GK ở /giam-khao)');
-      log('  MC          Caramel = 121212, Fury = 343434 (ở /mc)');
+      log('  MC          Caramel = 121212, Teddy = 343434 (ở /mc)');
       for (const [user, role, password] of EMULATOR_STAFF) log(`  BTC ${role.padEnd(8)} ${user} / ${password}`);
     } else log('Chạy app: bun run dev:devdb.');
   },
