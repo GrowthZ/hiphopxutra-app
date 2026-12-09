@@ -130,7 +130,8 @@ const genderOf = (name: string) => (/^BGIRL\b/.test(name) ? 'female' : 'male');
 const categoriesOf = (s: string): Cat[] => (/cả 2|both|\+/i.test(s) ? ['newbie', 'pro'] : /pro/i.test(s) ? ['pro'] : ['newbie']);
 
 const catOfId = (id: string): Cat => {
-  const cat = id.split('-')[0] as Cat;
+  // newbie-001 / pro-001, or the built-in sample dancers' newbie_1v1-dancer-1 / pro_2v2-dancer-1
+  const cat = id.split('-')[0].replace(/_(1v1|2v2)$/, '') as Cat;
   if (!(cat in DANCER_COLLECTIONS)) throw new Error(`Id không hợp lệ: ${id} (dạng newbie-001 / pro-001)`);
   return cat;
 };
