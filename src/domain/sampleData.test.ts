@@ -61,6 +61,10 @@ describe('rehearsal in the Jungle format', () => {
     expect(first.filter((m) => m.category === 'newbie_1v1' && m.stage === 'top16')).toHaveLength(8);
     expect(first.filter((m) => m.category === 'pro_2v2' && m.stage === 'top16')).toHaveLength(8);
     expect(docsOf(battle, 'newbieDancers').filter((d) => d.panel === 'B')).toHaveLength(0); // one floor
+    // All-style: plain stage names, no BBOY / BGIRL
+    const names = [...docsOf(battle, 'newbieDancers'), ...docsOf(battle, 'proDancers')].map((d) => String(d.name));
+    expect(names.filter((n) => /^B(BOY|GIRL)\b/.test(n))).toEqual([]);
+    expect(docsOf(buildSeed('battle'), 'newbieDancers').every((d) => /^B(BOY|GIRL) /.test(String(d.name)))).toBe(true); // Xứ Trà keeps them
 
     const top8 = buildSeed('tu-ket', [], { format: JUNGLE });
     const teams = docsOf(top8, 'teams');

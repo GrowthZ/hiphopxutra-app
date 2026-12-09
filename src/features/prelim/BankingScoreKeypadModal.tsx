@@ -13,6 +13,7 @@ import {
 import { soundFX } from '../../services/soundEffects';
 import { stripBreakerPrefix, getDancerAvatarUrl } from '../../shared/placeholderAssets';
 import { useTournament } from '../../state/TournamentContext';
+import { genderOf } from '../../services/tournamentFormat';
 
 interface BankingScoreKeypadModalProps {
   isOpen: boolean;
@@ -237,7 +238,7 @@ export const BankingScoreKeypadModal: React.FC<BankingScoreKeypadModalProps> = (
                 </span>
               </div>
               <div className="text-xs text-zinc-500 truncate mt-0.5">
-                {[dancer.crew, dancer.gender === 'female' ? 'Bgirl' : 'Bboy'].filter(Boolean).join(' · ')}
+                {[dancer.crew, genderOf(dancer.gender)].filter(Boolean).join(' · ')}
               </div>
             </div>
           </div>

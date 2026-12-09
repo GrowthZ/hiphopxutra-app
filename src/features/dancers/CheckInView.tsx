@@ -7,6 +7,7 @@ import { otherCategory, twinOf } from '../../domain/model';
 const CATEGORY_SHORT: Record<CategoryType, string> = { newbie_1v1: 'Newbie', pro_2v2: 'Pro' };
 import { getDancerAvatarUrl } from '../../shared/placeholderAssets';
 import { CategoryType, Dancer } from '../../domain/types';
+import { FORMAT, genderOf } from '../../services/tournamentFormat';
 
 type StatusFilter = 'all' | 'pending' | 'done';
 type WalkInCategory = CategoryType | 'both';
@@ -310,19 +311,19 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
             </div>
             <div className="grid gap-3">
               <label className="block space-y-1">
-                <span className="text-xs font-bold text-zinc-600">BBoy / BGirl</span>
+                <span className="text-xs font-bold text-zinc-600">{genderOf('male')} / {genderOf('female')}</span>
                 <select
                   value={walkIn.gender}
                   onChange={(e) => setWalkIn((w) => ({ ...w, gender: e.target.value as Dancer['gender'] }))}
                   className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 sm:py-2 text-base sm:text-sm font-bold text-zinc-900 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
                 >
-                  <option value="male">BBoy</option>
-                  <option value="female">BGirl</option>
+                  <option value="male">{genderOf('male')}</option>
+                  <option value="female">{genderOf('female')}</option>
                 </select>
               </label>
               {(
                 [
-                  ['name', 'Tên thi đấu *', 'vd. Bboy Kenz'],
+                  ['name', 'Tên thi đấu *', FORMAT.breaking ? 'vd. Bboy Kenz' : 'vd. Kenz'],
                   ['realName', 'Họ và tên', 'không bắt buộc'],
                   ['crew', 'CLB / Đội', 'không bắt buộc'],
                 ] as const

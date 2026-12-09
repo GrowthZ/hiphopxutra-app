@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { JUNGLE, XU_TRA, bracketOf, categoryTitle, formatById, qualifyOf } from './format';
+import { JUNGLE, XU_TRA, bracketOf, categoryTitle, formatById, genderLabel, qualifyOf } from './format';
 import { isSingleFloor } from './model';
 
 const rounds = (f: typeof XU_TRA, id: Parameters<typeof bracketOf>[1]) => bracketOf(f, id)!.stages.map((s) => s.rounds);
@@ -28,6 +28,13 @@ describe('tournament format presets', () => {
     expect(isSingleFloor(JUNGLE.panels)).toBe(true);
     expect(isSingleFloor(XU_TRA.panels)).toBe(false);
     expect(JUNGLE.drawVotes).toBe(true);
+  });
+});
+
+describe('gender label', () => {
+  test('BBoy / BGirl at breaking (Xứ Trà), Nam / Nữ at all-style (Jungle)', () => {
+    expect([genderLabel(XU_TRA, 'male'), genderLabel(XU_TRA, 'female')]).toEqual(['BBoy', 'BGirl']);
+    expect([genderLabel(JUNGLE, 'male'), genderLabel(JUNGLE, 'female'), genderLabel(JUNGLE, undefined)]).toEqual(['Nam', 'Nữ', 'Nam']);
   });
 });
 

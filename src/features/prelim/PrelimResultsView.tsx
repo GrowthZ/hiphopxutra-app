@@ -34,7 +34,7 @@ import {
 } from '../../shared/placeholderAssets';
 import confetti from 'canvas-confetti';
 import { EVENT } from '../../services/branding';
-import { QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import { QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, genderOf, titleOf } from '../../services/tournamentFormat';
 
 export const PrelimResultsView: React.FC = () => {
   const {
@@ -463,7 +463,7 @@ export const PrelimResultsView: React.FC = () => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider">
-                        {top2.gender === 'female' ? 'BGIRL' : 'BBOY'}
+                        {genderOf(top2.gender).toUpperCase()}
                       </div>
                       <h3 className="font-condensed font-black text-xl text-white tracking-wide truncate uppercase leading-tight group-hover:text-slate-200 transition-colors">
                         {stripBreakerPrefix(top2.name)}
@@ -541,7 +541,7 @@ export const PrelimResultsView: React.FC = () => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-wider">
-                        {top1.gender === 'female' ? 'BGIRL' : 'BBOY'}
+                        {genderOf(top1.gender).toUpperCase()}
                       </div>
                       <h3 className="font-condensed font-black text-2xl text-amber-400 tracking-wide truncate uppercase leading-tight group-hover:text-amber-300 transition-colors">
                         {stripBreakerPrefix(top1.name)}
@@ -619,7 +619,7 @@ export const PrelimResultsView: React.FC = () => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-[10px] font-mono text-amber-600 font-bold uppercase tracking-wider">
-                        {top3.gender === 'female' ? 'BGIRL' : 'BBOY'}
+                        {genderOf(top3.gender).toUpperCase()}
                       </div>
                       <h3 className="font-condensed font-black text-xl text-white tracking-wide truncate uppercase leading-tight group-hover:text-amber-300 transition-colors">
                         {stripBreakerPrefix(top3.name)}
@@ -718,7 +718,7 @@ export const PrelimResultsView: React.FC = () => {
                   <tr className="bg-zinc-900 border-b border-zinc-800 text-[11px] font-mono text-zinc-400 uppercase tracking-wider">
                     <th className="py-3 px-3 text-center w-14">HẠNG</th>
                     <th className="py-3 px-3 text-center w-16">SBD</th>
-                    <th className="py-3 px-4 min-w-[200px]">THÍ SINH (BBOY / BGIRL)</th>
+                    <th className="py-3 px-4 min-w-[200px]">THÍ SINH</th>
                     <th className="py-3 px-3 text-center w-24">CLB / ĐỘI</th>
                     {Array.from({ length: PRELIM_JUDGES }, (_, i) => (
                       <th key={i} className="py-2.5 px-2 text-center w-20 text-zinc-300" title="Giám khảo thứ i của bảng thí sinh">
@@ -789,7 +789,7 @@ export const PrelimResultsView: React.FC = () => {
                                         : 'bg-blue-950 text-blue-300 border border-blue-800/40'
                                     }`}
                                   >
-                                    {dancer.gender === 'female' ? 'BGIRL' : 'BBOY'}
+                                    {genderOf(dancer.gender).toUpperCase()}
                                   </span>
                                 </div>
                                 <div className="text-[11px] text-zinc-400 truncate">

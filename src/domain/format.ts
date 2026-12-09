@@ -49,13 +49,21 @@ export interface TournamentFormat {
   teamDraw: TeamDrawFormat;
   /** Judges may vote Draw; a round with as many Red as Blue votes is drawn. Never in a tie-break round. */
   drawVotes: boolean;
+  /** A breaking event: stage names start with BBOY / BGIRL and the gender reads Bboy / Bgirl. An all-style event
+   *  has plain stage names and the gender reads Nam / Nữ. */
+  breaking: boolean;
 }
+
+/** How the gender reads in this event: "BBoy" / "BGirl" (breaking) or "Nam" / "Nữ" (all-style). */
+export const genderLabel = (format: TournamentFormat, gender: 'male' | 'female' | undefined) =>
+  format.breaking ? (gender === 'female' ? 'BGirl' : 'BBoy') : gender === 'female' ? 'Nữ' : 'Nam';
 
 const judgeIds = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `gk-${from + i}`);
 
 /** HipHop Xứ Trà: Newbie 1vs1 from Top 32, Pro 2vs2 teams drawn from the Pro Top 32, 9 judges, panels A/B of 4. */
 export const XU_TRA: TournamentFormat = {
   id: 'xu-tra',
+  breaking: true,
   judgeCount: 9,
   panels: { A: judgeIds(1, 4), B: judgeIds(5, 8), aIsOdd: true },
   categories: [
@@ -106,6 +114,7 @@ export const XU_TRA: TournamentFormat = {
  */
 export const JUNGLE: TournamentFormat = {
   id: 'jungle',
+  breaking: false, // all-style, Hà Nội
   judgeCount: 5,
   panels: { A: judgeIds(1, 5), B: [], aIsOdd: true },
   categories: [

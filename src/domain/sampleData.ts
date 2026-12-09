@@ -90,11 +90,11 @@ type Person = Pick<Dancer, 'name' | 'realName' | 'crew' | 'gender'>;
 /** A dancer of the real event, copied into the rehearsal with their photo ("Dùng danh sách thí sinh thật"). */
 export type RealDancer = Person & Pick<Dancer, 'avatarUrl' | 'halfBodyUrl' | 'avatarCrop'>;
 
-function person(nick: string, rnd: () => number): Person {
+function person(nick: string, rnd: () => number, breaking: boolean): Person {
   const female = rnd() < 0.3;
   const pick = <T,>(l: T[]) => l[Math.floor(rnd() * l.length)];
   return {
-    name: `${female ? 'BGIRL' : 'BBOY'} ${nick}`,
+    name: breaking ? `${female ? 'BGIRL' : 'BBOY'} ${nick}` : nick, // an all-style event has no BBOY / BGIRL
     realName: `${pick(FAMILY)} ${pick(female ? MIDDLE_F : MIDDLE_M)} ${pick(female ? GIVEN_F : GIVEN_M)}`,
     crew: rnd() < 0.9 ? pick(CREWS) : undefined, // a few without a club: the app hides the field
     gender: female ? 'female' : 'male',
@@ -278,11 +278,11 @@ export function buildSeed(
     // The real lists as they are (a dancer in both keeps one name and photo), topped up with sample dancers
     // when there are too few for the stage's bracket.
     const taken = new Set([...real.newbie, ...real.pro].map((p) => p.name));
-    const spare = nicks.filter((n) => !taken.has(`BBOY ${n}`) && !taken.has(`BGIRL ${n}`));
+    const spare = nicks.filter((n) => !taken.has(n) && !taken.has(`BBOY ${n}`) && !taken.has(`BGIRL ${n}`));
     const topUp = (list: Person[], cat: CategoryType) => {
       const out = [...list];
       while (out.length - noShowsOf(cat, out.length) < presentNeeded(stage, qualifyOf(format, cat))) {
-        const p = person(spare.shift()!, rnd);
+        const p = person(spare.shift()!, rnd, format.breaking);
         samples.add(p.name);
         out.push(p);
       }
@@ -291,10 +291,10 @@ export function buildSeed(
     newbiePeople = topUp(real.newbie, 'newbie_1v1');
     proPeople = topUp(real.pro, 'pro_2v2');
   } else {
-    newbiePeople = nicks.slice(0, counts.newbie + counts.both).map((n) => person(n, rnd));
+    newbiePeople = nicks.slice(0, counts.newbie + counts.both).map((n) => person(n, rnd, format.breaking));
     const proOnly = nicks.slice(counts.newbie + counts.both, counts.newbie + counts.both + counts.pro);
     // Those who entered both, mixed in among the Pro-only dancers.
-    proPeople = shuffle([...shuffle(newbiePeople, rnd).slice(0, counts.both), ...proOnly.map((n) => person(n, rnd))], rnd);
+    proPeople = shuffle([...shuffle(newbiePeople, rnd).slice(0, counts.both), ...proOnly.map((n) => person(n, rnd, format.breaking))], rnd);
     newbiePeople.concat(proPeople).forEach((p) => samples.add(p.name));
   }
   const newbie = category('newbie_1v1', stage, rnd, newbiePeople, panels, qNewbie);
