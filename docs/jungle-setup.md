@@ -47,6 +47,63 @@ VITE_EVENT_LOGO_URL="/brand/jungle-logo.png"
 
 Commit: `git add .env.production public/brand && git commit -m "chore: Jungle branding"`.
 
+## B2. Thể thức thi đấu Jungle
+
+Thể thức nằm trong code (`src/domain/format.ts`, bộ `JUNGLE`), không sửa trên app. Nhánh này chọn nó bằng một dòng
+trong **`.env.production`** (đã có sẵn):
+
+```
+VITE_TOURNAMENT_FORMAT="jungle"
+```
+
+Không có dòng này (hoặc giá trị lạ) thì app chạy thể thức Xứ Trà. Khi chạy máy (`bun run dev`), chép dòng này vào
+`.env.local`; khi nạp dữ liệu mẫu bằng script thì đặt biến trước lệnh: `VITE_TOURNAMENT_FORMAT=jungle bun run db seed battle --dev`.
+
+**Bộ `JUNGLE` gồm:**
+
+| Mục | Jungle |
+|---|---|
+| Hạng mục | Newbie, Pro (mỗi dancer chỉ đăng ký 1 hạng mục) |
+| Giám khảo | **5 GK** (GK 01 – GK 05). Màn đăng nhập, tạo tài khoản, LED chỉ hiện 5 GK |
+| Prelim | **1 sàn**, không chia bảng A/B: cả 5 GK chấm mọi thí sinh, thang 100/GK, **tối đa 500** |
+| Vào vòng trong | **Top 16** mỗi hạng mục. Đồng điểm ở ngưỡng 16: cả 5 GK chấm tie-break, vẫn hoà thì BGK chọn |
+| Top 16 | **1vs1 trong từng hạng mục, 1 round**. Cặp đấu theo hạng: 1 gặp 16, 2 gặp 15 … |
+| Ghép đội | 8 Newbie thắng + 8 Pro thắng → **8 đội, mỗi đội 1 Newbie + 1 Pro** (màn Bốc thăm) |
+| Từ Top 8 | **2vs2** loại trực tiếp: Top 8 **2 round**, Bán kết **2 round**, Chung kết **3 round** |
+| Phiếu chấm | **Đỏ / Xanh / Hoà** (Hoà màu vàng) |
+
+**Luật thắng thua:**
+
+- Một round: bên nhiều phiếu hơn thắng; phiếu Hoà không tính cho ai; số phiếu Đỏ bằng Xanh → **round hoà**.
+  Ví dụ 4 Đỏ, 3 Xanh, 2 Hoà → Đỏ thắng round.
+- Một trận: bên thắng nhiều round hơn thắng; round hoà không tính cho ai (Đỏ thắng 1 round, round kia hoà → Đỏ thắng).
+  Hai bên bằng số round thắng → thêm **1 round tie-break**.
+- Round tie-break **không có nút Hoà**. Nếu tie-break vẫn bằng phiếu (thiếu một GK), app không cho công bố và báo
+  chờ giám khảo chấm đủ.
+
+**Ghép đội (`/admin/boc-tham`):** mở khi cả hai nhánh Top 16 đã có đủ người thắng. Các ô mặc định để trống. Admin
+kéo tên từ danh sách người thắng vào ô (Newbie vào ô Newbie, Pro vào ô Pro) hoặc chọn trong danh sách, hoặc bấm
+**Ghép ngẫu nhiên** để điền các ô còn trống. Đủ 8 đội mới lưu được; lưu xong app tạo nhánh 2vs2 Top 8 (Đội 01 gặp
+Đội 02, Đội 03 gặp Đội 04 …). Ai bỏ cuộc trước khi bốc thăm thì BTC quyết tại chỗ: admin chọn người thay vào ô, hoặc dùng
+**Sự cố trận** ở màn Nhánh đấu.
+
+**Màn hình:** nhánh đấu (`/admin/nhanh-dau`, `/ket-qua/so-do`, LED) có 3 tab: **Newbie 1vs1**, **Pro 1vs1**,
+**2vs2**. Trên `/admin/led`, cảnh "Sơ đồ knockout" chọn được cả nhánh 2vs2. Link sơ đồ mở thẳng nhánh 2vs2:
+`/ket-qua/so-do?hang-muc=doi`.
+
+**Kiểm tra trước ngày thi** (sau mục K):
+
+1. `/admin` → **Nhánh đấu**: dòng "Thể thức" phải ghi `Newbie 1vs1 1 Round · Pro 1vs1 1 Round · 2vs2 2/2/3 Round · 5
+   Giám khảo chấm · có phiếu Hoà`. Ghi "9 Giám khảo" là bản build thiếu `VITE_TOURNAMENT_FORMAT` (xem lại
+   `.env.production` hoặc biến môi trường trên Vercel).
+2. Tổng duyệt (mục L) đi qua các giai đoạn `battle` (Top 16 chưa đấu), `tu-ket` (đã ghép 8 đội, sắp Top 8),
+   `ban-ket`, `chung-ket`. Trên điện thoại giám khảo phải thấy nút **Hoà** màu vàng ở round thường và không thấy ở
+   tie-break.
+3. Sau khi đổi `firestore.rules` (có phiếu `draw`, Prelim 1 sàn): `bun run deploy:rules`.
+
+Đổi thể thức (số người vào vòng trong, số round …) là sửa `JUNGLE` trong `src/domain/format.ts` trên
+`codebase-v1`, chạy `bun run test`, rồi merge sang nhánh này.
+
 ## C. Tạo Firebase project
 
 1. <https://console.firebase.google.com> → **Add project** → đặt tên, vd `Jungle 2026`. Ghi lại **Project ID**
@@ -183,7 +240,7 @@ Admin đăng nhập Google kèm quyền Sheets, nên project mới cần:
    Xong thì **Tắt, về giải thật** và **Xoá dữ liệu mẫu**.
 2. **Màn LED** của venue Jungle: đo lại kích thước màn và chỉnh tham số trên link `/led` (`cot`, `module`, `che`,
    `lech`, `luoi=1`), xem `HUONG-DAN-CHAY.md` mục 0c. Màn 16:9 thường thì dùng `/led` không tham số.
-3. Checklist trước ngày thi: `docs/firebase-setup.md` mục 8 (rules đã deploy, đủ admin, 9 giám khảo đã có PIN,
+3. Checklist trước ngày thi: `docs/firebase-setup.md` mục 8 (rules đã deploy, đủ admin, 5 giám khảo đã có PIN,
    `/admin/led` báo "LED đang online").
 4. Trong ngày: `bun run db backup` sau mỗi vòng. Kịch bản điều hành: `docs/kich-ban-giai-dau.md`.
 
