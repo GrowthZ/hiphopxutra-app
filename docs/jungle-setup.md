@@ -37,15 +37,18 @@ VITE_EVENT_NAME="Jungle"
 VITE_EVENT_EDITION="2026"
 VITE_EVENT_TAGLINE="Breaking 1vs1"
 VITE_EVENT_HASHTAG="#Jungle2026"
-VITE_EVENT_LOGO_URL="/brand/jungle-logo.png"
+VITE_EVENT_LOGO_URL="/media/logo-jungle.png"
+VITE_EVENT_BACKDROP_URL="/media/led-background.png"
 ```
 
-- Logo: chép file PNG/SVG nền trong suốt vào `public/brand/` rồi ghi đường dẫn như trên. Để trống thì màn hình hiện
+- Logo: chép file PNG/SVG nền trong suốt vào `public/media/` rồi ghi đường dẫn như trên. Để trống thì màn hình hiện
   tên giải dạng chữ.
+- Ảnh nền LED (`VITE_EVENT_BACKDROP_URL`): ảnh nằm sau màn battle (16:9 và vòm), màn Prelim LED và sơ đồ nhánh đấu
+  nền tối; ảnh được phóng cho phủ kín màn, phần thừa bị cắt. Để trống thì dùng nền gradient có sẵn.
 - Dòng nào để trống thì ẩn đi.
 - `bun run dev` **không** đọc `.env.production`: chép các dòng này vào `.env.local` (không commit) để xem khi chạy máy.
 
-Commit: `git add .env.production public/brand && git commit -m "chore: Jungle branding"`.
+Commit: `git add .env.production public/media && git commit -m "chore: Jungle branding"`.
 
 ## B2. Thể thức thi đấu Jungle
 
