@@ -27,7 +27,8 @@ const H = 1080;
 // as little of them as possible; the judge table fits below even with 5 rows (4 rounds + tie-break).
 const BAR_TOP = 555; // name bars; the fade starts here
 const GRID_TOP = 690; // judge names, then one row per round
-const PHOTO_TOP = 115; // just under the category / stage labels
+const PHOTO_TOP = 115; // 2vs2: just under the category / stage labels
+const SOLO_PHOTO_TOP = 85; // 1vs1: a little higher (the cut-outs have headroom above the hair)
 
 interface JudgeBallotCardProps {
   judgeCode: string;
@@ -362,9 +363,10 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
   const rowH = roundRows.length > 3 ? 40 : 48;
   const cols = `220px repeat(${Math.max(judges.length, 1)}, minmax(0, 1fr))`;
 
-  // 1vs1: a 3:4 half-body 525x700, centred in its corner, so head to arms sit above the name bar (555) and only the
+  // 1vs1: a 3:4 half-body 465x620, centred in its corner, so head to arms sit above the name bar (555) and only the
   // waist goes behind the bar and the judge table.
-  const photoBox = isTeamMatch(match) ? 'bottom-[275px] w-[860px]' : 'h-[700px] w-[640px]';
+  const photoTop = isTeamMatch(match) ? PHOTO_TOP : SOLO_PHOTO_TOP;
+  const photoBox = isTeamMatch(match) ? 'bottom-[275px] w-[860px]' : 'h-[620px] w-[600px]';
 
   const photo = (side: BattleSide, color: 'red' | 'blue') => {
     const shadow = `${p.photoShadow} ${
@@ -446,10 +448,10 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
         {/* Corner photos (behind everything else). A 1vs1 half-body is sized so only the waist goes behind the bars; a 2vs2 photo is
             usually landscape, so it gets a wider box that ends a little under the name bar, keeping the team in view.
             Both hang from the top of their box, so the heads sit just under the labels whatever the photo's shape */}
-        <div key={`rp-${entranceKey}`} style={{ top: PHOTO_TOP }} className={`absolute left-[20px] ${photoBox} transition-all duration-700 ${dim('red')} ${isEntranceActive ? 'animate-entrance-left' : ''}`}>
+        <div key={`rp-${entranceKey}`} style={{ top: photoTop }} className={`absolute left-[20px] ${photoBox} transition-all duration-700 ${dim('red')} ${isEntranceActive ? 'animate-entrance-left' : ''}`}>
           {photo(match.sideRed, 'red')}
         </div>
-        <div key={`bp-${entranceKey}`} style={{ top: PHOTO_TOP }} className={`absolute right-[20px] ${photoBox} transition-all duration-700 ${dim('blue')} ${isEntranceActive ? 'animate-entrance-right' : ''}`}>
+        <div key={`bp-${entranceKey}`} style={{ top: photoTop }} className={`absolute right-[20px] ${photoBox} transition-all duration-700 ${dim('blue')} ${isEntranceActive ? 'animate-entrance-right' : ''}`}>
           {photo(match.sideBlue, 'blue')}
         </div>
 

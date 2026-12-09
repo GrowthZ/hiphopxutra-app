@@ -331,11 +331,11 @@ export const BattleScoringPanel: React.FC = () => {
           onClick={() => pick('draw')}
           disabled={locked}
           aria-pressed={side === 'draw'}
-          className={`shrink-0 flex items-center justify-center gap-1.5 rounded-xl border-2 py-2.5 font-condensed text-lg font-black uppercase tracking-wider cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
+          className={`shrink-0 flex items-center justify-center gap-1.5 rounded-2xl border-2 py-5 font-condensed text-3xl font-black uppercase tracking-wider cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
             side === 'draw' ? SIDE_STYLE.draw.on : SIDE_STYLE.draw.off
           } ${locked && side !== 'draw' ? 'opacity-50' : ''}`}
         >
-          Hoà {side === 'draw' && <Check className="h-4 w-4 stroke-[3]" />}
+          Hoà {side === 'draw' && <Check className="h-6 w-6 stroke-[3]" />}
         </button>
       )}
 
