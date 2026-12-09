@@ -4,6 +4,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { soundFX } from '../../services/soundEffects';
 import { CategoryType, Dancer } from '../../domain/types';
 import { panelOfDancer, panelOfJudge, PrelimPanels } from '../../domain/model';
+import { QUALIFY, PRELIM_ALL_JUDGES } from '../../services/tournamentFormat';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'] as const;
 
@@ -254,10 +255,10 @@ export const PrelimScoringPanel: React.FC = () => {
           /* Tie-break: why these dancers are back, and each of them at a tap */
           <section aria-label="Tie-break đồng điểm" className="shrink-0 rounded-xl bg-red-600 px-3 py-2 text-white shadow-sm">
             <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wide">
-              <Zap className="h-3.5 w-3.5" /> Tie-break ngưỡng Top 32{typeof tieTotal === 'number' && ` · đồng ${tieTotal} điểm`}
+              <Zap className="h-3.5 w-3.5" /> Tie-break ngưỡng Top {QUALIFY}{typeof tieTotal === 'number' && ` · đồng ${tieTotal} điểm`}
             </p>
             <p className="text-[11px] leading-snug text-white/85 [@media(max-height:600px)]:hidden">
-              Cả 8 giám khảo chấm thêm 1 lượt · điểm này chỉ để tách hạng
+              Cả {PRELIM_ALL_JUDGES} giám khảo chấm thêm 1 lượt · điểm này chỉ để tách hạng
             </p>
             <div className="mt-1 flex flex-wrap gap-1">
               {tieDancers.map((d) => {

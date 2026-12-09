@@ -7,6 +7,7 @@ import { getDancerHalfBodyUrl, getTeamPhotoUrl, stripBreakerPrefix } from '../..
 import { useTournament } from '../../state/TournamentContext';
 import { HIDDEN, x, yFromBottom } from './archLayout';
 import { EVENT } from '../../services/branding';
+import { isTeamMatch } from '../../domain/battle';
 
 /**
  * When the champion popup may show: the final is over, its result has lit up on the LED (`holdUntil`, the last pill
@@ -57,7 +58,7 @@ export const ChampionPopup: React.FC<{ match: BattleMatch; holdUntil: number; de
   if (!visible || !match.winnerSide) return null;
 
   const side = match.winnerSide === 'red' ? match.sideRed : match.sideBlue;
-  const isTeam = match.category === 'pro_2v2';
+  const isTeam = isTeamMatch(match);
   const category = isTeam ? 'Kid Pro 2vs2' : 'Kid Newbie 1vs1';
   const members = side.dancers.map((d) => stripBreakerPrefix(d.name)).join(' & ');
   const name = isTeam ? stripBreakerPrefix(side.name) || members : members || stripBreakerPrefix(side.name);

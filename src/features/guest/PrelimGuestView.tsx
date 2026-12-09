@@ -5,7 +5,8 @@ import { Dancer } from '../../domain/types';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { GuestHeader } from './GuestBattleView';
-import { PANEL_SIZE, prelimJudgeIdsFor } from '../../domain/model';
+import { prelimJudgeIdsFor } from '../../domain/model';
+import { PRELIM_JUDGES, QUALIFY } from '../../services/tournamentFormat';
 import { EVENT } from '../../services/branding';
 
 // Public prelim results (/ket-qua/prelim), phone first: one column, total score only; tap a dancer for details.
@@ -15,7 +16,7 @@ import { EVENT } from '../../services/branding';
 // `?sbd=N012` opens that dancer's card: the link parents share along with the card.
 
 type Scope = 'top10' | 'top32' | 'all';
-export const QUALIFY = 32;
+export { QUALIFY };
 const RANKED_UNTIL = 40;
 export const LIVE_LIMIT = 10;
 /** Provisional results stay hidden until this many dancers of the category are fully scored (official results always show). */
@@ -114,7 +115,7 @@ export const PrelimGuestView: React.FC = () => {
 
   const locked = activeCategory === 'newbie_1v1' ? isNewbieTop32Locked : isProTop32Locked;
   // Each dancer is scored by the 4 judges of their panel (A: one SBD parity, B: the other).
-  const judgeCount = PANEL_SIZE;
+  const judgeCount = PRELIM_JUDGES;
 
   // Ranked by total; dancers still being scored go last, by SBD.
   const ranked = useMemo(
@@ -161,7 +162,7 @@ export const PrelimGuestView: React.FC = () => {
 
   const podium = waiting ? [] : ranked.filter((d) => !d.withdrawn).slice(0, 3).filter((d) => isScored(d, judgeCount));
   const scopes: [Scope, string][] = locked
-    ? [['top10', 'Top 10'], ['top32', 'Top 32'], ['all', `Tất cả (${ranked.length})`]]
+    ? [['top10', 'Top 10'], ['top32', `Top ${QUALIFY}`], ['all', `Tất cả (${ranked.length})`]]
     : [];
 
   return (
@@ -380,7 +381,7 @@ const DancerSheet: React.FC<{
   categoryLabel: string;
   onClose: () => void;
 }> = ({ dancer, rank, cheer, judges, locked, categoryLabel, onClose }) => {
-  const scored = isScored(dancer, PANEL_SIZE);
+  const scored = isScored(dancer, PRELIM_JUDGES);
   const unranked = scored && rank > RANKED_UNTIL;
   const medal = scored && rank >= 1 && rank <= 3 ? METALS[rank - 1] : null;
   const qualified = locked && scored && rank >= 1 && rank <= QUALIFY;

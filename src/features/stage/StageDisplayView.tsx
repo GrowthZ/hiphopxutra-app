@@ -11,6 +11,9 @@ import { ChampionPopup } from './ChampionPopup';
 import { DEFAULT_WINNER_DELAY, FLIP_MS, FLIP_STEP_MS, roundOffset, rowFlipMs } from '../../domain/reveal';
 import { BattleTheme, battlePalette } from './battleTheme';
 import { EVENT } from '../../services/branding';
+import { isTeamMatch } from '../../domain/battle';
+import { FORMAT } from '../../services/tournamentFormat';
+import { screenLabel } from '../../domain/format';
 
 // Main battle on the 16:9 LED (/led). Drawn on a fixed 1920×1080 canvas and scaled to the window, so the HDMI
 // output is pixel-exact and the /admin/led preview is the same picture, smaller.
@@ -25,7 +28,7 @@ const GRID_TOP = 612; // judge names, then one row per round
 interface JudgeBallotCardProps {
   judgeCode: string;
   judgeIndex: number;
-  vote?: 'red' | 'blue' | 'hidden' | null;
+  vote?: 'red' | 'blue' | 'draw' | 'hidden' | null;
   isRevealed: boolean;
   revealStartTime?: number;
 }
@@ -81,16 +84,18 @@ export const JudgeBallotCard: React.FC<JudgeBallotCardProps> = ({ judgeCode, jud
     return (
       <div
         role="img"
-        aria-label={`${judgeCode}: ${vote === 'red' ? 'Đỏ' : vote === 'blue' ? 'Xanh' : 'không có phiếu'}`}
+        aria-label={`${judgeCode}: ${vote === 'red' ? 'Đỏ' : vote === 'blue' ? 'Xanh' : vote === 'draw' ? 'Hoà' : 'không có phiếu'}`}
         className={`${base} text-[30px] tracking-wider text-white ${
           vote === 'red'
             ? 'bg-gradient-to-b from-red-500 to-red-700 shadow-[0_0_24px_rgba(239,68,68,0.85)] ring-2 ring-red-300/70'
             : vote === 'blue'
               ? 'bg-gradient-to-b from-blue-500 to-blue-700 shadow-[0_0_24px_rgba(59,130,246,0.85)] ring-2 ring-blue-300/70'
-              : 'bg-white/10 text-white/40'
+              : vote === 'draw'
+                ? 'bg-gradient-to-b from-yellow-300 to-yellow-500 text-black shadow-[0_0_24px_rgba(250,204,21,0.85)] ring-2 ring-yellow-200/70'
+                : 'bg-white/10 text-white/40'
         }`}
       >
-        {vote === 'red' ? 'Đỏ' : vote === 'blue' ? 'Xanh' : '—'}
+        {vote === 'red' ? 'Đỏ' : vote === 'blue' ? 'Xanh' : vote === 'draw' ? 'Hoà' : '—'}
       </div>
     );
   }
@@ -273,7 +278,7 @@ const breakerName = (side?: BattleSide) =>
 const sideSub = (match: BattleMatch, side: BattleSide) => {
   const sbd = side.sbdText ? side.sbdText.replace(/^SBD\s*/i, '').trim() : side.dancers.map((d) => d.sbd).filter(Boolean).join(' / ');
   const crews = [...new Set(side.dancers.map((d) => d.crew).filter(Boolean))].join(' · ');
-  const team = match.category === 'pro_2v2' ? [side.name, crews].filter(Boolean).join(' · ') : crews;
+  const team = isTeamMatch(match) ? [side.name, crews].filter(Boolean).join(' · ') : crews;
   return [sbd && `SBD ${sbd}`, team].filter(Boolean).join('  ·  ');
 };
 
@@ -325,7 +330,7 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
     const current = match.rounds.find((r) => r.roundNumber === match.currentRound);
     if (current && !isRoundOpen(current) && Object.values(current.votes).some(Boolean)) return null;
     const lastOpen = [...match.rounds].reverse().find(isRoundOpen);
-    return lastOpen?.winner ?? null;
+    return lastOpen?.winner === 'draw' ? null : (lastOpen?.winner ?? null); // a drawn round lights neither corner
   })();
   const announcedRound = [...match.rounds].reverse().find(isRoundOpen);
   const lost = (side: 'red' | 'blue') => announcedWinner !== null && announcedWinner !== side;
@@ -353,13 +358,13 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
   const rowH = roundRows.length > 3 ? 40 : 48;
   const cols = `220px repeat(${Math.max(judges.length, 1)}, minmax(0, 1fr))`;
 
-  const photoBox = match.category === 'pro_2v2' ? 'bottom-[360px] w-[860px]' : 'bottom-0 w-[720px]';
+  const photoBox = isTeamMatch(match) ? 'bottom-[360px] w-[860px]' : 'bottom-0 w-[720px]';
 
   const photo = (side: BattleSide, color: 'red' | 'blue') => {
     const shadow = `${p.photoShadow} ${
       color === 'red' ? 'drop-shadow-[0_0_40px_rgba(239,68,68,0.35)]' : 'drop-shadow-[0_0_40px_rgba(59,130,246,0.35)]'
     }`;
-    return match.category === 'pro_2v2' ? (
+    return isTeamMatch(match) ? (
       <TeamPhoto
         photoUrl={side.teamPhotoUrl}
         dancers={side.dancers}
@@ -402,7 +407,7 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
         <div className="absolute inset-x-[40px] top-[22px] flex h-[130px] items-center gap-6">
           <div className="flex flex-1 items-center gap-4">
             <span className="rounded-lg bg-gradient-to-b from-amber-200 to-amber-400 px-5 py-2 font-condensed text-[32px] font-black uppercase leading-none text-zinc-950 shadow-lg">
-              {match.category === 'pro_2v2' ? 'Kid Pro 2vs2' : 'Kid Newbie 1vs1'}
+              {screenLabel(FORMAT, match.category)}
             </span>
             <span className="h-[3px] flex-1 rounded-full bg-gradient-to-r from-amber-300 to-amber-300/0" />
           </div>
@@ -539,10 +544,10 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
                     </span>
                     <span
                       className={`whitespace-nowrap text-[13px] font-black uppercase leading-none ${
-                        isRevealed && !flipping ? (round.winner === 'red' ? 'text-red-400' : 'text-blue-400') : 'text-emerald-300'
+                        isRevealed && !flipping ? (round.winner === 'draw' ? 'text-yellow-300' : round.winner === 'red' ? 'text-red-400' : 'text-blue-400') : 'text-emerald-300'
                       }`}
                     >
-                      {isRevealed ? (flipping ? 'Đang lật phiếu…' : round.winner === 'red' ? 'Đỏ thắng' : 'Xanh thắng') : `${votes}/${judges.length} đã chấm`}
+                      {isRevealed ? (flipping ? 'Đang lật phiếu…' : round.winner === 'draw' ? 'Hoà' : round.winner === 'red' ? 'Đỏ thắng' : 'Xanh thắng') : `${votes}/${judges.length} đã chấm`}
                     </span>
                   </div>
                   {judges.map((j, idx) => (

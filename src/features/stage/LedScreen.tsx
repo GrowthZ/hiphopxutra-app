@@ -54,7 +54,7 @@ export const LedScreen: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
 
   useEffect(() => {
-    setActiveCategory(state.category);
+    if (state.category !== 'mixed_2v2') setActiveCategory(state.category);
   }, [state.category, setActiveCategory]);
 
   useEffect(() => {

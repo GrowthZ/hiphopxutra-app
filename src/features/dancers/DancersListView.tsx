@@ -9,6 +9,7 @@ import {
   getDancerAvatarUrl,
   getDancerHalfBodyUrl,
 } from '../../shared/placeholderAssets';
+import { QUALIFY } from '../../services/tournamentFormat';
 
 /**
  * /admin/thi-sinh: every dancer's details and photos. Phone first (cards, big targets: photos are taken on the spot);
@@ -67,7 +68,7 @@ export const DancersListView: React.FC = () => {
       'Ảnh Nửa Người URL',
       'Điểm Tổng',
       'Điểm TB',
-      'Vào Top 32',
+      `Vào Top ${QUALIFY}`,
     ];
     const rows = currentList.map((d) => [
       d.prelimRank || '',
@@ -188,7 +189,7 @@ export const DancersListView: React.FC = () => {
           </button>
           {(
             [
-              ['top32', 'Top 32'],
+              ['top32', `Top ${QUALIFY}`],
               ['out', 'Bị loại'],
             ] as const
           ).map(([q, label]) => (
@@ -283,7 +284,7 @@ export const DancersListView: React.FC = () => {
                 <th className="py-2.5 px-3 text-center w-24 hidden md:table-cell">Nửa người</th>
                 <th className="py-2.5 px-3 text-right w-16">Tổng</th>
                 <th className="py-2.5 px-3 text-right w-16">TB</th>
-                <th className="py-2.5 px-3 text-center w-24">Vào Top 32</th>
+                <th className="py-2.5 px-3 text-center w-24">Vào Top {QUALIFY}</th>
                 <th className="py-2.5 px-3 text-center w-28">Hồ sơ & Ảnh</th>
               </tr>
             </thead>
@@ -384,11 +385,11 @@ export const DancersListView: React.FC = () => {
                       {Math.round(d.prelimScoreAvg)}
                     </td>
 
-                    {/* Top 32 tag */}
+                    {/* Top {QUALIFY} tag */}
                     <td className="py-2 px-3 text-center">
                       {d.isQualifiedTop32 ? (
                         <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
-                          Top 32
+                          Top {QUALIFY}
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-500 border border-zinc-200 text-[10px] font-medium">

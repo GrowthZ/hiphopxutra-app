@@ -39,6 +39,7 @@ export function fillPhotosFromTwins(list: Dancer[], otherList: Dancer[]): Dancer
 }
 
 // ---------- Prelim panels ----------
+// One floor (B empty, Jungle): every dancer is scored by the judges of A. Two floors (Xứ Trà):
 // 8 judges score a category in two panels of 4. A dancer gets their panel (dancer.panel) at check-in, from the
 // parity of the SBD they're given; the 4 judges of that panel score them (total /400) and the ranking is one list
 // for the whole category. Who sits on A / B and which parity A takes: meta/current.prelimPanels (firestore.rules
@@ -51,6 +52,7 @@ export interface PrelimPanels {
   /** true: panel A scores odd SBDs (N001, N003…), B the even ones. */
   aIsOdd: boolean;
 }
+/** Judges per dancer on a two-floor prelim (Xứ Trà). */
 export const PANEL_SIZE = 4;
 export const DEFAULT_PANELS: PrelimPanels = {
   A: ['gk-1', 'gk-2', 'gk-3', 'gk-4'],
@@ -58,16 +60,20 @@ export const DEFAULT_PANELS: PrelimPanels = {
   aIsOdd: true,
 };
 
-/** Panel an SBD gets at check-in, by its last digit; null without a number. */
+/** One prelim floor: every dancer goes to panel A. */
+export const isSingleFloor = (panels: Pick<PrelimPanels, 'B'>) => panels.B.length === 0;
+
+/** Panel an SBD gets at check-in, by its last digit (one floor: always A); null without a number. */
 export function panelOf(sbd: string | undefined, panels: PrelimPanels): PanelId | null {
+  if (isSingleFloor(panels)) return sbd ? 'A' : null;
   const digit = /(\d)$/.exec(sbd ?? '')?.[1];
   if (digit === undefined) return null;
   return (Number(digit) % 2 === 1) === panels.aIsOdd ? 'A' : 'B';
 }
 
-/** The dancer's panel: the one set at check-in, else what their SBD would give. */
+/** The dancer's panel: the one set at check-in, else what their SBD would give (one floor: A). */
 export const panelOfDancer = (d: Pick<Dancer, 'sbd' | 'panel'>, panels: PrelimPanels): PanelId | null =>
-  d.panel ?? panelOf(d.sbd, panels);
+  isSingleFloor(panels) ? panelOf(d.sbd, panels) : (d.panel ?? panelOf(d.sbd, panels));
 
 /** The judges who score this dancer. */
 export const prelimJudgeIdsFor = (d: Pick<Dancer, 'sbd' | 'panel'>, panels: PrelimPanels) => {
@@ -137,21 +143,25 @@ export const isPrelimComplete = (d: Dancer, panels: PrelimPanels) => {
   return ids.length > 0 && ids.every((j) => typeof d.prelimScores?.[j] === 'number');
 };
 
-export type Votes = Record<string, Record<string, 'red' | 'blue' | 'hidden'>>; // `r{round}` -> judgeId -> side
+export type VoteValue = 'red' | 'blue' | 'draw' | 'hidden';
+export type Votes = Record<string, Record<string, VoteValue>>; // `r{round}` -> judgeId -> side ('draw': Hoà)
 export interface MatchVotes {
   id: string; // matchId
   rounds: Votes;
 }
 
-// Recalculate dancer ranks and scores: each dancer's 4 panel judges, max 400; one ranking for the category.
-export function recalculateDancers(list: Dancer[], panels: PrelimPanels = DEFAULT_PANELS): Dancer[] {
+// Recalculate dancer ranks and scores: the judges of each dancer's panel (4 of a two-floor prelim: max 400; the 5 of
+// Jungle's one floor: max 500); one ranking for the category; the first `qualify` go through.
+export function recalculateDancers(list: Dancer[], panels: PrelimPanels = DEFAULT_PANELS, qualify = 32): Dancer[] {
   const updated = list.map((d) => {
-    const total = prelimJudgeIdsFor(d, panels).reduce((acc, jId) => acc + (d.prelimScores?.[jId] ?? 0), 0);
+    const judgeIds = prelimJudgeIdsFor(d, panels);
+    const size = judgeIds.length || panels.A.length;
+    const total = judgeIds.reduce((acc, jId) => acc + (d.prelimScores?.[jId] ?? 0), 0);
     return {
       ...d,
       prelimScores: d.prelimScores ?? {},
-      prelimScoreTotal: Math.min(PANEL_SIZE * 100, Math.round(total)),
-      prelimScoreAvg: Math.round(total / PANEL_SIZE),
+      prelimScoreTotal: Math.min(size * 100, Math.round(total)),
+      prelimScoreAvg: Math.round(total / size),
       tieBreakTotal: tieBreakTotalOf(d, panels),
     };
   });
@@ -167,9 +177,9 @@ export function recalculateDancers(list: Dancer[], panels: PrelimPanels = DEFAUL
       a.sbd.localeCompare(b.sbd)
   );
 
-  // A withdrawn dancer keeps their score but has no rank: the next one moves up into the Top 32.
+  // A withdrawn dancer keeps their score but has no rank: the next one moves up into the Top N.
   return updated.map((d, idx) =>
-    d.withdrawn ? { ...d, prelimRank: undefined, isQualifiedTop32: false } : { ...d, prelimRank: idx + 1, isQualifiedTop32: idx < 32 }
+    d.withdrawn ? { ...d, prelimRank: undefined, isQualifiedTop32: false } : { ...d, prelimRank: idx + 1, isQualifiedTop32: idx < qualify }
   );
 }
 
@@ -211,7 +221,7 @@ const sideToDoc = ({ dancers, teamPhotoUrl: _photo, ...rest }: BattleSide): Docu
 const sideFromDoc = ({ dancerIds = [], ...rest }: DocumentData): BattleSide =>
   ({ ...rest, dancers: (dancerIds as string[]).map(stubDancer) }) as BattleSide;
 
-const roundToDoc = ({ votes: _v, redVotesCount: _r, blueVotesCount: _b, ...rest }: BattleRound): DocumentData => rest;
+const roundToDoc = ({ votes: _v, redVotesCount: _r, blueVotesCount: _b, drawVotesCount: _d, ...rest }: BattleRound): DocumentData => rest;
 
 export function matchToDoc(m: BattleMatch): DocumentData {
   return {
@@ -252,6 +262,7 @@ export function applyVotes(m: BattleMatch, votes: Votes | undefined): BattleMatc
       votes: roundVotes,
       redVotesCount: sides.filter((s) => s === 'red').length,
       blueVotesCount: sides.filter((s) => s === 'blue').length,
+      drawVotesCount: sides.filter((s) => s === 'draw').length,
     };
   });
   const hasVotes = rounds.some((r) => Object.keys(r.votes).length > 0);
@@ -300,7 +311,7 @@ export interface JudgeBallot {
   id: string; // judgeId
   prelim: Record<string, number>; // dancerId -> score
   tieBreak?: Record<string, number>; // dancerId -> tie-break score
-  votes: Record<string, Record<string, 'red' | 'blue'>>; // matchId -> `r{round}` -> side
+  votes: Record<string, Record<string, 'red' | 'blue' | 'draw'>>; // matchId -> `r{round}` -> side
 }
 
 export function toJudgeBallot(judgeId: string, dancers: Dancer[], votes: Record<string, Votes>): JudgeBallot {
@@ -316,7 +327,7 @@ export function toJudgeBallot(judgeId: string, dancers: Dancer[], votes: Record<
   for (const [matchId, rounds] of Object.entries(votes)) {
     for (const [key, roundVotes] of Object.entries(rounds)) {
       const side = roundVotes[judgeId];
-      if (side === 'red' || side === 'blue') (own[matchId] ??= {})[key] = side;
+      if (side === 'red' || side === 'blue' || side === 'draw') (own[matchId] ??= {})[key] = side;
     }
   }
   return { id: judgeId, prelim, tieBreak, votes: own };
@@ -335,8 +346,9 @@ export function toPublicVotes(m: BattleMatch, votes: Votes): MatchVotes {
 }
 
 /** Friendly id for /ket-qua/tran/{slug}, e.g. `pro-top8-02`. */
+const SLUG_PREFIX: Record<BattleMatch['category'], string> = { newbie_1v1: 'newbie', pro_2v2: 'pro', mixed_2v2: 'doi' };
 export const matchSlug = (m: BattleMatch) =>
-  `${m.category === 'pro_2v2' ? 'pro' : 'newbie'}-${m.stage}-${String(m.matchNumber).padStart(2, '0')}`;
+  `${SLUG_PREFIX[m.category]}-${m.stage}-${String(m.matchNumber).padStart(2, '0')}`;
 
 // ---------- Judges ----------
 export const sortJudges = (judges: Judge[]) =>

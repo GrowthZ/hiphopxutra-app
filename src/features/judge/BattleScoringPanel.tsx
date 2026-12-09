@@ -4,8 +4,11 @@ import { useTournament } from '../../state/TournamentContext';
 import { soundFX } from '../../services/soundEffects';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { BattleRound, BattleSide, Dancer } from '../../domain/types';
+import { isTeamMatch } from '../../domain/battle';
+import { bracketLabel } from '../../domain/format';
+import { FORMAT } from '../../services/tournamentFormat';
 
-type Side = 'red' | 'blue';
+type Side = 'red' | 'blue' | 'draw'; // 'draw': Hoà (formats with draw votes, never in a tie-break)
 type SaveState = 'idle' | 'saving' | 'failed';
 
 const SIDE_STYLE: Record<Side, { label: string; strip: string; on: string; off: string; text: string; dot: string; button: string }> = {
@@ -26,6 +29,15 @@ const SIDE_STYLE: Record<Side, { label: string; strip: string; on: string; off: 
     text: 'text-blue-600',
     dot: 'bg-blue-600',
     button: 'bg-blue-600 active:bg-blue-700',
+  },
+  draw: {
+    label: 'Hoà',
+    strip: 'bg-yellow-400 text-black',
+    on: 'border-yellow-400 bg-yellow-400 text-black ring-4 ring-yellow-200',
+    off: 'border-yellow-300 bg-yellow-50 text-zinc-900',
+    text: 'text-yellow-600',
+    dot: 'bg-yellow-400',
+    button: 'bg-yellow-400 text-black active:bg-yellow-500',
   },
 };
 
@@ -61,7 +73,7 @@ export const BattleScoringPanel: React.FC = () => {
   const roundNum = pickedRound ?? (match?.currentRound || 1);
   const round = match?.rounds.find((r) => r.roundNumber === roundNum) || match?.rounds[0];
   const vote = round?.votes[selectedJudgeId];
-  const sentSide: Side | null = vote === 'red' || vote === 'blue' ? vote : null;
+  const sentSide: Side | null = vote === 'red' || vote === 'blue' || vote === 'draw' ? vote : null;
   const locked = Boolean(reviewing) || Boolean(round?.isConfirmed) || match?.status === 'finished';
 
   const [side, setSide] = useState<Side | null>(null);
@@ -77,7 +89,7 @@ export const BattleScoringPanel: React.FC = () => {
   }, [match?.id, roundNum, sentSide, vote, selectedJudgeId]);
 
   const pick = (s: Side) => {
-    if (locked) return;
+    if (locked || (s === 'draw' && !canDraw)) return;
     soundFX.click();
     setSide(s);
   };
@@ -118,7 +130,7 @@ export const BattleScoringPanel: React.FC = () => {
         <option value="">Chọn trận</option>
         {history.map((m) => (
           <option key={m.id} value={m.id}>
-            {m.category === 'pro_2v2' ? 'Pro 2v2' : 'Newbie 1v1'} · {m.stageName} · Trận {m.matchNumber}
+            {bracketLabel(FORMAT, m.category)} · {m.stageName} · Trận {m.matchNumber}
             {m.status === 'finished' ? ` · ${m.roundWinsRed}-${m.roundWinsBlue}` : ''}
           </option>
         ))}
@@ -140,13 +152,16 @@ export const BattleScoringPanel: React.FC = () => {
   }
 
   const alreadySent = side !== null && side === sentSide;
-  const pro = match.category === 'pro_2v2';
+  const pro = isTeamMatch(match);
+  const canDraw = FORMAT.drawVotes && !round.isTieBreak;
   const regular = match.rounds.filter((r) => !r.isTieBreak);
   const tieBreak = match.rounds.find((r) => r.isTieBreak);
   const tabs: (BattleRound | null)[] = [...regular, tieBreak ?? null]; // null: tie-break not opened yet
 
   const roundStatus = round.isConfirmed
-    ? `Đã công bố · ${round.winner === 'blue' ? 'Xanh' : 'Đỏ'} thắng`
+    ? round.winner === 'draw'
+      ? 'Đã công bố · Hoà'
+      : `Đã công bố · ${round.winner === 'blue' ? 'Xanh' : 'Đỏ'} thắng`
     : match.status === 'finished'
       ? 'Trận đã kết thúc'
       : round.roundNumber === match.currentRound
@@ -162,7 +177,7 @@ export const BattleScoringPanel: React.FC = () => {
       <div className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2">
         <span className="min-w-0">
           <span className="block text-[11px] font-bold uppercase tracking-wide text-zinc-500">
-            {pro ? 'Pro 2vs2' : 'Newbie 1vs1'} · {regular.length} round
+            {bracketLabel(FORMAT, match.category)} · {regular.length} round
           </span>
           <span className="block truncate font-condensed text-lg font-black uppercase leading-tight text-zinc-900">
             {match.stageName} · Trận {String(match.matchNumber).padStart(2, '0')}
@@ -227,8 +242,8 @@ export const BattleScoringPanel: React.FC = () => {
               </span>
               <span className="flex h-3 items-center gap-1">
                 {r.isConfirmed && <Lock className="h-2.5 w-2.5 text-zinc-400" />}
-                {r.isConfirmed && r.winner && <span className={`h-1.5 w-4 rounded-full ${SIDE_STYLE[r.winner].dot}`} aria-label={`${SIDE_STYLE[r.winner].label} thắng`} />}
-                {!r.isConfirmed && (mine === 'red' || mine === 'blue') && (
+                {r.isConfirmed && r.winner && <span className={`h-1.5 w-4 rounded-full ${SIDE_STYLE[r.winner].dot}`} aria-label={r.winner === 'draw' ? 'Hoà' : `${SIDE_STYLE[r.winner].label} thắng`} />}
+                {!r.isConfirmed && (mine === 'red' || mine === 'blue' || mine === 'draw') && (
                   <span className={`h-2 w-2 rounded-full ${SIDE_STYLE[mine].dot}`} aria-label={`Đã chọn ${SIDE_STYLE[mine].label}`} />
                 )}
                 {!r.isConfirmed && mine === 'hidden' && <span className="h-2 w-2 rounded-full bg-emerald-500" aria-label="Đã gửi phiếu" />}
@@ -310,6 +325,20 @@ export const BattleScoringPanel: React.FC = () => {
         })}
       </div>
 
+      {/* Draw (Hoà, yellow): formats with draw votes, never in a tie-break */}
+      {canDraw && (
+        <button
+          onClick={() => pick('draw')}
+          disabled={locked}
+          aria-pressed={side === 'draw'}
+          className={`shrink-0 flex items-center justify-center gap-1.5 rounded-xl border-2 py-2.5 font-condensed text-lg font-black uppercase tracking-wider cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
+            side === 'draw' ? SIDE_STYLE.draw.on : SIDE_STYLE.draw.off
+          } ${locked && side !== 'draw' ? 'opacity-50' : ''}`}
+        >
+          Hoà {side === 'draw' && <Check className="h-4 w-4 stroke-[3]" />}
+        </button>
+      )}
+
       {/* Send */}
       <button
         onClick={send}
@@ -329,7 +358,7 @@ export const BattleScoringPanel: React.FC = () => {
                 : 'Round đã công bố'}
           </>
         ) : !side ? (
-          'Chọn đỏ hoặc xanh'
+          canDraw ? 'Chọn đỏ, xanh hoặc hoà' : 'Chọn đỏ hoặc xanh'
         ) : save === 'saving' ? (
           <>
             <Loader2 className="w-5 h-5 animate-spin" /> Đang gửi…

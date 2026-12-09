@@ -16,14 +16,17 @@ import {
   getDancerAvatarUrl,
   stripBreakerPrefix,
 } from '../../shared/placeholderAssets';
+import { isTeamMatch } from '../../domain/battle';
+import { FORMAT } from '../../services/tournamentFormat';
+import { bracketOf } from '../../domain/format';
 
 export const BracketView: React.FC = () => {
   const {
     matches,
     activeMatchId,
     setActiveMatchId,
-    activeCategory,
-    setActiveCategory,
+    activeBracket,
+    setActiveBracket,
     setActiveView,
     storageConfig,
   } = useTournament();
@@ -32,25 +35,13 @@ export const BracketView: React.FC = () => {
   const [incidentId, setIncidentId] = useState<string | null>(null);
   const incident: BattleMatch | null = matches.find((m) => m.id === incidentId) ?? null;
 
-  const categoryMatches = matches.filter((m) => m.category === activeCategory);
+  const categoryMatches = matches.filter((m) => m.category === activeBracket);
+  const stagesOfBracket = bracketOf(FORMAT, activeBracket)?.stages ?? [];
 
-  const stagesList =
-    activeCategory === 'newbie_1v1'
-      ? [
-          { id: 'all', label: 'Tất cả vòng' },
-          { id: 'top32', label: 'Top 32 (1 Round)' },
-          { id: 'top16', label: 'Top 16 (1 Round)' },
-          { id: 'top8', label: 'Tứ kết (1 Round)' },
-          { id: 'top4', label: 'Bán kết (2 Round)' },
-          { id: 'final', label: 'Chung kết (2 Round)' },
-        ]
-      : [
-          { id: 'all', label: 'Tất cả vòng' },
-          { id: 'top16', label: 'Top 16 (2 Round)' },
-          { id: 'top8', label: 'Tứ kết (2 Round)' },
-          { id: 'top4', label: 'Bán kết (4 Round)' },
-          { id: 'final', label: 'Chung kết (4 Round)' },
-        ];
+  const stagesList = [
+    { id: 'all', label: 'Tất cả vòng' },
+    ...stagesOfBracket.map((st) => ({ id: st.stage, label: `${st.name} (${st.rounds} Round)` })),
+  ];
 
   const filteredMatches =
     selectedStage === 'all'
@@ -76,7 +67,9 @@ export const BracketView: React.FC = () => {
             Nhánh đấu đối kháng (Battle Bracket)
           </h1>
           <p className="text-xs text-zinc-500 font-medium mt-0.5">
-            Thể thức: Newbie 1 Round (BK/CK 2 Round) · Pro 2 Round (BK/CK 4 Round) · 9 Giám khảo chấm
+            Thể thức:{' '}
+            {FORMAT.brackets.map((b) => `${b.label} ${b.stages.map((s) => s.rounds).join('/')} Round`).join(' · ')} · {FORMAT.judgeCount} Giám khảo chấm
+            {FORMAT.drawVotes ? ' · có phiếu Hoà' : ''}
           </p>
         </div>
 
@@ -89,32 +82,20 @@ export const BracketView: React.FC = () => {
         </button>
         {/* Category Switcher */}
         <div className="flex items-center gap-1 bg-zinc-200 p-1 rounded text-xs font-bold">
-          <button
-            onClick={() => {
-              setActiveCategory('newbie_1v1');
-              setSelectedStage('all');
-            }}
-            className={`px-4 py-1.5 rounded transition-colors cursor-pointer ${
-              activeCategory === 'newbie_1v1'
-                ? 'bg-zinc-900 text-white shadow-xs'
-                : 'text-zinc-600 hover:text-zinc-900'
-            }`}
-          >
-            Kid Newbie • 1vs1
-          </button>
-          <button
-            onClick={() => {
-              setActiveCategory('pro_2v2');
-              setSelectedStage('all');
-            }}
-            className={`px-4 py-1.5 rounded transition-colors cursor-pointer ${
-              activeCategory === 'pro_2v2'
-                ? 'bg-zinc-900 text-white shadow-xs'
-                : 'text-zinc-600 hover:text-zinc-900'
-            }`}
-          >
-            Kid Pro • 2vs2
-          </button>
+          {FORMAT.brackets.map((br) => (
+            <button
+              key={br.id}
+              onClick={() => {
+                setActiveBracket(br.id);
+                setSelectedStage('all');
+              }}
+              className={`px-4 py-1.5 rounded transition-colors cursor-pointer ${
+                activeBracket === br.id ? 'bg-zinc-900 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              {br.label}
+            </button>
+          ))}
         </div>
         </div>
       </div>
@@ -190,8 +171,8 @@ export const BracketView: React.FC = () => {
                 >
                   <div className="flex items-center gap-2 truncate">
                     <TeamThumb
-                      photoUrl={m.category === 'pro_2v2' ? m.sideRed.teamPhotoUrl : getDancerAvatarUrl(m.sideRed.dancers[0], storageConfig.placeholders)}
-                      dancers={m.category === 'pro_2v2' ? m.sideRed.dancers : []}
+                      photoUrl={isTeamMatch(m) ? m.sideRed.teamPhotoUrl : getDancerAvatarUrl(m.sideRed.dancers[0], storageConfig.placeholders)}
+                      dancers={isTeamMatch(m) ? m.sideRed.dancers : []}
                       placeholder={getTeamPhotoUrl(undefined, storageConfig.placeholders)}
                       alt={m.sideRed.name}
                       className="w-7 h-7 rounded-full object-cover border border-red-500 shrink-0"
@@ -202,7 +183,7 @@ export const BracketView: React.FC = () => {
                         {m.sideRed.dancers.map((d) => stripBreakerPrefix(d.name)).join(' & ') || stripBreakerPrefix(m.sideRed.name)}
                       </div>
                       <div className="text-[10px] text-zinc-500 font-mono truncate">
-                        {m.category === 'pro_2v2'
+                        {isTeamMatch(m)
                           ? `${m.sideRed.name} · ${m.sideRed.sbdText}`
                           : [m.sideRed.dancers[0]?.crew, m.sideRed.sbdText].filter(Boolean).join(' · ')}
                       </div>
@@ -227,8 +208,8 @@ export const BracketView: React.FC = () => {
                 >
                   <div className="flex items-center gap-2 truncate">
                     <TeamThumb
-                      photoUrl={m.category === 'pro_2v2' ? m.sideBlue.teamPhotoUrl : getDancerAvatarUrl(m.sideBlue.dancers[0], storageConfig.placeholders)}
-                      dancers={m.category === 'pro_2v2' ? m.sideBlue.dancers : []}
+                      photoUrl={isTeamMatch(m) ? m.sideBlue.teamPhotoUrl : getDancerAvatarUrl(m.sideBlue.dancers[0], storageConfig.placeholders)}
+                      dancers={isTeamMatch(m) ? m.sideBlue.dancers : []}
                       placeholder={getTeamPhotoUrl(undefined, storageConfig.placeholders)}
                       alt={m.sideBlue.name}
                       className="w-7 h-7 rounded-full object-cover border border-blue-500 shrink-0"
@@ -239,7 +220,7 @@ export const BracketView: React.FC = () => {
                         {m.sideBlue.dancers.map((d) => stripBreakerPrefix(d.name)).join(' & ') || stripBreakerPrefix(m.sideBlue.name)}
                       </div>
                       <div className="text-[10px] text-zinc-500 font-mono truncate">
-                        {m.category === 'pro_2v2'
+                        {isTeamMatch(m)
                           ? `${m.sideBlue.name} · ${m.sideBlue.sbdText}`
                           : [m.sideBlue.dancers[0]?.crew, m.sideBlue.sbdText].filter(Boolean).join(' · ')}
                       </div>

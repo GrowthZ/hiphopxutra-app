@@ -70,7 +70,11 @@ worker/                      Cloudflare Worker in front of the R2 photo bucket (
 
 ## Domain glossary
 
-- **Category**: `newbie_1v1` or `pro_2v2`.
+- **Tournament format**: the event's preset in `src/domain/format.ts` (`xu-tra`, `jungle`), picked by
+  `VITE_TOURNAMENT_FORMAT` (`src/services/tournamentFormat.ts`, `FORMAT`): categories, judges, prelim floors and cut-off,
+  brackets and rounds per stage, draw votes, team draw. Never hard-code those numbers; read them from `FORMAT`.
+- **Category**: `newbie_1v1` or `pro_2v2` (ids only: whether a battle is 1vs1 or 2vs2 comes from the format, see
+  `isTeamMatch`). **Bracket**: a category, or `mixed_2v2` (Jungle's Newbie + Pro teams).
 - **Prelim**: qualifying round; judges score each dancer, top 32 advance.
 - **Team draw**: random 2vs2 pairing of qualified dancers (`TeamDrawView`).
 - **Round stages**: `top32 → top16 → top8 → top4 → final`.

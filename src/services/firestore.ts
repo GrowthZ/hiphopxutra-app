@@ -182,7 +182,7 @@ export const writeDancerFields = (category: CategoryType, dancerId: string, fiel
 export const writeTieBreakScore = (category: CategoryType, dancerId: string, judgeId: string, score: number) =>
   updateDoc(eventDoc(dancersCollectionOf(category), dancerId), new FieldPath('tieBreakScores', judgeId), score);
 
-export const writeBattleVote = (matchId: string, roundNumber: number, judgeId: string, side: 'red' | 'blue') =>
+export const writeBattleVote = (matchId: string, roundNumber: number, judgeId: string, side: 'red' | 'blue' | 'draw') =>
   setDoc(eventDoc('votes', matchId), { [`r${roundNumber}`]: { [judgeId]: side } }, { merge: true });
 
 export const sbdPrefixOf = (category: CategoryType) => (category === 'newbie_1v1' ? 'N' : 'P');

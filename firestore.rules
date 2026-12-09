@@ -91,15 +91,16 @@ service cloud.firestore {
       }
 
       // Prelim: 8 judges in two panels of 4 (meta/current.prelimPanels). Each dancer has the panel given at check-in
-      // (dancer.panel; older docs fall back to their SBD's parity). A judge writes only their own score, 0-100, for a
-      // checked-in dancer of their panel, while Top 32 isn't locked.
+      // (dancer.panel; older docs fall back to their SBD's parity). One floor (panel B empty, the Jungle format): every
+      // dancer is scored by panel A. A judge writes only their own score, 0-100, for a checked-in dancer of their
+      // panel, while the Top N isn't locked.
       function panelJudges(meta) {
         let panels = meta.get('prelimPanels', {
           'A': ['gk-1', 'gk-2', 'gk-3', 'gk-4'], 'B': ['gk-5', 'gk-6', 'gk-7', 'gk-8'], 'aIsOdd': true
         });
         let odd = resource.data.sbd.matches('.*[13579]$');
         let panel = resource.data.get('panel', odd == panels.get('aIsOdd', true) ? 'A' : 'B');
-        return panel == 'A' ? panels.A : panels.B;
+        return panels.B.size() == 0 || panel == 'A' ? panels.A : panels.B;
       }
 
       function validOwnPrelimScore(lockField) {
@@ -124,7 +125,8 @@ service cloud.firestore {
         let afterRound = request.resource.data[key];
         let round = battle.rounds[int(key.replace('r', '')) - 1];
         return afterRound.diff(before.get(key, {})).affectedKeys().hasOnly([judgeId()])
-          && afterRound[judgeId()] in ['red', 'blue']
+          && (afterRound[judgeId()] in ['red', 'blue']
+            || (afterRound[judgeId()] == 'draw' && round.get('isTieBreak', false) == false))
           && round.get('isConfirmed', false) == false;
       }
 

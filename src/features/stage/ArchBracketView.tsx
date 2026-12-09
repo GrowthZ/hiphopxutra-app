@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { useTournament } from '../../state/TournamentContext';
-import { CategoryType } from '../../domain/types';
+import { BracketId } from '../../domain/types';
+import { bracketOf, screenLabel } from '../../domain/format';
+import { FORMAT } from '../../services/tournamentFormat';
 import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from '../guest/BracketTree';
 import { ArchFrame } from './ArchFrame';
@@ -17,9 +19,8 @@ const TREE_TOP = ARCH_HEIGHT - Math.min(...ARCH_COLUMNS.slice(1, -1)) * MODULE_P
 const TREE_BOTTOM = yFromBottom(HIDDEN + 0.01);
 const CHAMPION_TOP = yFromBottom(0.775); // in the tower, under the title
 
-const LABEL: Record<CategoryType, string> = { pro_2v2: 'Kid Pro 2vs2', newbie_1v1: 'Kid Newbie 1vs1' };
 
-export const ArchBracketView: React.FC<{ category: CategoryType; theme?: BracketTheme }> = ({ category, theme = 'dark' }) => {
+export const ArchBracketView: React.FC<{ category: BracketId; theme?: BracketTheme }> = ({ category, theme = 'dark' }) => {
   const { matches, activeMatchId } = useTournament();
   const layout = useMemo(() => bracketLayout(matches, category, activeMatchId), [matches, category, activeMatchId]);
   const dark = theme === 'dark';
@@ -47,7 +48,7 @@ export const ArchBracketView: React.FC<{ category: CategoryType; theme?: Bracket
       </div>
       <div className="absolute flex items-center justify-center" style={{ left: ARCH_WIDTH * 0.3, width: ARCH_WIDTH * 0.4, top: yFromBottom(0.855), height: yFromBottom(0.805) - yFromBottom(0.855) }}>
         <span className="whitespace-nowrap rounded-xl bg-gradient-to-b from-amber-200 to-amber-400 px-6 py-1.5 font-condensed text-[40px] font-black uppercase leading-none text-zinc-950">
-          Sơ đồ knockout · {LABEL[category]}
+          Sơ đồ knockout · {screenLabel(FORMAT, category)}
         </span>
       </div>
 
@@ -62,7 +63,7 @@ export const ArchBracketView: React.FC<{ category: CategoryType; theme?: Bracket
         <div className="absolute" style={{ left: LEFT, top: TREE_TOP, width, height: TREE_BOTTOM - TREE_TOP }}>
           <BracketTree
             layout={layout}
-            pro={category === 'pro_2v2'}
+            pro={Boolean(bracketOf(FORMAT, category)?.teams)}
             width={width}
             height={TREE_BOTTOM - TREE_TOP}
             theme={theme}
