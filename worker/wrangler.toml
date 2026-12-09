@@ -12,4 +12,4 @@ FIREBASE_PROJECT_ID = "sars20"
 EVENT_ID = "live"
 # Pages allowed to upload (comma separated); localhost is always allowed for development. Fill in once the
 # product has its own domain.
-ALLOWED_ORIGINS = ""
+ALLOWED_ORIGINS = "https://junglejam.vercel.app"
