@@ -29,6 +29,11 @@ export type ActiveViewType =
 // What the LED screen shows; written by admins at /admin/led, read by /led.
 export type StageSceneType = 'idle' | 'battle' | 'prelim_leaderboard' | 'bracket';
 
+export interface StageVideo {
+  name: string;
+  url: string;
+}
+
 export interface StageState {
   id: string; // screenId
   scene: StageSceneType;
@@ -40,6 +45,8 @@ export interface StageState {
   archEdge?: 'full' | 'dome'; // arch LED: full picture cut by the wall itself (default), or a smooth dome inside it
   bracketTheme?: 'light' | 'dark'; // knockout bracket scene (default dark)
   idleImageUrl?: string; // standby screen picture uploaded by an admin; empty = the built-in logo screen
+  idleVideos?: StageVideo[]; // standby screen videos uploaded by admins; the LED downloads them all ahead of time
+  idleVideoUrl?: string; // the one playing on the standby screen (wins over the picture); empty = no video
   updatedAt: number;
   updatedBy: string;
 }

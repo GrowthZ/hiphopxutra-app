@@ -109,19 +109,35 @@ const UPLOAD_TIMEOUT_MS = 30_000;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Uploads a WebP/JPEG/PNG blob through the media Worker (admin login required). Returns its public URL.
+ * Uploads a WebP/JPEG/PNG blob (or an MP4, see uploadVideo) through the media Worker (admin login required). Returns its public URL.
  * Retries network errors, timeouts and server hiccups; the key is a content hash, so a retry can't duplicate.
  */
 const EXTENSIONS: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
 export async function uploadImage(blob: Blob, folder: MediaFolder, name: string): Promise<string> {
+  const type = EXTENSIONS[blob.type] ? blob.type : 'image/webp';
+  return uploadBlob(blob, folder, name, type, EXTENSIONS[type], UPLOAD_TIMEOUT_MS);
+}
+
+export const MAX_VIDEO_BYTES = 95 * 1024 * 1024; // the Worker refuses > 95MB (Cloudflare's 100MB body limit)
+const VIDEO_TIMEOUT_MS = 15 * 60_000;
+
+/** A standby-screen MP4 for the LED, uploaded as is (compress it beforehand). Returns its public URL. */
+export async function uploadVideo(file: File): Promise<string> {
+  if (file.type !== 'video/mp4' && !/\.mp4$/i.test(file.name)) throw new Error('Chỉ nhận video MP4.');
+  if (file.size > MAX_VIDEO_BYTES) {
+    throw new Error(`Video ${Math.round(file.size / 1024 / 1024)}MB, quá 95MB: nén lại (H.264, CRF ~20) rồi tải lên.`);
+  }
+  return uploadBlob(file, 'videos', file.name.replace(/\.[^.]+$/, ''), 'video/mp4', 'mp4', VIDEO_TIMEOUT_MS);
+}
+
+async function uploadBlob(blob: Blob, folder: string, name: string, type: string, ext: string, timeoutMs: number) {
   if (!MEDIA_URL) throw new Error('Chưa cấu hình VITE_MEDIA_URL (link Worker ảnh R2). Xem HUONG-DAN-CHAY.md.');
   const user = auth.currentUser;
   if (!user) throw new Error('Cần đăng nhập admin để tải ảnh lên.');
 
-  const type = EXTENSIONS[blob.type] ? blob.type : 'image/webp';
   const safeName = name.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
-  const key = `${folder}/${safeName}-${await contentHash(blob)}.${EXTENSIONS[type]}`;
+  const key = `${folder}/${safeName}-${await contentHash(blob)}.${ext}`;
 
   for (let attempt = 1; ; attempt++) {
     let res: Response | null = null;
@@ -131,7 +147,7 @@ export async function uploadImage(blob: Blob, folder: MediaFolder, name: string)
         // A 403 on the first try may be an expired token: the retry forces a fresh one.
         headers: { Authorization: `Bearer ${await user.getIdToken(attempt > 1)}`, 'Content-Type': type },
         body: blob,
-        signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
       if (attempt >= UPLOAD_ATTEMPTS) {
@@ -142,7 +158,7 @@ export async function uploadImage(blob: Blob, folder: MediaFolder, name: string)
     const retryable = !res || res.status >= 500 || res.status === 429 || (res.status === 403 && attempt === 1);
     if (res && (!retryable || attempt >= UPLOAD_ATTEMPTS)) {
       const { error } = await res.json().catch(() => ({ error: '' }));
-      throw new Error(error || `Tải ảnh lên R2 thất bại (mã ${res.status}).`);
+      throw new Error(error || `Tải lên R2 thất bại (mã ${res.status}).`);
     }
     await wait(700 * attempt);
   }

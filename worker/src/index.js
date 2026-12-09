@@ -1,15 +1,18 @@
 // Media Worker in front of the R2 bucket.
 //   PUT /upload/{folder}/{name}.webp|.jpg|.png  admins (Firebase ID token), stores the image; "Cập nhật thí sinh"
 //                                               staff (role editor) only into dancers/
-//   GET /{folder}/{name}.webp|.jpg|.png     public, cached at the edge and in browsers for a year
+//   PUT /upload/videos/{name}.mp4                admins only: standby-screen videos for the LED (≤ 95MB, streamed to R2)
+//   GET /{folder}/{name}.webp|.jpg|.png|.mp4 public, cached at the edge and in browsers for a year
 // (Safari can't encode WebP: iPhones upload JPEG, or PNG for cut-out photos that must keep their transparency.)
 // File names are content hashes, so a URL never changes meaning and can be cached as immutable.
 
 const FOLDERS = ['dancers', 'teams', 'judges', 'placeholders'];
-const KEY_PATTERN = new RegExp(`^(${FOLDERS.join('|')})/[A-Za-z0-9_-]{1,80}\\.(webp|jpg|png)$`);
-const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
+const KEY_PATTERN = new RegExp(`^((${FOLDERS.join('|')})/[A-Za-z0-9_-]{1,80}\\.(webp|jpg|png)|videos/[A-Za-z0-9_-]{1,80}\\.mp4)$`);
+const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4' };
 const BTC_DOMAIN = '@btc.bars20.firebaseapp.com';
 const MAX_BYTES = 3 * 1024 * 1024;
+// Cloudflare refuses request bodies over 100MB (Free/Pro plans).
+const MAX_VIDEO_BYTES = 95 * 1024 * 1024;
 const ADMIN_CACHE_MS = 5 * 60 * 1000;
 
 const CORS = {
@@ -76,13 +79,14 @@ function matchesType(bytes, ext) {
   const ascii = (from, to) => String.fromCharCode(...bytes.subarray(from, to));
   if (ext === 'webp') return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
   if (ext === 'png') return bytes[0] === 0x89 && ascii(1, 4) === 'PNG';
+  if (ext === 'mp4') return ascii(4, 8) === 'ftyp';
   return bytes[0] === 0xff && bytes[1] === 0xd8;
 }
 
 async function upload(request, env, key) {
   if (!KEY_PATTERN.test(key)) return json(400, { error: 'Tên file không hợp lệ.' });
   const ext = key.split('.').pop();
-  if (request.headers.get('Content-Type') !== TYPES[ext]) return json(415, { error: 'Chỉ nhận ảnh WebP, JPEG hoặc PNG.' });
+  if (request.headers.get('Content-Type') !== TYPES[ext]) return json(415, { error: 'Chỉ nhận ảnh WebP, JPEG, PNG hoặc video MP4.' });
 
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
   let role = null;
@@ -98,6 +102,7 @@ async function upload(request, env, key) {
     });
   }
   if (!role || (role === 'editor' && !key.startsWith('dancers/'))) return json(403, { error: 'Chỉ admin được tải ảnh lên.' });
+  if (ext === 'mp4') return uploadVideo(request, env, key);
 
   const body = await request.arrayBuffer();
   if (body.byteLength === 0 || body.byteLength > MAX_BYTES) return json(413, { error: 'Ảnh rỗng hoặc lớn hơn 3MB.' });
@@ -109,6 +114,26 @@ async function upload(request, env, key) {
     await env.MEDIA.put(key, body, {
       httpMetadata: { contentType: TYPES[ext], cacheControl: 'public, max-age=31536000, immutable' },
     });
+  }
+  return json(200, { key });
+}
+
+/**
+ * Videos are too big to buffer in the Worker's memory: stream the body straight into R2, then check its first bytes
+ * and drop it if it isn't an MP4.
+ */
+async function uploadVideo(request, env, key) {
+  const length = Number(request.headers.get('Content-Length'));
+  if (!length || length > MAX_VIDEO_BYTES) return json(413, { error: 'Video rỗng hoặc lớn hơn 95MB: nén lại trước khi tải lên.' });
+  if (await env.MEDIA.head(key)) return json(200, { key });
+
+  await env.MEDIA.put(key, request.body, {
+    httpMetadata: { contentType: TYPES.mp4, cacheControl: 'public, max-age=31536000, immutable' },
+  });
+  const head = await env.MEDIA.get(key, { range: { offset: 0, length: 12 } });
+  if (!head || !matchesType(new Uint8Array(await head.arrayBuffer()), 'mp4')) {
+    await env.MEDIA.delete(key);
+    return json(415, { error: 'Nội dung file không phải video MP4.' });
   }
   return json(200, { key });
 }

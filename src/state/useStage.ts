@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { onSnapshot, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 import { eventDoc } from '../services/firestore';
-import { StageState } from '../domain/types';
+import { StageState, StageVideo } from '../domain/types';
 
 export const DEFAULT_SCREEN_ID = 'san-khau-chinh';
 const HEARTBEAT_MS = 10_000;
@@ -93,5 +93,8 @@ export function useStageController(screenId = DEFAULT_SCREEN_ID, adminEmail = ''
     setArchEdge: (archEdge: 'full' | 'dome') => update({ archEdge }),
     setBracketTheme: (bracketTheme: 'light' | 'dark') => update({ bracketTheme }),
     setIdleImage: (idleImageUrl: string) => update({ idleImageUrl }),
+    setIdleVideos: (idleVideos: StageVideo[], idleVideoUrl?: string) =>
+      update(idleVideoUrl === undefined ? { idleVideos } : { idleVideos, idleVideoUrl }),
+    playIdleVideo: (idleVideoUrl: string) => update({ idleVideoUrl }),
   };
 }
