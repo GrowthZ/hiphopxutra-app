@@ -6,6 +6,8 @@
 //   bun run db stats
 //   bun run db admin:list | admin:add <email> [name] | admin:remove <email>
 //   bun run db staff:add <username> [checkin|admin] [name]   (BTC login, prints the generated password)
+//   bun run db accounts:create         (judges of the format + the 2 MCs: missing logins get a random PIN, printed;
+//                                       the judge list is written from the built-in names when the event has none)
 //   bun run db backup [file]
 //   bun run db restore <file>          (overwrites docs with the same ids)
 //   bun run db reset                   (deletes event data, keeps admins + judge/staff passwords)
@@ -25,6 +27,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { DocumentReference, FieldValue, getFirestore, Timestamp, WriteBatch } from 'firebase-admin/firestore';
 import { buildSeed, SamplePhoto, SEED_STAGES, SeedStage } from '../src/domain/sampleData';
 import { formatById } from '../src/domain/format';
+import { DEFAULT_JUDGES } from '../src/domain/seed';
 
 const ROOT = path.resolve(import.meta.dir, '..');
 const PROD_EVENT_ID = 'live'; // keep in sync with src/services/firestore.ts
@@ -192,6 +195,34 @@ const commands: Record<string, () => Promise<void>> = {
     await event.collection('staffSecrets').doc(email).set({ password, updatedAt: Date.now() });
     await event.collection('admins').doc(email).set({ name: name.join(' ') || user, role, addedAt: Timestamp.now() });
     log(`Đã tạo ${role}: ${user}  mật khẩu: ${password}`);
+  },
+
+  // Judge and MC logins, as "Tạo tài khoản còn thiếu" in /admin/cai-dat/giam-khao does them: the PIN is the password of
+  // an email account on a made-up domain (keep in sync with src/services/judgeAccounts.ts and mcAccounts.ts), kept in
+  // judgeSecrets / mcSecrets for the admins. Accounts that exist are left alone, so it can run again.
+  async 'accounts:create'() {
+    if (dev) throw new Error('accounts:create chạy trên giải thật (bỏ --dev): bản dev mượn tài khoản của giải thật.');
+    const format = formatById(process.env.VITE_TOURNAMENT_FORMAT);
+    const judges = DEFAULT_JUDGES.slice(0, format.judgeCount);
+    const domain = `${emulator ? EMULATOR_PROJECT_ID.replace(/^demo-/, '') : CLIENT_CONFIG.projectId}.firebaseapp.com`;
+    const wanted = [
+      ...judges.map((j) => ({ id: j.id, label: `${j.code} ${j.judgeName}`, email: `${j.id}@giamkhao.${domain}`, secrets: 'judgeSecrets' })),
+      ...['mc-1', 'mc-2'].map((id) => ({ id, label: id.toUpperCase(), email: `${id}@mc.${domain}`, secrets: 'mcSecrets' })),
+    ];
+    const auth = getAuth();
+    const exists = await Promise.all(wanted.map((a) => auth.getUserByEmail(a.email).then(() => true, () => false)));
+    const missing = wanted.filter((_, i) => !exists[i]);
+    const noJudges = (await event.collection('judges').limit(1).get()).empty;
+    log(`Thể thức ${format.id}: ${judges.length} giám khảo + 2 MC. Chưa có tài khoản: ${missing.map((a) => a.id).join(', ') || 'không'}.`);
+    if (!missing.length && !noJudges) return;
+    await confirm(`Tạo ${missing.length} tài khoản${noJudges ? ' và ghi danh sách giám khảo' : ''}`);
+    if (noJudges) await inBatches(judges, (batch, j) => batch.set(event.collection('judges').doc(j.id), j));
+    for (const a of missing) {
+      const pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+      await auth.createUser({ email: a.email, password: pin });
+      await event.collection(a.secrets).doc(a.id).set({ pin, updatedAt: Date.now() });
+      log(`  ${a.label.padEnd(22)} PIN ${pin}`);
+    }
   },
 
   async backup() {
