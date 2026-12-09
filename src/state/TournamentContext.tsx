@@ -714,7 +714,10 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const now = Date.now();
     const m = currentMatch(matchId);
     const outcome = m && battle.confirmRound(m, roundNumber, now, FORMAT.drawVotes);
-    if (m && !outcome) return; // a level tie-break: wait for a side to lead
+    if (m && !outcome) {
+      setActionError('Tie-break đang hoà phiếu: chưa công bố được, chờ giám khảo chấm đủ để có bên hơn phiếu.');
+      return;
+    }
     updateMatch(matchId, (x) => battle.confirmRound(x, roundNumber, now, FORMAT.drawVotes)?.match ?? x);
 
     const lit = revealMs(1, judges.length, winnerDelay);
