@@ -58,7 +58,15 @@ const MIDDLE_M = ['Văn', 'Minh', 'Đức', 'Gia', 'Quang', 'Hữu'];
 const MIDDLE_F = ['Thị', 'Ngọc', 'Thu', 'Khánh', 'Bảo', 'Diệu'];
 const GIVEN_M = ['An', 'Bình', 'Khôi', 'Long', 'Nam', 'Phúc', 'Quân', 'Sơn', 'Tùng', 'Vinh', 'Huy', 'Đạt'];
 const GIVEN_F = ['Anh', 'Chi', 'Hà', 'Linh', 'Mai', 'Ngân', 'Thảo', 'Trang', 'Vy', 'Yến'];
-const CREWS = ['CLB Sông Công', 'Trà Xanh Crew', 'S-Zone Kids', 'Phổ Yên Breakers', 'Đại Từ B-Boys', 'Tân Cương Kids', 'Hồ Núi Cốc Crew'];
+// Made-up crews, Vietnamese and international, of every style
+const CREWS = [
+  'Phố Cổ Crew', 'Long Biên Movers', 'Tây Hồ Groovers', 'Hà Đông Steppers', 'Cầu Giấy Kids', 'Hoàn Kiếm Soul',
+  'Sài Gòn Fresh', 'Đà Nẵng Waves', 'Hải Phòng Hype', 'Huế Underground', 'Cần Thơ Flow', 'Thái Nguyên Breakers',
+  'Urban Jungle', 'Funky Monkeys', 'Night Owls', 'Soul Kitchen', 'Groove Republic', 'Concrete Kids',
+  'Seoul Motion (KR)', 'Bangkok Bounce (TH)', 'Tokyo Footwork (JP)', 'Manila Groove (PH)', 'KL Rhythm (MY)',
+  'Lion City Vibe (SG)', 'Paris Funk (FR)', 'Popping Family HN', 'Waacking Queens', 'Krump Fam', 'House Nation',
+  'Locking Lab', 'Hip Hop Academy', 'Animation Club',
+];
 
 /** Small deterministic PRNG (mulberry32): same data on every run. */
 function prng(seed: number) {

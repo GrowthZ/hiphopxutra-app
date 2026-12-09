@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Delete, Loader2, Lock, Zap } from 'lu
 import { useTournament } from '../../state/TournamentContext';
 import { soundFX } from '../../services/soundEffects';
 import { CategoryType, Dancer } from '../../domain/types';
-import { panelOfDancer, panelOfJudge, PrelimPanels } from '../../domain/model';
+import { isSingleFloor, panelOfDancer, panelOfJudge, PrelimPanels } from '../../domain/model';
 import { QUALIFY, PRELIM_ALL_JUDGES } from '../../services/tournamentFormat';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'] as const;
@@ -225,7 +225,8 @@ export const PrelimScoringPanel: React.FC = () => {
               </button>
             </div>
           ) : (
-            myPanel && (
+            // One floor (every judge scores every dancer): no panel to name
+            myPanel && !isSingleFloor(prelimPanels) && (
               <span className="whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-black uppercase text-white">
                 Bảng {myPanel}<span className="max-[380px]:hidden"> · {(myPanel === 'A') === prelimPanels.aIsOdd ? 'lẻ' : 'chẵn'}</span>
               </span>

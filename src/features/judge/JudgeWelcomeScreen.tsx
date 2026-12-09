@@ -2,10 +2,10 @@ import React from 'react';
 import { ArrowRight, ListChecks, Swords, Zap } from 'lucide-react';
 import { useTournament } from '../../state/TournamentContext';
 import { soundFX } from '../../services/soundEffects';
-import { panelOfJudge } from '../../domain/model';
+import { isSingleFloor, panelOfJudge } from '../../domain/model';
 import { getJudgeAvatarUrl, DEFAULT_JUDGE_AVATAR } from '../../shared/placeholderAssets';
 import { EVENT } from '../../services/branding';
-import { QUALIFY, PRELIM_ALL_JUDGES } from '../../services/tournamentFormat';
+import { QUALIFY, PRELIM_ALL_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 
 /** One line of the scoring guide: icon, what, how. */
 const Step: React.FC<{ icon: React.ReactNode; title: string; tone?: string; children: React.ReactNode }> = ({
@@ -77,8 +77,8 @@ export const JudgeWelcomeScreen: React.FC<{ onEnterPortal: () => void }> = ({ on
         <ol className="mt-3 w-full space-y-1.5 rounded-2xl bg-white/[0.06] p-2.5 text-left ring-1 ring-white/10" aria-label="Hướng dẫn chấm điểm">
           {panel && (
             <>
-              <Step icon={<ListChecks className="h-4 w-4" />} title={`Prelim · Bảng ${panel}`}>
-                Menu ☰ → Prelim Pro / Prelim Newbie. Nhập 0–100, bấm Lưu để sang thí sinh kế.
+              <Step icon={<ListChecks className="h-4 w-4" />} title={isSingleFloor(prelimPanels) ? 'Prelim' : `Prelim · Bảng ${panel}`}>
+                Menu ☰ → {PRELIM_ORDER.map((c) => `Prelim ${titleOf(c)}`).join(' / ')}. Nhập 0–100, bấm Lưu để sang thí sinh kế.
               </Step>
               <Step icon={<Zap className="h-4 w-4" />} title="Tie-break" tone="text-red-400">
                 Khi BTC công bố có đồng điểm ở ngưỡng Top {QUALIFY}: cả {PRELIM_ALL_JUDGES} GK chấm thêm 1 lượt.
