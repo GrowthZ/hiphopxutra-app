@@ -52,6 +52,8 @@ export interface TournamentFormat {
   /** A breaking event: stage names start with BBOY / BGIRL and the gender reads Bboy / Bgirl. An all-style event
    *  has plain stage names and the gender reads Nam / Nữ. */
   breaking: boolean;
+  /** A dancer may enter only one category (Jungle): no dancer is in both lists. */
+  singleEntry: boolean;
 }
 
 /** How the gender reads in this event: "BBoy" / "BGirl" (breaking) or "Nam" / "Nữ" (all-style). */
@@ -64,6 +66,7 @@ const judgeIds = (from: number, to: number) => Array.from({ length: to - from + 
 export const XU_TRA: TournamentFormat = {
   id: 'xu-tra',
   breaking: true,
+  singleEntry: false,
   judgeCount: 9,
   panels: { A: judgeIds(1, 4), B: judgeIds(5, 8), aIsOdd: true },
   categories: [
@@ -115,6 +118,7 @@ export const XU_TRA: TournamentFormat = {
 export const JUNGLE: TournamentFormat = {
   id: 'jungle',
   breaking: false, // all-style, Hà Nội
+  singleEntry: true, // Pro or Newbie, not both
   judgeCount: 5,
   panels: { A: judgeIds(1, 5), B: [], aIsOdd: true },
   categories: [

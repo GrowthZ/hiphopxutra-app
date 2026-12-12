@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from 'bun:test';
-import { buildSeed, RealDancer, SEED_STAGES } from './sampleData';
-import { JUNGLE } from './format';
+import { buildSeed, defaultCountsOf, RealDancer, sampleCountsProblem, SEED_STAGES, seedStageLabels, seedStagesOf } from './sampleData';
+import { JUNGLE, XU_TRA } from './format';
 import type { BattleMatch } from './types';
 
 const real = (prefix: string, count: number, withPhoto = (i: number) => i % 3 === 0): RealDancer[] =>
@@ -66,6 +66,11 @@ describe('rehearsal in the Jungle format', () => {
     expect(names.filter((n) => /^B(BOY|GIRL)\b/.test(n))).toEqual([]);
     expect(docsOf(buildSeed('battle'), 'newbieDancers').every((d) => /^B(BOY|GIRL) /.test(String(d.name)))).toBe(true); // Xứ Trà keeps them
 
+    // Top 16 played, the draw still to do: every 1vs1 finished, no team yet
+    const draw = buildSeed('boc-tham', [], { format: JUNGLE });
+    expect(draw.teams).toEqual({});
+    expect(stageOf(draw).every((m) => m.stage === 'top16' && m.status === 'finished')).toBe(true);
+
     const top8 = buildSeed('tu-ket', [], { format: JUNGLE });
     const teams = docsOf(top8, 'teams');
     expect(teams).toHaveLength(8);
@@ -74,5 +79,21 @@ describe('rehearsal in the Jungle format', () => {
 
     const final = stageOf(buildSeed('chung-ket', [], { format: JUNGLE })).find((m) => m.stage === 'final');
     expect(final).toMatchObject({ category: 'mixed_2v2', totalRoundsRequired: 3, status: 'upcoming' });
+  });
+
+  test('stages, labels and counts fit Jungle: Top 16, a draw stage, nobody in both categories', () => {
+    expect(seedStagesOf(JUNGLE)).toContain('boc-tham');
+    expect(seedStagesOf(XU_TRA)).not.toContain('boc-tham');
+    expect(seedStageLabels(JUNGLE)['chot-top32']).toContain('Top 16');
+    expect(Object.values(seedStageLabels(JUNGLE)).join(' ')).not.toContain('Top 32');
+    const counts = defaultCountsOf(JUNGLE);
+    expect(counts.both).toBe(0);
+    for (const stage of seedStagesOf(JUNGLE)) expect(sampleCountsProblem(stage, counts, JUNGLE)).toBeNull();
+    expect(sampleCountsProblem('battle', { ...counts, both: 2 }, JUNGLE)).toContain('1 bảng');
+    expect(sampleCountsProblem('battle', { newbie: 17, pro: 30, both: 0 }, JUNGLE)).toContain('Newbie cần ít nhất 18');
+    // No name sits in both lists
+    const seed = buildSeed('check-in', [], { format: JUNGLE });
+    const pro = new Set(docsOf(seed, 'proDancers').map((d) => d.name));
+    expect(docsOf(seed, 'newbieDancers').some((d) => pro.has(d.name))).toBe(false);
   });
 });

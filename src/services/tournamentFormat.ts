@@ -1,8 +1,23 @@
 import { categoryTitle, formatById, genderLabel } from '../domain/format';
+import { applyFormatSettings, DEFAULT_LIVE_LIMIT, DEFAULT_MIN_SCORED_TO_SHOW, sanitizeSettings } from '../domain/formatSettings';
 import type { CategoryType } from '../domain/types';
+import { BOOT_SETTINGS } from './firestore';
 
-/** The tournament format this deployment runs: VITE_TOURNAMENT_FORMAT (`xu-tra` by default, `jungle`). */
-export const FORMAT = formatById(import.meta.env.VITE_TOURNAMENT_FORMAT);
+/** The preset this deployment runs: VITE_TOURNAMENT_FORMAT (`xu-tra` by default, `jungle`). */
+export const BASE_FORMAT = formatById(import.meta.env.VITE_TOURNAMENT_FORMAT);
+
+/**
+ * The admin's "Cấu hình giải" for this event tree, read before this module loads (main.tsx imports the app only
+ * after chooseEventTree()). A change reloads every device.
+ */
+export const SETTINGS = sanitizeSettings(BOOT_SETTINGS);
+
+/** The tournament format in use: the preset with the event settings laid over it. */
+export const FORMAT = applyFormatSettings(BASE_FORMAT, SETTINGS);
+
+/** Provisional prelim ranking before the announcement: how many are shown, and from how many fully scored. */
+export const LIVE_LIMIT = SETTINGS.liveLimit ?? DEFAULT_LIVE_LIMIT;
+export const MIN_SCORED_TO_SHOW = SETTINGS.minScoredToShow ?? DEFAULT_MIN_SCORED_TO_SHOW;
 
 /** Prelim categories in running order: Pro then Newbie (Xứ Trà), Newbie then Pro (Jungle). */
 /** "BBoy" / "BGirl" at a breaking event, "Nam" / "Nữ" at an all-style one. */

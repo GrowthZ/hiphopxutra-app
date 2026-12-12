@@ -26,6 +26,7 @@ import { JudgeConfigModal } from './features/judge/JudgeConfigModal';
 import { AdminLoginGate } from './features/admin/AdminLoginGate';
 import { StaffAccountsView } from './features/admin/StaffAccountsView';
 import { RehearsalView } from './features/admin/RehearsalView';
+import { EventSettingsView } from './features/admin/EventSettingsView';
 import { CheckInDesk } from './features/dancers/CheckInDesk';
 import { isAdminView } from './app/routes';
 import { PublisherOfflineBanner } from './shared/PublisherOfflineBanner';
@@ -172,6 +173,7 @@ const MainContent: React.FC = () => {
           {activeView === 'judge_accounts' && <JudgeAccountsView />}
           {activeView === 'staff_accounts' && <StaffAccountsView />}
           {activeView === 'rehearsal' && <RehearsalView />}
+          {activeView === 'event_settings' && <EventSettingsView />}
         </main>
       </div>
 

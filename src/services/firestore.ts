@@ -13,6 +13,7 @@ import {
   deleteField,
   FieldPath,
   onSnapshot,
+  DocumentData,
 } from 'firebase/firestore';
 import { app, USE_EMULATORS } from './firebase';
 import { CategoryType } from '../domain/types';
@@ -84,17 +85,35 @@ const configDoc = () => doc(db, 'config', 'app');
 const MODE_KEY = 'hiphop_xu_tra_rehearsal';
 const treeFor = (rehearsal: boolean) => (rehearsal ? REHEARSAL_EVENT_ID : PROD_EVENT_ID);
 
+const SETTINGS_KEY = 'hiphop_event_settings';
+
 /**
- * Picks the tree before the app renders. Offline (or slow), the last mode seen on this device is used, so a judge
- * phone that lost Wi-Fi keeps working on the same data.
+ * The event settings ("Cấu hình giải") of the tree in use, read once before the app renders: the format is built
+ * from them when the app's modules load (src/services/tournamentFormat.ts).
+ */
+export let BOOT_SETTINGS: unknown = undefined;
+const settingsOf = (config: DocumentData | undefined, tree: string): unknown => config?.formatSettings?.[tree];
+
+const remember = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // not remembered
+  }
+};
+
+/**
+ * Picks the tree and its settings before the app renders. Offline (or slow), the last ones seen on this device are
+ * used, so a judge phone that lost Wi-Fi keeps working on the same data.
  */
 export async function chooseEventTree() {
-  if (!CAN_SWITCH_TO_REHEARSAL) return;
   let rehearsal = false;
+  let settings: Record<string, unknown> = {};
   try {
     rehearsal = localStorage.getItem(MODE_KEY) === '1';
+    settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') ?? {};
   } catch {
-    // no storage: start on the real event
+    // no storage: start on the real event, preset settings
   }
   try {
     const snap = await Promise.race([
@@ -102,25 +121,30 @@ export async function chooseEventTree() {
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000)),
     ]);
     rehearsal = snap.data()?.rehearsal === true;
-    try {
-      localStorage.setItem(MODE_KEY, rehearsal ? '1' : '0');
-    } catch {
-      // not remembered
-    }
+    settings = snap.data()?.formatSettings ?? {};
+    remember(MODE_KEY, rehearsal ? '1' : '0');
+    remember(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
-    // keep the remembered mode
+    // keep the remembered mode and settings
   }
-  EVENT_ID = treeFor(rehearsal);
+  if (CAN_SWITCH_TO_REHEARSAL) EVENT_ID = treeFor(rehearsal);
+  BOOT_SETTINGS = settings[EVENT_ID];
 }
 
-/** Calls `onSwitch` when an admin turns rehearsal mode on or off (the page then reloads onto the other tree). */
+/**
+ * Calls `onSwitch` when an admin turns rehearsal mode on or off, or changes this tree's event settings (the page
+ * then reloads onto the other tree, or rebuilds the format).
+ */
 export const watchEventTree = (onSwitch: () => void) =>
-  CAN_SWITCH_TO_REHEARSAL
-    ? onSnapshot(configDoc(), (snap) => {
-        if (snap.metadata.fromCache) return;
-        if (treeFor(snap.data()?.rehearsal === true) !== EVENT_ID) onSwitch();
-      })
-    : () => {};
+  onSnapshot(configDoc(), (snap) => {
+    if (snap.metadata.fromCache) return;
+    if (CAN_SWITCH_TO_REHEARSAL && treeFor(snap.data()?.rehearsal === true) !== EVENT_ID) onSwitch();
+    else if (stableStringify(settingsOf(snap.data(), EVENT_ID)) !== stableStringify(BOOT_SETTINGS)) onSwitch();
+  });
+
+/** Saves this tree's event settings; every device reloads with them (see watchEventTree). */
+export const saveEventSettings = (settings: object) =>
+  setDoc(configDoc(), { formatSettings: { [EVENT_ID]: settings }, updatedAt: Date.now() }, { mergeFields: [new FieldPath('formatSettings', EVENT_ID), 'updatedAt'] });
 
 export const setRehearsalMode = (on: boolean) => setDoc(configDoc(), { rehearsal: on, updatedAt: Date.now() }, { merge: true });
 

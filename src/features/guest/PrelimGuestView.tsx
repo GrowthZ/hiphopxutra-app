@@ -6,7 +6,7 @@ import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { GuestHeader } from './GuestBattleView';
 import { prelimJudgeIdsFor } from '../../domain/model';
-import { PRELIM_JUDGES, PRELIM_ORDER, QUALIFY, genderOf, titleOf } from '../../services/tournamentFormat';
+import { LIVE_LIMIT, MIN_SCORED_TO_SHOW, PRELIM_JUDGES, PRELIM_ORDER, QUALIFY, genderOf, titleOf } from '../../services/tournamentFormat';
 import { EVENT } from '../../services/branding';
 
 // Public prelim results (/ket-qua/prelim), phone first: one column, total score only; tap a dancer for details.
@@ -16,11 +16,9 @@ import { EVENT } from '../../services/branding';
 // `?sbd=N012` opens that dancer's card: the link parents share along with the card.
 
 type Scope = 'top10' | 'top32' | 'all';
-export { QUALIFY };
+// LIVE_LIMIT and MIN_SCORED_TO_SHOW come from the event settings ("Cấu hình giải").
+export { LIVE_LIMIT, MIN_SCORED_TO_SHOW, QUALIFY };
 const RANKED_UNTIL = 40;
-export const LIVE_LIMIT = 10;
-/** Provisional results stay hidden until this many dancers of the category are fully scored (official results always show). */
-export const MIN_SCORED_TO_SHOW = 10;
 // Gold, silver, bronze: metal tones for medals and rings, plus the row tint.
 const METALS = [
   { name: 'Vàng', light: '#FFF3C4', mid: '#E3B23C', dark: '#8C6510', row: 'bg-amber-50' },
@@ -162,7 +160,7 @@ export const PrelimGuestView: React.FC = () => {
 
   const podium = waiting ? [] : ranked.filter((d) => !d.withdrawn).slice(0, 3).filter((d) => isScored(d, judgeCount));
   const scopes: [Scope, string][] = locked
-    ? [['top10', 'Top 10'], ['top32', `Top ${QUALIFY}`], ['all', `Tất cả (${ranked.length})`]]
+    ? [['top10', `Top ${LIVE_LIMIT}`], ['top32', `Top ${QUALIFY}`], ['all', `Tất cả (${ranked.length})`]]
     : [];
 
   return (

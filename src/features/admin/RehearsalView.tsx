@@ -2,8 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, FlaskConical, Loader2, Power, Trash2, Wand2 } from 'lucide-react';
 import { CAN_SWITCH_TO_REHEARSAL, EVENT_ID, REHEARSAL_EVENT_ID, setRehearsalMode } from '../../services/firestore';
 import { deleteRehearsalData, generateRehearsalData, rehearsalSummary } from '../../services/rehearsal';
-import { DEFAULT_COUNTS, SampleCounts, sampleCountsProblem, SEED_STAGE_LABELS, SEED_STAGES, SeedStage } from '../../domain/sampleData';
+import { defaultCountsOf, noShowFrom, SampleCounts, sampleCountsProblem, seedStageLabels, seedStagesOf, SeedStage } from '../../domain/sampleData';
 import { FORMAT } from '../../services/tournamentFormat';
+import { qualifyOf } from '../../domain/format';
+
+const STAGES = seedStagesOf(FORMAT);
+const STAGE_LABELS = seedStageLabels(FORMAT);
+const QUALIFY = Math.min(qualifyOf(FORMAT, 'newbie_1v1'), qualifyOf(FORMAT, 'pro_2v2'));
 
 /**
  * /admin/cai-dat/tong-duyet: sample data for rehearsing on the real site. The data lives in its own tree, so the
@@ -13,7 +18,7 @@ export const RehearsalView: React.FC = () => {
   const onRehearsal = EVENT_ID === REHEARSAL_EVENT_ID;
   const [summary, setSummary] = useState<{ newbie: number; pro: number } | null>(null);
   const [stage, setStage] = useState<SeedStage>('check-in');
-  const [counts, setCounts] = useState<SampleCounts>(DEFAULT_COUNTS);
+  const [counts, setCounts] = useState<SampleCounts>(() => defaultCountsOf(FORMAT));
   // The real dancers (names, clubs, photos) instead of made-up ones: to check how they look on every screen.
   const [useReal, setUseReal] = useState(false);
   const [busy, setBusy] = useState<'generate' | 'delete' | 'switch' | null>(null);
@@ -47,7 +52,7 @@ export const RehearsalView: React.FC = () => {
     const who = useReal
       ? 'danh sách thí sinh thật (tên, CLB, ảnh; bù thêm thí sinh mẫu nếu không đủ cho nhánh đấu)'
       : `${counts.newbie + counts.both} Newbie và ${counts.pro + counts.both} Pro mẫu`;
-    if (!window.confirm(`Tạo dữ liệu tổng duyệt: ${SEED_STAGE_LABELS[stage]}, ${who}.${replace} Giải thật chỉ được đọc, không bị thay đổi.`)) return;
+    if (!window.confirm(`Tạo dữ liệu tổng duyệt: ${STAGE_LABELS[stage]}, ${who}.${replace} Giải thật chỉ được đọc, không bị thay đổi.`)) return;
     run('generate', async () => {
       const written = await generateRehearsalData(stage, counts, useReal);
       return `Đã tạo ${written} bản ghi dữ liệu mẫu. Bật "Chế độ tổng duyệt" để mọi máy chuyển sang dữ liệu này.`;
@@ -169,7 +174,7 @@ export const RehearsalView: React.FC = () => {
 
         <fieldset className="space-y-1.5" disabled={onRehearsal || busy !== null}>
           <legend className="mb-1 text-xs font-bold text-zinc-700">Giai đoạn bắt đầu tổng duyệt</legend>
-          {SEED_STAGES.map((s) => (
+          {STAGES.map((s) => (
             <label
               key={s}
               className={`flex items-center gap-2 rounded border px-3 py-2 text-sm ${
@@ -177,7 +182,7 @@ export const RehearsalView: React.FC = () => {
               } ${onRehearsal ? 'opacity-60' : 'cursor-pointer'}`}
             >
               <input type="radio" name="stage" checked={stage === s} onChange={() => setStage(s)} className="accent-zinc-900" />
-              {SEED_STAGE_LABELS[s]}
+              {STAGE_LABELS[s]}
             </label>
           ))}
         </fieldset>
@@ -190,7 +195,7 @@ export const RehearsalView: React.FC = () => {
               [
                 true,
                 'Dùng danh sách thí sinh thật',
-                'Chép tên, CLB và ảnh của thí sinh đã đăng ký để xem hiển thị thật (màn LED, trang khách…). Điểm, SBD và kết quả battle vẫn là giả lập; giải thật chỉ được đọc. Nếu chưa đủ người cho nhánh Top 32, bù thêm vài thí sinh mẫu.',
+                `Chép tên, CLB và ảnh của thí sinh đã đăng ký để xem hiển thị thật (màn LED, trang khách…). Điểm, SBD và kết quả battle vẫn là giả lập; giải thật chỉ được đọc. Nếu chưa đủ người cho nhánh Top ${QUALIFY}, bù thêm vài thí sinh mẫu.`,
               ],
             ] as const
           ).map(([real, label, hint]) => (
@@ -211,14 +216,22 @@ export const RehearsalView: React.FC = () => {
 
         {!useReal && (
           <>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {field('newbie', 'Chỉ thi Newbie', 'Số thí sinh chỉ đăng ký Newbie')}
-              {field('pro', 'Chỉ thi Pro', 'Số thí sinh chỉ đăng ký Pro')}
-              {field('both', 'Thi cả 2 hạng mục', 'Có mặt ở cả Newbie và Pro')}
-            </div>
+            {FORMAT.singleEntry ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {field('newbie', 'Bảng Newbie', 'Số thí sinh đăng ký Newbie')}
+                {field('pro', 'Bảng Pro', 'Số thí sinh đăng ký Pro')}
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                {field('newbie', 'Chỉ thi Newbie', 'Số thí sinh chỉ đăng ký Newbie')}
+                {field('pro', 'Chỉ thi Pro', 'Số thí sinh chỉ đăng ký Pro')}
+                {field('both', 'Thi cả 2 hạng mục', 'Có mặt ở cả Newbie và Pro')}
+              </div>
+            )}
             <p className="text-xs text-zinc-600">
-              Tổng: <b>{counts.newbie + counts.both} Newbie</b> · <b>{counts.pro + counts.both} Pro</b>. Giám khảo và cách chia bảng lấy theo
-              giải thật. Từ 40 em trở lên, vài em mẫu sẽ vắng mặt lúc check-in.
+              Tổng: <b>{counts.newbie + counts.both} Newbie</b> · <b>{counts.pro + counts.both} Pro</b>
+              {FORMAT.singleEntry && ' (mỗi thí sinh chỉ thi 1 bảng)'}. Mỗi bảng lấy Top {QUALIFY} vào battle. Giám khảo và cách chia
+              bảng lấy theo giải thật. Bảng nào từ {noShowFrom(QUALIFY)} em trở lên thì vài em mẫu sẽ vắng mặt lúc check-in.
             </p>
           </>
         )}

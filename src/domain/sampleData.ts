@@ -7,21 +7,53 @@ import { matchToDoc, dancerToDoc, teamToDoc, panelOf, PrelimPanels, recalculateD
 import { advanceBracket, confirmRound, mixedDrawPools, seedFromPrelim, seedTeamBracket } from './battle';
 import { DEFAULT_JUDGES } from './seed';
 import { TournamentFormat, XU_TRA, qualifyOf } from './format';
-import type { BattleMatch, CategoryType, Dancer, Judge, Team2v2 } from './types';
+import type { BattleMatch, CategoryType, Dancer, Judge, RoundStage, Team2v2 } from './types';
 
-export const SEED_STAGES = ['dang-ky', 'check-in', 'prelim', 'chot-top32', 'battle', 'tu-ket', 'ban-ket', 'chung-ket'] as const;
+// 'chot-top32' is the prelim cut-off stage whatever the Top N; 'boc-tham' (Jungle only) is the Top 16 played, the
+// mixed team draw still to do.
+export const SEED_STAGES = ['dang-ky', 'check-in', 'prelim', 'chot-top32', 'battle', 'boc-tham', 'tu-ket', 'ban-ket', 'chung-ket'] as const;
 export type SeedStage = (typeof SEED_STAGES)[number];
 
-export const SEED_STAGE_LABELS: Record<SeedStage, string> = {
-  'dang-ky': 'Đăng ký (chưa ai check-in)',
-  'check-in': 'Check-in xong, chưa chấm',
-  prelim: 'Prelim đang chấm (khoảng 70%)',
-  'chot-top32': 'Prelim chấm xong, có đồng điểm ở ngưỡng Top 32',
-  battle: 'Battle vòng đầu: đã chốt Top 32, nhánh Newbie Top 32 và Pro Top 16 chưa đấu',
-  'tu-ket': 'Đã đấu xong tới Top 16: sắp vào Tứ kết (Top 8)',
-  'ban-ket': 'Đã đấu xong Tứ kết: sắp vào Bán kết (Top 4)',
-  'chung-ket': 'Đã đấu xong Bán kết: sắp vào Chung kết',
+const STAGE_ORDER: RoundStage[] = ['top32', 'top16', 'top8', 'top4', 'final'];
+
+/** The stages offered for this format, in order. */
+export const seedStagesOf = (format: TournamentFormat): SeedStage[] => {
+  const teamStages = format.brackets.find((b) => b.id === format.teamDraw.bracket)?.stages.length ?? 0;
+  return SEED_STAGES.filter(
+    (s) => (s !== 'boc-tham' || format.teamDraw.mixed) && (s !== 'ban-ket' || !format.teamDraw.mixed || teamStages >= 3)
+  );
 };
+
+/** What each stage means for this format (the admin page "Tổng duyệt"). */
+export function seedStageLabels(format: TournamentFormat): Record<SeedStage, string> {
+  const q = Math.max(...format.categories.map((c) => c.qualify));
+  const common = {
+    'dang-ky': 'Đăng ký (chưa ai check-in)',
+    'check-in': 'Check-in xong, chưa chấm',
+    prelim: 'Prelim đang chấm (khoảng 70%)',
+    'chot-top32': `Prelim chấm xong, có đồng điểm ở ngưỡng Top ${q}`,
+  };
+  if (format.teamDraw.mixed) {
+    const team = format.brackets.find((b) => b.id === format.teamDraw.bracket)?.stages ?? [];
+    const name = (i: number) => team[i]?.name ?? '?';
+    return {
+      ...common,
+      battle: `Battle vòng đầu: đã chốt Top ${q}, Top ${q} 1vs1 Newbie và Pro chưa đấu`,
+      'boc-tham': `Đã đấu xong Top ${q} 1vs1: sắp bốc thăm ghép đội (1 Newbie + 1 Pro)`,
+      'tu-ket': `Đã bốc thăm ${format.teamDraw.teams} đội: sắp vào ${name(0)} 2vs2`,
+      'ban-ket': `Đã đấu xong ${name(0)} 2vs2: sắp vào ${name(1)}`,
+      'chung-ket': `Đã đấu xong ${name(team.length - 2)}: sắp vào ${name(team.length - 1)} 2vs2`,
+    };
+  }
+  return {
+    ...common,
+    battle: `Battle vòng đầu: đã chốt Top ${q}, nhánh Newbie Top 32 và Pro Top 16 chưa đấu`,
+    'boc-tham': 'Đã đấu xong vòng đầu',
+    'tu-ket': 'Đã đấu xong tới Top 16: sắp vào Tứ kết (Top 8)',
+    'ban-ket': 'Đã đấu xong Tứ kết: sắp vào Bán kết (Top 4)',
+    'chung-ket': 'Đã đấu xong Bán kết: sắp vào Chung kết',
+  };
+}
 
 export type Docs = Record<string, Record<string, unknown>>; // id -> document
 
@@ -33,12 +65,18 @@ export interface SampleCounts {
 }
 export const DEFAULT_COUNTS: SampleCounts = { newbie: 45, pro: 45, both: 15 };
 
+/** Default sample sizes: Jungle has a Top 16 per category and nobody in both. */
+export const defaultCountsOf = (format: TournamentFormat): SampleCounts =>
+  format.singleEntry ? { newbie: qualifyOf(format, 'newbie_1v1') + 14, pro: qualifyOf(format, 'pro_2v2') + 10, both: 0 } : DEFAULT_COUNTS;
+
 const PREFIX: Record<CategoryType, { prefix: string; idPrefix: string; noShow: number }> = {
   newbie_1v1: { prefix: 'N', idPrefix: 'newbie', noShow: 4 },
   pro_2v2: { prefix: 'P', idPrefix: 'pro', noShow: 2 },
 };
+/** Registered dancers needed before a few of them may miss check-in (40 for a Top 32, 24 for a Top 16). */
+export const noShowFrom = (qualify: number) => qualify + 8;
 // A few registered dancers never show up at the desk, once the field is big enough to spare them.
-const noShowsOf = (cat: CategoryType, count: number) => (count >= 40 ? PREFIX[cat].noShow : 0);
+const noShowsOf = (cat: CategoryType, count: number, qualify: number) => (count >= noShowFrom(qualify) ? PREFIX[cat].noShow : 0);
 
 const NICKNAMES = [
   'SÓC NÂU', 'MÈO MUN', 'TÔM HÙM', 'GIÓ LỐC', 'BÃO CÁT', 'SAO BĂNG', 'CHÂU CHẤU', 'BẮP RANG', 'ỚT CAY', 'BẠC HÀ',
@@ -113,7 +151,7 @@ function person(nick: string, rnd: () => number, breaking: boolean): Person {
 function category(cat: CategoryType, stage: SeedStage, rnd: () => number, people: Person[], panels: PrelimPanels, qualify: number) {
   const { prefix, idPrefix } = PREFIX[cat];
   const count = people.length;
-  const noShow = noShowsOf(cat, count);
+  const noShow = noShowsOf(cat, count, qualify);
   const at = STAGE_INDEX(stage);
 
   let dancers: Dancer[] = people.slice(0, count).map((p, i) => ({
@@ -240,15 +278,16 @@ function playMatch(m: BattleMatch, judgeIds: string[], rnd: () => number, votes:
 /** Why these counts can't make that stage (a Vietnamese message for the admin page), or null when they can. */
 export function sampleCountsProblem(stage: SeedStage, { newbie, pro, both }: SampleCounts, format: TournamentFormat = XU_TRA): string | null {
   if ([newbie, pro, both].some((n) => !Number.isInteger(n) || n < 0)) return 'Số thí sinh phải là số nguyên không âm.';
-  if (newbie + pro + both > NICKNAMES.length) return `Tối đa ${NICKNAMES.length} thí sinh mẫu (tổng 3 ô).`;
-  // The bracket placeholder is a Top 32 (Newbie 32 dancers, Pro 16 teams); the cut-off tie needs ranks 32-34.
-  const qualify = Math.max(...format.categories.map((c) => c.qualify));
-  const needed = presentNeeded(stage, qualify);
+  if (format.singleEntry && both > 0) return 'Giải này mỗi thí sinh chỉ thi 1 bảng (Newbie hoặc Pro).';
+  if (newbie + pro + both > NICKNAMES.length) return `Tối đa ${NICKNAMES.length} thí sinh mẫu (tổng các ô).`;
+  // Each category needs its Top N bracket; from the cut-off on, ranks N to N+2 for the tie.
   for (const [label, count, cat] of [
     ['Newbie', newbie + both, 'newbie_1v1'],
     ['Pro', pro + both, 'pro_2v2'],
   ] as const) {
-    const present = count - noShowsOf(cat, count);
+    const qualify = qualifyOf(format, cat);
+    const needed = presentNeeded(stage, qualify);
+    const present = count - noShowsOf(cat, count, qualify);
     if (present < needed) return `${label} cần ít nhất ${needed} thí sinh có mặt (hiện ${present}): nhánh đấu theo thể thức Top ${qualify}.`;
   }
   return null;
@@ -271,7 +310,7 @@ export interface SampleSetup {
 export function buildSeed(
   stage: SeedStage,
   photos: SamplePhoto[] = [],
-  { counts = DEFAULT_COUNTS, format = XU_TRA, judges = DEFAULT_JUDGES.slice(0, format.judgeCount), panels = format.panels, real }: SampleSetup = {}
+  { format = XU_TRA, counts = defaultCountsOf(format), judges = DEFAULT_JUDGES.slice(0, format.judgeCount), panels = format.panels, real }: SampleSetup = {}
 ): Record<string, Docs> {
   const problem = real ? null : sampleCountsProblem(stage, counts, format);
   const qNewbie = qualifyOf(format, 'newbie_1v1');
@@ -289,7 +328,7 @@ export function buildSeed(
     const spare = nicks.filter((n) => !taken.has(n) && !taken.has(`BBOY ${n}`) && !taken.has(`BGIRL ${n}`));
     const topUp = (list: Person[], cat: CategoryType) => {
       const out = [...list];
-      while (out.length - noShowsOf(cat, out.length) < presentNeeded(stage, qualifyOf(format, cat))) {
+      while (out.length - noShowsOf(cat, out.length, qualifyOf(format, cat)) < presentNeeded(stage, qualifyOf(format, cat))) {
         const p = person(spare.shift()!, rnd, format.breaking);
         samples.add(p.name);
         out.push(p);
@@ -322,29 +361,34 @@ export function buildSeed(
     dancer1: d1,
     dancer2: d2,
   });
-  // Stages played before each seed stage: Xứ Trà 'tu-ket' = Top 32 + Top 16 played, ...; Jungle the same count of
-  // knockout stages (Top 16, then the 2vs2 Top 8, semi-final).
-  const playedCount = { 'tu-ket': 2, 'ban-ket': 3, 'chung-ket': 4 }[stage as string] ?? 0;
+  // Stages played before each seed stage: Xứ Trà 'tu-ket' = Top 32 + Top 16 played, ...; Jungle 'boc-tham' = Top 16
+  // played (draw to do), 'tu-ket' = drawn, then the 2vs2 Top 8 and the semi-final played.
+  const playedCount = { 'boc-tham': 1, 'tu-ket': 2, 'ban-ket': 3, 'chung-ket': 4 }[stage as string] ?? 0;
   let teams: Team2v2[] = [];
   let matches: BattleMatch[];
 
+  // The format's stages, biggest first (the event settings may resize the brackets), without the final.
+  const stagesOf = (ids: string[]) => {
+    const all = format.brackets.filter((b) => ids.includes(b.id)).flatMap((b) => b.stages.map((s) => s.stage));
+    return STAGE_ORDER.filter((s) => s !== 'final' && all.includes(s));
+  };
   if (!format.teamDraw.mixed) {
     const top = (list: Dancer[]) => list.slice(0, qPro);
     const proPool = locked ? shuffle(top(pro.dancers), rnd) : top(pro.dancers);
     teams = Array.from({ length: format.teamDraw.teams }, (_, i) => team(i, proPool[i * 2], proPool[i * 2 + 1]));
     matches = [...seedTeamBracket(format, teams), ...seedFromPrelim(format, 'newbie_1v1', newbie.dancers.slice(0, qNewbie))];
     // Past the first round: those stages are played out (a tie-break when level) and winners move on.
-    for (const roundStage of ['top32', 'top16', 'top8', 'top4'].slice(0, playedCount)) matches = play(matches, roundStage);
+    for (const roundStage of stagesOf(format.brackets.map((b) => b.id)).slice(0, playedCount)) matches = play(matches, roundStage);
   } else {
-    // Jungle: Top 16 1vs1 per category; once played, the 8 + 8 winners are drawn into teams of one Newbie + one Pro.
+    // Jungle: one 1vs1 round per category (Top N); once played, the winners are drawn into teams of one Newbie + one Pro.
     matches = [...seedFromPrelim(format, 'newbie_1v1', newbie.dancers.slice(0, qNewbie)), ...seedFromPrelim(format, 'pro_2v2', pro.dancers.slice(0, qPro))];
-    if (playedCount >= 1) {
-      matches = play(matches, 'top16');
+    if (playedCount >= 1) for (const s of stagesOf(['newbie_1v1', 'pro_2v2'])) matches = play(matches, s);
+    if (playedCount >= 2) {
       const pools = mixedDrawPools(format, matches)!;
       const [n, p] = [shuffle(pools.newbie_1v1, rnd), shuffle(pools.pro_2v2, rnd)];
       teams = n.map((d, i) => team(i, d, p[i]));
       matches = [...matches, ...seedTeamBracket(format, teams)];
-      for (const roundStage of ['top8', 'top4'].slice(0, playedCount - 2)) matches = play(matches, roundStage);
+      for (const roundStage of stagesOf([format.teamDraw.bracket]).slice(0, playedCount - 2)) matches = play(matches, roundStage);
     }
   }
   matches = sortMatches(matches);
