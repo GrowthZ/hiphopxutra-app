@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CreditLine } from '../../shared/CreditLine';
 import { Maximize, Moon, Radio, Sun } from 'lucide-react';
 import { useTournament } from '../../state/TournamentContext';
 import { CategoryType, Dancer } from '../../domain/types';
@@ -355,6 +356,7 @@ export const PrelimScreenView: React.FC<{ theme?: Theme }> = ({ theme: start = '
             </span>
           )}
         </footer>
+        <CreditLine className="h-[48px] shrink-0 bg-black text-2xl font-semibold text-white/75" />
       </div>
 
       {/* Operator controls, hidden with the cursor */}

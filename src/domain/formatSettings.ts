@@ -18,6 +18,20 @@ export interface FormatSettings {
   drawVotes?: boolean;
   /** Regulation rounds per bracket and stage. */
   rounds?: Partial<Record<BracketId, Partial<Record<RoundStage, number>>>>;
+  /** The credit line at the bottom of the guest pages, TV and LED screens. */
+  footerEnabled?: boolean;
+  footerText?: string;
+  /** The credit line scrolls (marquee) instead of standing still. */
+  footerMarquee?: boolean;
+}
+
+export const DEFAULT_FOOTER_TEXT = 'CTBattle by Hiphop Chợ Thái - Phần mềm giải đấu hiphop chuyên nghiệp';
+export const FOOTER_MAX = 200;
+
+/** The credit line to show, or null when it is turned off or empty. */
+export function creditOf(s: FormatSettings): { text: string; marquee: boolean } | null {
+  const text = (s.footerText ?? DEFAULT_FOOTER_TEXT).trim();
+  return s.footerEnabled === false || !text ? null : { text, marquee: Boolean(s.footerMarquee) };
 }
 
 export const DEFAULT_LIVE_LIMIT = 10;
@@ -42,6 +56,9 @@ export function sanitizeSettings(raw: unknown): FormatSettings {
   const min = clampInt(r.minScoredToShow, LIMITS.minScoredToShow);
   if (min !== undefined) out.minScoredToShow = min;
   if (typeof r.drawVotes === 'boolean') out.drawVotes = r.drawVotes;
+  if (typeof r.footerEnabled === 'boolean') out.footerEnabled = r.footerEnabled;
+  if (typeof r.footerMarquee === 'boolean') out.footerMarquee = r.footerMarquee;
+  if (typeof r.footerText === 'string') out.footerText = r.footerText.slice(0, FOOTER_MAX);
   if (r.rounds && typeof r.rounds === 'object') {
     const rounds: FormatSettings['rounds'] = {};
     for (const [bracket, stages] of Object.entries(r.rounds as Record<string, unknown>)) {

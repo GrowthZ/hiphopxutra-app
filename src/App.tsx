@@ -27,6 +27,7 @@ import { AdminLoginGate } from './features/admin/AdminLoginGate';
 import { StaffAccountsView } from './features/admin/StaffAccountsView';
 import { RehearsalView } from './features/admin/RehearsalView';
 import { EventSettingsView } from './features/admin/EventSettingsView';
+import { GuestCreditBar } from './shared/CreditLine';
 import { CheckInDesk } from './features/dancers/CheckInDesk';
 import { isAdminView } from './app/routes';
 import { PublisherOfflineBanner } from './shared/PublisherOfflineBanner';
@@ -84,13 +85,30 @@ const MainContent: React.FC = () => {
 
   // Dedicated Guest / Spectator Prelim View
   if (activeView === 'prelim_guest') {
-    return <PrelimGuestView />;
+    return (
+      <>
+        <PrelimGuestView />
+        <GuestCreditBar />
+      </>
+    );
   }
   if (activeView === 'prelim_screen') return <PrelimScreenView />;
   if (activeView === 'prelim_screen_led') return <PrelimScreenView theme="led" />;
   if (activeView === 'bracket_screen') return <BracketScreenView />;
-  if (activeView === 'bracket_guest') return <GuestBracketView />;
-  if (activeView === 'match_guest') return <GuestMatchView />;
+  if (activeView === 'bracket_guest')
+    return (
+      <>
+        <GuestBracketView />
+        <GuestCreditBar />
+      </>
+    );
+  if (activeView === 'match_guest')
+    return (
+      <>
+        <GuestMatchView />
+        <GuestCreditBar />
+      </>
+    );
 
   // Prelim Results Public / Stage Leaderboard View
   if (activeView === 'prelim_results') {

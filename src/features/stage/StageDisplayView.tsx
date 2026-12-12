@@ -12,7 +12,7 @@ import { DEFAULT_WINNER_DELAY, FLIP_MS, FLIP_STEP_MS, roundOffset, rowFlipMs } f
 import { BattleTheme, battlePalette } from './battleTheme';
 import { EVENT } from '../../services/branding';
 import { isTeamMatch } from '../../domain/battle';
-import { FORMAT } from '../../services/tournamentFormat';
+import { CREDIT, FORMAT } from '../../services/tournamentFormat';
 import { screenLabel } from '../../domain/format';
 import { EventBackdrop } from './EventBackdrop';
 
@@ -583,7 +583,7 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({ theme = 'day
         </div>
 
         {/* Format / result tag */}
-        <div className="absolute inset-x-0 bottom-[16px] flex justify-center">
+        <div className={`absolute inset-x-0 flex justify-center ${CREDIT ? 'bottom-[60px]' : 'bottom-[16px]'}`}>
           <span
             className={`rounded-lg px-5 py-1.5 font-condensed text-[26px] font-black uppercase leading-none tracking-wider ${
               revealed.pending

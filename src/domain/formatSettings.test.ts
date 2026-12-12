@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from 'bun:test';
-import { applyFormatSettings, sanitizeSettings } from './formatSettings';
+import { applyFormatSettings, creditOf, DEFAULT_FOOTER_TEXT, sanitizeSettings } from './formatSettings';
 import { JUNGLE, XU_TRA } from './format';
 import { mixedDrawPools, seedFromPrelim, seedTeamBracket } from './battle';
 import { buildSeed, seedStageLabels, seedStagesOf } from './sampleData';
@@ -65,6 +65,15 @@ describe('event settings over a format preset', () => {
       }
     const final = buildSeed('chung-ket', [], { format: applyFormatSettings(JUNGLE, { qualify: 8 }), counts: { newbie: 18, pro: 18, both: 0 } });
     expect(Object.values(final.matches).some((m) => m.stage === 'final' && m.category === 'mixed_2v2' && m.status === 'upcoming')).toBe(true);
+  });
+
+  test('credit line: on by default with the CTBattle text; can be turned off, changed or set scrolling', () => {
+    expect(creditOf({})).toEqual({ text: DEFAULT_FOOTER_TEXT, marquee: false });
+    expect(DEFAULT_FOOTER_TEXT).toBe('CTBattle by Hiphop Chợ Thái - Phần mềm giải đấu hiphop chuyên nghiệp');
+    expect(creditOf({ footerEnabled: false })).toBeNull();
+    expect(creditOf({ footerText: '   ' })).toBeNull();
+    expect(creditOf({ footerText: ' Xin chào ', footerMarquee: true })).toEqual({ text: 'Xin chào', marquee: true });
+    expect(sanitizeSettings({ footerText: 'x'.repeat(500), footerMarquee: 'yes' })).toEqual({ footerText: 'x'.repeat(200) });
   });
 
   test('a bad stored document falls back to the preset', () => {
