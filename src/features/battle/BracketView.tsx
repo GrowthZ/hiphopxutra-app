@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   ExternalLink,
+  Shuffle,
 } from 'lucide-react';
 import { BattleMatch } from '../../domain/types';
 import { openInNewTab } from '../../app/routes';
@@ -16,7 +17,9 @@ import {
   getDancerAvatarUrl,
   stripBreakerPrefix,
 } from '../../shared/placeholderAssets';
-import { isTeamMatch } from '../../domain/battle';
+import { firstStageOpen, isTeamMatch } from '../../domain/battle';
+import { FirstStagePairingModal } from './FirstStagePairingModal';
+import type { CategoryType } from '../../domain/types';
 import { FORMAT } from '../../services/tournamentFormat';
 import { bracketOf } from '../../domain/format';
 
@@ -29,11 +32,23 @@ export const BracketView: React.FC = () => {
     setActiveBracket,
     setActiveView,
     storageConfig,
+    isNewbieTop32Locked,
+    isProTop32Locked,
   } = useTournament();
 
   const [selectedStage, setSelectedStage] = useState<string>('all');
   const [incidentId, setIncidentId] = useState<string | null>(null);
   const incident: BattleMatch | null = matches.find((m) => m.id === incidentId) ?? null;
+  const [pairing, setPairing] = useState(false);
+
+  // The first stage of a bracket seeded from the prelim can be re-paired (by hand or at random) once its category is
+  // locked and until one of its battles starts.
+  const pairCategory: CategoryType | null =
+    bracketOf(FORMAT, activeBracket)?.source === 'prelim' && activeBracket !== 'mixed_2v2' ? activeBracket : null;
+  const canPair =
+    pairCategory !== null &&
+    (pairCategory === 'newbie_1v1' ? isNewbieTop32Locked : isProTop32Locked) &&
+    firstStageOpen(FORMAT, matches, pairCategory);
 
   const categoryMatches = matches.filter((m) => m.category === activeBracket);
   const stagesOfBracket = bracketOf(FORMAT, activeBracket)?.stages ?? [];
@@ -74,6 +89,15 @@ export const BracketView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+        {canPair && (
+          <button
+            onClick={() => setPairing(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded bg-amber-500 text-zinc-950 hover:bg-amber-400 text-xs font-black uppercase cursor-pointer"
+            title="Ghép cặp vòng đầu: theo hạng, bốc thăm ngẫu nhiên hoặc ghép tay"
+          >
+            <Shuffle className="w-3.5 h-3.5" /> Ghép cặp {stagesOfBracket[0]?.name}
+          </button>
+        )}
         <button
           onClick={() => openInNewTab('bracket_screen')}
           className="flex items-center gap-1.5 px-3 py-2 rounded bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-50 text-xs font-bold cursor-pointer"
@@ -268,6 +292,7 @@ export const BracketView: React.FC = () => {
       </div>
 
       <MatchIncidentModal match={incident} onClose={() => setIncidentId(null)} />
+      {pairing && pairCategory && <FirstStagePairingModal category={pairCategory} onClose={() => setPairing(false)} />}
     </div>
   );
 };

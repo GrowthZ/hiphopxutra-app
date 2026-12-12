@@ -117,6 +117,8 @@ interface TournamentContextType {
   shuffleProTeams: () => void;
   /** The live draw, entered by hand: team N = pairs[N-1] (dancer ids); Top 16 is team 1 vs 2, 3 vs 4, ... */
   saveProLineup: (pairs: [string, string][]) => void;
+  /** Re-pairs the first knockout stage of a category (manual or random); false when refused. */
+  pairFirstStage: (category: CategoryType, pairs: [string, string][]) => boolean;
   /** Incidents: another team / dancer takes a corner, or a side withdraws (the other goes through). */
   replaceMatchSide: (matchId: string, color: Side, candidateId: string) => void;
   forfeitMatch: (matchId: string, side: Side) => void;
@@ -499,6 +501,23 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setActiveMatchId(newMatches[0]?.id || '');
   };
 
+  /**
+   * Re-pairs a category's first knockout stage (by hand or drawn at random) from its locked qualifiers: dancer ids,
+   * red then blue, in match order. Refused once a battle of that stage has started, or with a dancer missing,
+   * repeated or not a qualifier.
+   */
+  const pairFirstStage = (category: CategoryType, pairs: [string, string][]): boolean => {
+    const qualified = (category === 'newbie_1v1' ? newbieDancers : proDancers).filter((d) => d.isQualifiedTop32);
+    const byId = new Map(qualified.map((d) => [d.id, d]));
+    const ids = pairs.flat();
+    if (!battle.firstStageOpen(FORMAT, matchesBase, category)) return false;
+    if (ids.some((id) => !byId.has(id)) || new Set(ids).size !== ids.length) return false;
+    const newMatches = battle.seedPairs(FORMAT, category, pairs.map(([r, b]) => [byId.get(r)!, byId.get(b)!]));
+    replaceCategoryMatches(category, newMatches);
+    if (newMatches[0]) setActiveMatchId(newMatches[0].id);
+    return true;
+  };
+
   const replaceMatchSide = (matchId: string, color: Side, candidateId: string) => {
     const m = matchesBase.find((x) => x.id === matchId);
     if (!m) return;
@@ -830,6 +849,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         proTeams,
         shuffleProTeams,
         saveProLineup,
+        pairFirstStage,
         replaceMatchSide,
         forfeitMatch,
         matches,
