@@ -10,8 +10,8 @@ import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 
 export type BracketTheme = 'light' | 'dark';
 
-const STAGE_LABEL: Record<string, string> = { top32: 'Top 32', top16: 'Top 16', top8: 'Tứ kết', top4: 'Bán kết', final: 'Chung kết' };
 const MIDDLE_GAP = 70; // between the two finalists
+const ADVANCE_GAP = 400; // no final: room for the "đi tiếp" box between the two halves
 const LABEL_BAND = 44; // stage names inside the box (labels="inside")
 
 const LOOK = {
@@ -72,10 +72,14 @@ export const BracketTree: React.FC<{
   const look = LOOK[theme];
   const columns = layout.columns.length; // the last one is the final's two slots
   if (columns === 0) return null;
+  // With a final, the last column is the two finalists in the middle; without one (advance), every column is split
+  // into two halves and the winners' column faces the "đi tiếp" box.
+  const advance = Boolean(layout.advance);
   const perSide = columns - 1;
+  const gap = advance ? ADVANCE_GAP : MIDDLE_GAP;
   const top = labels === 'inside' ? LABEL_BAND : 0;
   const slotW = slotWidth ?? (columns > 4 ? 158 : 196);
-  const step = (width / 2 - MIDDLE_GAP / 2 - margin - slotW) / Math.max(perSide, 1);
+  const step = (width / 2 - gap / 2 - margin - slotW) / Math.max(perSide, 1);
   const first = layout.columns[0].length;
   const slotH = Math.min(70, Math.floor(((height - top) / Math.max(first / 2, 1)) * 0.78));
 
@@ -89,14 +93,15 @@ export const BracketTree: React.FC<{
   const boxes: React.ReactNode[] = [];
   for (let c = 0; c < columns; c++) {
     const col = layout.columns[c];
-    const final = c === columns - 1;
-    const half = final ? 1 : col.length / 2;
+    const final = !advance && c === columns - 1;
+    const last = c === columns - 1;
+    const half = final ? 1 : Math.max(col.length / 2, 1);
     col.forEach((slot, idx) => {
       const right = final ? idx === 1 : idx >= half;
       const i = final ? 0 : right ? idx - half : idx;
       const { x, y } = place(c, i, half, right);
       boxes.push(<Slot key={`${c}-${idx}`} slot={slot} pro={pro} look={look} compact={columns > 4} style={{ left: x, top: y - slotH / 2, width: slotW, height: slotH }} />);
-      if (final) return;
+      if (last) return;
       // Out from the inner edge, along to the pair's middle, then into the next column's slot.
       const next = place(c + 1, Math.floor(i / 2), half / 2 || 1, right);
       const fromX = right ? x : x + slotW;
@@ -118,7 +123,7 @@ export const BracketTree: React.FC<{
   const finalY = top + (height - top) / 2;
   const crownTop = championTop ?? finalY - slotH / 2 - 210;
   const finalLit = layout.columns[columns - 1].some((s) => s.won);
-  lines.push(
+  if (!advance) lines.push(
     <path
       key="final"
       d={`M ${width / 2 - MIDDLE_GAP / 2} ${finalY} H ${width / 2 + MIDDLE_GAP / 2} M ${width / 2} ${finalY} V ${crownTop + 150}`}
@@ -131,14 +136,14 @@ export const BracketTree: React.FC<{
 
   return (
     <div className="absolute inset-0">
-      {layout.stages.slice(0, -1).map((stage, c) =>
+      {layout.labels.slice(0, advance ? columns : -1).map((label, c) =>
         [false, true].map((right) => (
           <span
-            key={`${stage}-${right}`}
+            key={`${c}-${right}`}
             className={`absolute text-center text-lg font-black uppercase tracking-widest ${look.label}`}
             style={{ left: place(c, 0, 1, right).x, width: slotW, top: labels === 'inside' ? 6 : -34 }}
           >
-            {STAGE_LABEL[stage]}
+            {label}
           </span>
         ))
       )}
@@ -147,6 +152,15 @@ export const BracketTree: React.FC<{
       </svg>
       {boxes}
 
+      {advance ? (
+        <AdvanceBox
+          title={layout.labels.at(-1) ?? ''}
+          decided={layout.columns[columns - 1].filter((s) => s.side).length}
+          total={layout.columns[columns - 1].length}
+          look={look}
+          style={{ left: width / 2 - 170, width: 340, top: finalY - 110, height: 220 }}
+        />
+      ) : (
       <div
         className={`absolute flex flex-col items-center justify-center rounded-2xl border-4 text-center ${champion ? look.champion : look.crownBox}`}
         style={{ left: width / 2 - 170, width: 340, top: crownTop, height: 150 }}
@@ -158,9 +172,30 @@ export const BracketTree: React.FC<{
         </span>
         {champion && pro && <span className={`text-base font-bold uppercase ${look.crownSub}`}>{champion.name}</span>}
       </div>
+      )}
     </div>
   );
 };
+
+/** A bracket with no final (Jungle 1vs1): how many of those going on are known, in the middle of the tree. */
+const AdvanceBox: React.FC<{ title: string; decided: number; total: number; look: (typeof LOOK)[BracketTheme]; style: React.CSSProperties }> = ({
+  title,
+  decided,
+  total,
+  look,
+  style,
+}) => (
+  <div
+    style={style}
+    className={`absolute flex flex-col items-center justify-center rounded-2xl border-4 px-4 text-center ${decided === total ? look.champion : look.crownBox}`}
+  >
+    <span className={`font-condensed text-2xl font-black uppercase tracking-[0.2em] ${look.crownTitle}`}>{title}</span>
+    <span className={`mt-1 font-condensed text-7xl font-black tabular-nums leading-none ${look.crownName}`}>
+      {decided}/{total}
+    </span>
+    <span className={`mt-2 text-base font-bold uppercase ${look.crownSub}`}>{decided === total ? 'Đã đủ người đi tiếp' : 'Đã xác định'}</span>
+  </div>
+);
 
 /** One entrant: team (Pro: team name under the pair) or dancer, rounds won, and how their battle went. */
 const Slot: React.FC<{ slot: BracketSlot; pro: boolean; compact: boolean; look: (typeof LOOK)[BracketTheme]; style: React.CSSProperties }> = ({

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import * as battle from './battle';
 import { bracketLayout } from './bracketLayout';
 import { BattleMatch, Team2v2 } from './types';
+import { bracketOf, JUNGLE } from './format';
 
 const team = (n: number) =>
   ({
@@ -54,5 +55,30 @@ describe('bracketLayout', () => {
     const [first] = battle.seedProTop16(teams);
     const undone = battle.resetMatch(battle.forfeitMatch(first, 'red'));
     expect(undone).toMatchObject({ status: 'upcoming', winnerSide: null, forfeitSide: undefined });
+  });
+});
+
+describe('bracketLayout from the format (Jungle)', () => {
+  const dancer = (i: number) => ({ id: `n${i}`, name: `N${i}`, sbd: `N${i}`, category: 'newbie_1v1' }) as never;
+  const shape = (id: 'newbie_1v1' | 'mixed_2v2') => ({ stages: bracketOf(JUNGLE, id)!.stages, advanceLabel: 'Vào vòng 2vs2' });
+
+  test('1vs1 Top 16 has no final: it ends in the 8 who go on, no champion', () => {
+    const seeded = battle.seedFromPrelim(JUNGLE, 'newbie_1v1', Array.from({ length: 16 }, (_, i) => dancer(i + 1)));
+    const layout = bracketLayout(seeded, 'newbie_1v1', undefined, shape('newbie_1v1'));
+    expect(layout).toMatchObject({ stages: ['top16'], labels: ['Top 16', 'Vào vòng 2vs2'], advance: true });
+    expect(layout.columns.map((c) => c.length)).toEqual([16, 8]);
+    expect(layout.columns[1].every((s) => !s.side)).toBe(true);
+
+    const played = seeded.map((m, i) => (i < 3 ? battle.forfeitMatch(m, 'blue') : m));
+    const after = bracketLayout(played, 'newbie_1v1', undefined, shape('newbie_1v1'));
+    expect(after.columns[1].filter((s) => s.side).map((s) => s.side!.id)).toEqual(['n1', 'n2', 'n3']);
+    expect(after.champion).toBeUndefined();
+  });
+
+  test('2vs2 before the draw: an empty Top 8 / semi-final / final tree with the format names', () => {
+    const layout = bracketLayout([], 'mixed_2v2', undefined, shape('mixed_2v2'));
+    expect(layout.labels).toEqual(['Top 8', 'Bán kết', 'Chung kết']);
+    expect(layout.columns.map((c) => c.length)).toEqual([8, 4, 2]);
+    expect(layout.advance).toBeUndefined();
   });
 });
