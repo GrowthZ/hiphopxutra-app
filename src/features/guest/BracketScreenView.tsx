@@ -3,7 +3,8 @@ import { Maximize } from 'lucide-react';
 import { useTournament } from '../../state/TournamentContext';
 import { BracketId } from '../../domain/types';
 import { bracketOf } from '../../domain/format';
-import { bracketShape, FORMAT } from '../../services/tournamentFormat';
+import { bracketShape, CREDIT, FORMAT } from '../../services/tournamentFormat';
+import { CreditLine } from '../../shared/CreditLine';
 import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from './BracketTree';
 import { EVENT } from '../../services/branding';
@@ -130,9 +131,15 @@ export const BracketScreenView: React.FC<{ category?: BracketId; theme?: Bracket
             </div>
           )}
 
-          <p className={`absolute inset-x-0 bottom-2 text-center text-sm font-bold uppercase tracking-widest ${dark ? 'text-white/30' : 'text-zinc-400'}`}>
-            {[EVENT.byline, 'Cập nhật trực tiếp'].join(' · ')}
-          </p>
+          {CREDIT ? (
+            <CreditLine
+              className={`absolute inset-x-0 bottom-0 h-[30px] text-lg font-semibold ${dark ? 'bg-black/60 text-white/70' : 'bg-zinc-900 text-white/85'}`}
+            />
+          ) : (
+            <p className={`absolute inset-x-0 bottom-2 text-center text-sm font-bold uppercase tracking-widest ${dark ? 'text-white/30' : 'text-zinc-400'}`}>
+              {[EVENT.byline, 'Cập nhật trực tiếp'].join(' · ')}
+            </p>
+          )}
         </div>
       </div>
 

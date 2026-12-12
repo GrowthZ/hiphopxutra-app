@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { useTournament } from '../../state/TournamentContext';
 import { BracketId } from '../../domain/types';
 import { bracketOf, screenLabel } from '../../domain/format';
-import { bracketShape, FORMAT } from '../../services/tournamentFormat';
+import { bracketShape, CREDIT, FORMAT } from '../../services/tournamentFormat';
+import { CreditLine } from '../../shared/CreditLine';
 import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from '../guest/BracketTree';
 import { ArchFrame } from './ArchFrame';
@@ -75,11 +76,15 @@ export const ArchBracketView: React.FC<{ category: BracketId; theme?: BracketThe
         </div>
       )}
 
-      {/* Bottom band (hidden by the seated judges): event name only */}
+      {/* Bottom band (partly hidden by the seated judges): the credit line, else the event name */}
       <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: yFromBottom(HIDDEN), bottom: 0 }}>
-        <p className={`font-condensed text-[72px] font-black uppercase tracking-[0.35em] ${dark ? 'text-white/15' : 'text-zinc-300'}`}>
-          {EVENT.byline}
-        </p>
+        {CREDIT ? (
+          <CreditLine className={`h-full w-full font-condensed text-[64px] font-black ${dark ? 'text-white/45' : 'text-zinc-500'}`} />
+        ) : (
+          <p className={`font-condensed text-[72px] font-black uppercase tracking-[0.35em] ${dark ? 'text-white/15' : 'text-zinc-300'}`}>
+            {EVENT.byline}
+          </p>
+        )}
       </div>
     </ArchFrame>
   );

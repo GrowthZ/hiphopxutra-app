@@ -20,7 +20,8 @@ import {
   yFromBottom,
 } from './archLayout';
 import { isTeamMatch } from '../../domain/battle';
-import { FORMAT } from '../../services/tournamentFormat';
+import { CREDIT, FORMAT } from '../../services/tournamentFormat';
+import { CreditLine } from '../../shared/CreditLine';
 import { screenLabel } from '../../domain/format';
 import { EventBackdrop } from './EventBackdrop';
 
@@ -296,9 +297,13 @@ export const ArchBattleView: React.FC<{ winnerDelay?: number; championDelay?: nu
             </div>
           </div>
 
-          {/* Bottom band (hidden by the seated judges): event name only */}
+          {/* Bottom band (partly hidden by the seated judges): the credit line, else the event name */}
           <div style={box(0.05, 0.95, HIDDEN, 0)} className="flex items-center justify-center">
-            <p className="font-condensed text-[72px] font-black uppercase tracking-[0.35em] text-white/15">{EVENT.byline}</p>
+            {CREDIT ? (
+              <CreditLine className="h-full w-full font-condensed text-[64px] font-black text-white/45" />
+            ) : (
+              <p className="font-condensed text-[72px] font-black uppercase tracking-[0.35em] text-white/15">{EVENT.byline}</p>
+            )}
           </div>
 
           {/* Fanfare and confetti for the match winner; the result itself is shown in place above */}

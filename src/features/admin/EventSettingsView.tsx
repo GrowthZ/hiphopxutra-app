@@ -5,7 +5,9 @@ import { EVENT_ID, REHEARSAL_EVENT_ID, saveEventSettings } from '../../services/
 import { BASE_FORMAT, SETTINGS } from '../../services/tournamentFormat';
 import {
   applyFormatSettings,
+  DEFAULT_FOOTER_TEXT,
   DEFAULT_LIVE_LIMIT,
+  FOOTER_MAX,
   DEFAULT_MIN_SCORED_TO_SHOW,
   FormatSettings,
   LIMITS,
@@ -171,6 +173,49 @@ export const EventSettingsView: React.FC = () => {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="rounded-lg border border-zinc-200 bg-white p-4">
+        <h2 className="mb-1 font-condensed text-xl font-black uppercase">Dòng chữ chân trang</h2>
+        {row(
+          'Hiện dòng chữ',
+          'Dưới cùng trang khách (điện thoại), màn chiếu TV / LED 16:9, sơ đồ knockout và LED sân khấu.',
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-bold">
+            <input
+              type="checkbox"
+              checked={draft.footerEnabled ?? true}
+              disabled={busy}
+              onChange={(e) => set({ footerEnabled: e.target.checked })}
+              className="h-4 w-4 accent-zinc-900"
+            />
+            {(draft.footerEnabled ?? true) ? 'Có' : 'Không'}
+          </label>
+        )}
+        {row(
+          'Chữ chạy',
+          'Chạy từ phải sang trái liên tục; bỏ chọn để chữ đứng yên ở giữa.',
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-bold">
+            <input
+              type="checkbox"
+              checked={draft.footerMarquee ?? false}
+              disabled={busy || draft.footerEnabled === false}
+              onChange={(e) => set({ footerMarquee: e.target.checked })}
+              className="h-4 w-4 accent-zinc-900"
+            />
+            {(draft.footerMarquee ?? false) ? 'Chạy' : 'Đứng yên'}
+          </label>
+        )}
+        <label className="block space-y-1 border-t border-zinc-100 pt-3">
+          <span className="text-sm font-bold text-zinc-900">Nội dung</span>
+          <input
+            type="text"
+            maxLength={FOOTER_MAX}
+            value={draft.footerText ?? DEFAULT_FOOTER_TEXT}
+            disabled={busy || draft.footerEnabled === false}
+            onChange={(e) => set({ footerText: e.target.value })}
+            className="w-full rounded border border-zinc-300 bg-white px-3 py-2 text-sm disabled:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-amber-500"
+          />
+        </label>
       </section>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">

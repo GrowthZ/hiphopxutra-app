@@ -11,6 +11,7 @@ import { PrelimResultsView } from '../prelim/PrelimResultsView';
 import { BracketScreenView } from '../guest/BracketScreenView';
 import { ArchBracketView } from './ArchBracketView';
 import { ArchFrame } from './ArchFrame';
+import { CreditLine } from '../../shared/CreditLine';
 
 const CURSOR_HIDE_MS = 3000;
 
@@ -153,6 +154,11 @@ export const LedScreen: React.FC = () => {
             <BracketScreenView kiosk category={state.category} theme={state.bracketTheme ?? 'dark'} />
           ))}
       </div>
+
+      {/* Credit line on the 16:9 screen (the bracket scene draws its own; on the arch it sits in the bottom band) */}
+      {!IS_ARCH_LED && scene !== 'bracket' && (
+        <CreditLine className="fixed inset-x-0 bottom-0 z-[90] h-[4vh] bg-black/70 text-[2.2vh] font-semibold text-white/80" />
+      )}
 
       {!isOnline && (
         <div
