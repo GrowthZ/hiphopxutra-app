@@ -20,6 +20,7 @@
     "notices": "bun scripts/notices.ts"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.4.0",
     "canvas-confetti": "^1.9.4",
     "firebase": "^13.0.0",
     "lucide-react": "^0.546.0",
