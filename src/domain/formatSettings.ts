@@ -1,0 +1,100 @@
+import type { BracketFormat, StageFormat, TournamentFormat } from './format';
+import type { BracketId, RoundStage } from './types';
+
+// Event settings an admin changes from "Cấu hình giải" (stored in config/app, per event tree), laid over the
+// deployment's format preset. Pure: no React or Firebase.
+
+export const QUALIFY_OPTIONS = [8, 16, 32] as const;
+export type QualifyOption = (typeof QUALIFY_OPTIONS)[number];
+
+export interface FormatSettings {
+  /** Prelim qualifiers per category; the brackets are sized from it. */
+  qualify?: QualifyOption;
+  /** Provisional ranking shown before the results are announced (LED, TV, guest page). */
+  liveLimit?: number;
+  /** The provisional ranking shows once this many dancers of the category are fully scored. */
+  minScoredToShow?: number;
+  /** Judges may vote Draw (never in a tie-break round). */
+  drawVotes?: boolean;
+  /** Regulation rounds per bracket and stage. */
+  rounds?: Partial<Record<BracketId, Partial<Record<RoundStage, number>>>>;
+}
+
+export const DEFAULT_LIVE_LIMIT = 10;
+export const DEFAULT_MIN_SCORED_TO_SHOW = 10;
+export const LIMITS = { liveLimit: [1, 50], minScoredToShow: [0, 100], rounds: [1, 5] } as const;
+
+const SIZE: Record<RoundStage, number> = { top32: 32, top16: 16, top8: 8, top4: 4, final: 2 };
+const STAGE_OF_SIZE: Record<number, RoundStage> = { 32: 'top32', 16: 'top16', 8: 'top8', 4: 'top4', 2: 'final' };
+const FALLBACK_NAME: Record<RoundStage, string> = { top32: 'Top 32', top16: 'Top 16', top8: 'Top 8', top4: 'Bán kết', final: 'Chung kết' };
+
+const clampInt = (v: unknown, [min, max]: readonly [number, number]) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : undefined;
+
+/** Keeps only valid values (anything else falls back to the preset), so a bad document can't break the app. */
+export function sanitizeSettings(raw: unknown): FormatSettings {
+  if (!raw || typeof raw !== 'object') return {};
+  const r = raw as Record<string, unknown>;
+  const out: FormatSettings = {};
+  if (QUALIFY_OPTIONS.includes(r.qualify as QualifyOption)) out.qualify = r.qualify as QualifyOption;
+  const live = clampInt(r.liveLimit, LIMITS.liveLimit);
+  if (live !== undefined) out.liveLimit = live;
+  const min = clampInt(r.minScoredToShow, LIMITS.minScoredToShow);
+  if (min !== undefined) out.minScoredToShow = min;
+  if (typeof r.drawVotes === 'boolean') out.drawVotes = r.drawVotes;
+  if (r.rounds && typeof r.rounds === 'object') {
+    const rounds: FormatSettings['rounds'] = {};
+    for (const [bracket, stages] of Object.entries(r.rounds as Record<string, unknown>)) {
+      if (!stages || typeof stages !== 'object') continue;
+      const kept: Partial<Record<RoundStage, number>> = {};
+      for (const [stage, n] of Object.entries(stages as Record<string, unknown>)) {
+        const v = clampInt(n, LIMITS.rounds);
+        if (stage in SIZE && v !== undefined) kept[stage as RoundStage] = v;
+      }
+      if (Object.keys(kept).length) rounds[bracket as BracketId] = kept;
+    }
+    if (Object.keys(rounds).length) out.rounds = rounds;
+  }
+  return out;
+}
+
+/** The preset's prelim qualifiers (both categories share it in every preset). */
+export const presetQualify = (f: TournamentFormat) => Math.max(...f.categories.map((c) => c.qualify));
+
+/**
+ * A bracket's stages from `size` players (or teams) down to the final. Names and rounds come from the preset's own
+ * stage when it has it; a stage the preset never plays borrows the rounds of the preset's first stage.
+ */
+function stagesFrom(base: BracketFormat, size: number, rounds: Partial<Record<RoundStage, number>> = {}, only?: number): StageFormat[] {
+  const out: StageFormat[] = [];
+  for (let s = size; s >= 2 && (only === undefined || out.length < only); s /= 2) {
+    const stage = STAGE_OF_SIZE[s];
+    if (!stage) continue;
+    const own = base.stages.find((x) => x.stage === stage);
+    out.push({ stage, name: own?.name ?? FALLBACK_NAME[stage], rounds: rounds[stage] ?? own?.rounds ?? base.stages[0]?.rounds ?? 1 });
+  }
+  return out;
+}
+
+/**
+ * The format with the settings applied. Top N resizes every bracket the way the preset is built:
+ * - Xứ Trà: Newbie 1vs1 from Top N to the final; Pro pairs its Top N into N/2 teams, 2vs2 from there.
+ * - Jungle (mixed draw): one 1vs1 round per category (Top N), the N/2 + N/2 winners drawn into N/2 teams, 2vs2 on.
+ */
+export function applyFormatSettings(base: TournamentFormat, settings: FormatSettings = {}): TournamentFormat {
+  const q = settings.qualify ?? presetQualify(base);
+  const teams = q / 2;
+  const mixed = base.teamDraw.mixed;
+  const brackets = base.brackets.map((b): BracketFormat => {
+    const rounds = settings.rounds?.[b.id];
+    if (b.source === 'draw') return { ...b, stages: stagesFrom(b, teams, rounds) };
+    return { ...b, stages: stagesFrom(b, q, rounds, mixed ? 1 : undefined) };
+  });
+  return {
+    ...base,
+    categories: base.categories.map((c) => ({ ...c, qualify: q })),
+    brackets,
+    teamDraw: { ...base.teamDraw, teams },
+    drawVotes: settings.drawVotes ?? base.drawVotes,
+  };
+}

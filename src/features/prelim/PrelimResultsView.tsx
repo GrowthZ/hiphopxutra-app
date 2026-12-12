@@ -34,7 +34,7 @@ import {
 } from '../../shared/placeholderAssets';
 import confetti from 'canvas-confetti';
 import { EVENT } from '../../services/branding';
-import { QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, genderOf, titleOf } from '../../services/tournamentFormat';
+import { LIVE_LIMIT, QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, genderOf, titleOf } from '../../services/tournamentFormat';
 
 export const PrelimResultsView: React.FC = () => {
   const {
@@ -96,7 +96,7 @@ export const PrelimResultsView: React.FC = () => {
       return searchedDancers;
     }
     if (effectiveMode === 'top10') {
-      return searchedDancers.slice(0, 10);
+      return searchedDancers.slice(0, LIVE_LIMIT); // the provisional Top N of the event settings
     }
     if (effectiveMode === 'top15') {
       return searchedDancers.slice(0, 15);
@@ -254,9 +254,9 @@ export const PrelimResultsView: React.FC = () => {
                       ? 'bg-zinc-800 text-amber-400 font-black border border-amber-500/40'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
-                  title="Hiển thị Top 10 thí sinh dẫn đầu"
+                  title={`Hiển thị Top ${LIVE_LIMIT} thí sinh dẫn đầu`}
                 >
-                  Top 10
+                  Top {LIVE_LIMIT}
                 </button>
                 <button
                   onClick={() => {

@@ -24,7 +24,8 @@ export type ActiveViewType =
   | 'checkin'
   | 'judge_accounts'
   | 'staff_accounts'
-  | 'rehearsal';
+  | 'rehearsal'
+  | 'event_settings';
 
 // What the LED screen shows; written by admins at /admin/led, read by /led.
 export type StageSceneType = 'idle' | 'battle' | 'prelim_leaderboard' | 'bracket';

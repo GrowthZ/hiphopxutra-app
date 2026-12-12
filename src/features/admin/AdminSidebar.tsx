@@ -20,6 +20,7 @@ import {
   ExternalLink,
   Mic,
   FlaskConical,
+  SlidersHorizontal,
   Network,
   X,
 } from 'lucide-react';
@@ -104,6 +105,7 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
         { key: 'mc', view: 'mc', label: 'Màn MC', icon: Mic },
         { key: 'judge_accounts', view: 'judge_accounts', label: 'Tài khoản GK & MC', icon: KeyRound },
         { key: 'staff_accounts', view: 'staff_accounts', label: 'Người dùng BTC', icon: UserCog },
+        { key: 'event_settings', view: 'event_settings', label: 'Cấu hình thông số giải', icon: SlidersHorizontal },
         { key: 'rehearsal', view: 'rehearsal', label: 'Tổng duyệt (dữ liệu mẫu)', icon: FlaskConical },
         { key: 'storage', view: 'storage', label: 'Lưu trữ & Ảnh mẫu', icon: Cloud },
         { key: 'sheets', view: 'sheets', label: 'Google Sheets DB', icon: ShieldCheck },
