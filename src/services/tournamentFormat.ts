@@ -1,6 +1,6 @@
-import { categoryTitle, formatById, genderLabel } from '../domain/format';
+import { bracketOf, categoryTitle, formatById, genderLabel } from '../domain/format';
 import { applyFormatSettings, DEFAULT_LIVE_LIMIT, DEFAULT_MIN_SCORED_TO_SHOW, sanitizeSettings } from '../domain/formatSettings';
-import type { CategoryType } from '../domain/types';
+import type { BracketId, CategoryType } from '../domain/types';
 import { BOOT_SETTINGS } from './firestore';
 
 /** The preset this deployment runs: VITE_TOURNAMENT_FORMAT (`xu-tra` by default, `jungle`). */
@@ -36,3 +36,9 @@ export const PRELIM_JUDGES = FORMAT.panels.A.length;
 
 /** Every prelim judge, who all score a cut-off tie-break: 8 (Xứ Trà), 5 (Jungle). */
 export const PRELIM_ALL_JUDGES = FORMAT.panels.A.length + FORMAT.panels.B.length;
+
+/** A bracket's stages for the knockout tree; one that stops before a final (Jungle 1vs1) leads into the team draw. */
+export const bracketShape = (id: BracketId) => ({
+  stages: bracketOf(FORMAT, id)?.stages ?? [],
+  advanceLabel: FORMAT.teamDraw.mixed ? `Vào vòng ${bracketOf(FORMAT, FORMAT.teamDraw.bracket)?.label ?? '2vs2'}` : 'Đi tiếp',
+});

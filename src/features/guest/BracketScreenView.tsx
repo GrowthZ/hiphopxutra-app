@@ -3,7 +3,7 @@ import { Maximize } from 'lucide-react';
 import { useTournament } from '../../state/TournamentContext';
 import { BracketId } from '../../domain/types';
 import { bracketOf } from '../../domain/format';
-import { FORMAT } from '../../services/tournamentFormat';
+import { bracketShape, FORMAT } from '../../services/tournamentFormat';
 import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from './BracketTree';
 import { EVENT } from '../../services/branding';
@@ -67,7 +67,7 @@ export const BracketScreenView: React.FC<{ category?: BracketId; theme?: Bracket
   const category = fixedCategory ?? picked;
   const { scale, scrolls } = useFit();
   const idle = useIdle();
-  const layout = useMemo(() => bracketLayout(matches, category, activeMatchId), [matches, category, activeMatchId]);
+  const layout = useMemo(() => bracketLayout(matches, category, activeMatchId, bracketShape(category)), [matches, category, activeMatchId]);
   const dark = theme === 'dark';
 
   return (
@@ -109,7 +109,7 @@ export const BracketScreenView: React.FC<{ category?: BracketId; theme?: Bracket
                     role="tab"
                     aria-selected={category === id}
                     onClick={() => setPicked(id)}
-                    className={`rounded-xl px-8 py-3 font-condensed text-4xl font-black uppercase cursor-pointer ${
+                    className={`whitespace-nowrap rounded-xl py-3 font-condensed font-black uppercase cursor-pointer ${CATEGORIES.length > 2 ? 'px-5 text-3xl' : 'px-8 text-4xl'} ${
                       category === id ? (dark ? 'bg-white text-zinc-950' : 'bg-zinc-900 text-white') : dark ? 'text-white/50' : 'text-zinc-500'
                     }`}
                   >

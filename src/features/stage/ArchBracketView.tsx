@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useTournament } from '../../state/TournamentContext';
 import { BracketId } from '../../domain/types';
 import { bracketOf, screenLabel } from '../../domain/format';
-import { FORMAT } from '../../services/tournamentFormat';
+import { bracketShape, FORMAT } from '../../services/tournamentFormat';
 import { bracketLayout } from '../../domain/bracketLayout';
 import { BracketTheme, BracketTree } from '../guest/BracketTree';
 import { ArchFrame } from './ArchFrame';
@@ -22,7 +22,7 @@ const CHAMPION_TOP = yFromBottom(0.775); // in the tower, under the title
 
 export const ArchBracketView: React.FC<{ category: BracketId; theme?: BracketTheme }> = ({ category, theme = 'dark' }) => {
   const { matches, activeMatchId } = useTournament();
-  const layout = useMemo(() => bracketLayout(matches, category, activeMatchId), [matches, category, activeMatchId]);
+  const layout = useMemo(() => bracketLayout(matches, category, activeMatchId, bracketShape(category)), [matches, category, activeMatchId]);
   const dark = theme === 'dark';
   const width = ARCH_WIDTH - 2 * LEFT;
 
