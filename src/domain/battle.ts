@@ -1,5 +1,5 @@
 import { BattleMatch, BattleRound, BattleSide, BracketId, CategoryType, Dancer, Team2v2 } from './types';
-import { createInitialMatch } from './seed';
+import { createInitialMatch, shuffled } from './seed';
 import { TournamentFormat, XU_TRA, bracketOf } from './format';
 
 // Battle rules as pure functions: no React, no Firebase, no sound. TournamentContext applies the returned
@@ -252,6 +252,33 @@ export function seedFromPrelim(format: TournamentFormat, category: CategoryType,
   return Array.from({ length: Math.floor(n / 2) }, (_, m) =>
     createInitialMatch(category, first.stage, m + 1, dancerSide(ranked[m]), dancerSide(ranked[n - 1 - m]), format)
   );
+}
+
+/** A category's first stage from pairs chosen by hand or drawn at random: pair k is match k (red, blue). */
+export function seedPairs(format: TournamentFormat, category: CategoryType, pairs: [Dancer, Dancer][]): BattleMatch[] {
+  const first = bracketOf(format, category)?.stages[0];
+  if (!first) return [];
+  return pairs.map(([red, blue], m) => createInitialMatch(category, first.stage, m + 1, dancerSide(red), dancerSide(blue), format));
+}
+
+/** Pairs in ranking order (1 vs N, 2 vs N-1, ...), as seedFromPrelim plays them. */
+export const rankedPairs = <T,>(ranked: T[]): [T, T][] =>
+  Array.from({ length: Math.floor(ranked.length / 2) }, (_, m) => [ranked[m], ranked[ranked.length - 1 - m]]);
+
+/** Random pairs: the list shuffled, then 1st vs 2nd, 3rd vs 4th, ... */
+export const randomPairs = <T,>(list: T[], rnd: () => number = Math.random): [T, T][] => {
+  const s = shuffled(list, rnd);
+  return Array.from({ length: Math.floor(s.length / 2) }, (_, m) => [s[2 * m], s[2 * m + 1]]);
+};
+
+/**
+ * The first stage of a bracket can still be re-paired: it exists and none of its battles has a vote, an announced
+ * round or a result.
+ */
+export function firstStageOpen(format: TournamentFormat, matches: BattleMatch[], bracket: BracketId): boolean {
+  const first = bracketOf(format, bracket)?.stages[0];
+  const round = first ? stageMatches(matches, bracket, first.stage) : [];
+  return round.length > 0 && round.every(notStarted);
 }
 
 /** Newbie Top 32 (Xứ Trà): seed 1 vs 32, 2 vs 31, ... (16 matches). */

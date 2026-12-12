@@ -101,13 +101,23 @@ function generateDancers(category: 'newbie_1v1' | 'pro_2v2', names: string[]): D
 export const INITIAL_NEWBIE_DANCERS = generateDancers('newbie_1v1', NEWBIE_NAMES);
 export const INITIAL_PRO_DANCERS = generateDancers('pro_2v2', PRO_NAMES);
 
-// Helper to generate 16 pairs for Pro 2vs2 from Top 32
-export function generateRandomTeams(top32Dancers: Dancer[]): Team2v2[] {
-  const shuffled = [...top32Dancers.slice(0, 32)].sort(() => Math.random() - 0.5);
+/** Fisher-Yates shuffle (an unbiased random order). */
+export function shuffled<T>(list: T[], rnd: () => number = Math.random): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** The qualifiers given (Top 32 by default: 16 teams) shuffled into teams of two. */
+export function generateRandomTeams(qualifiers: Dancer[]): Team2v2[] {
+  const shuffledList = shuffled(qualifiers.slice(0, 32));
   const teams: Team2v2[] = [];
-  for (let i = 0; i < 16; i++) {
-    const d1 = shuffled[i * 2];
-    const d2 = shuffled[i * 2 + 1];
+  for (let i = 0; i < Math.floor(shuffledList.length / 2); i++) {
+    const d1 = shuffledList[i * 2];
+    const d2 = shuffledList[i * 2 + 1];
     teams.push({
       id: `team-${i + 1}`,
       teamNumber: i + 1,
