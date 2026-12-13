@@ -23,8 +23,27 @@ const halfBodies = (dancers: (Dancer | undefined)[]) => {
  * `overlapClassName` how far the second cut-out tucks behind the first.
  */
 export const TeamPhoto: React.FC<
-  Props & { className: string; boxClassName: string; cutoutClassName?: string; overlapClassName?: string; anchor?: 'top' | 'bottom' }
-> = ({ photoUrl, dancers, placeholder, alt = '', className, boxClassName, cutoutClassName = '', overlapClassName = '-ml-[16%]', anchor = 'bottom' }) => {
+  Props & {
+    className: string;
+    boxClassName: string;
+    cutoutClassName?: string;
+    overlapClassName?: string;
+    /** Cap on each cut-out's width (default: 58% of the box). */
+    cutoutSizeClassName?: string;
+    anchor?: 'top' | 'bottom';
+  }
+> = ({
+  photoUrl,
+  dancers,
+  placeholder,
+  alt = '',
+  className,
+  boxClassName,
+  cutoutClassName = '',
+  overlapClassName = '-ml-[16%]',
+  cutoutSizeClassName = 'max-w-[58%]',
+  anchor = 'bottom',
+}) => {
   const pair = photoUrl ? null : halfBodies(dancers);
   if (!pair) return <img src={photoUrl || placeholder} alt={alt} className={className} />;
   return (
@@ -34,7 +53,7 @@ export const TeamPhoto: React.FC<
           key={i} // the two members may share a photo
           src={url}
           alt=""
-          className={`h-full w-auto min-w-0 max-w-[58%] object-contain ${anchor === 'top' ? 'object-top' : 'object-bottom'} ${i === 1 ? overlapClassName : ''} ${cutoutClassName}`}
+          className={`h-full w-auto min-w-0 ${cutoutSizeClassName} object-contain ${anchor === 'top' ? 'object-top' : 'object-bottom'} ${i === 1 ? overlapClassName : ''} ${cutoutClassName}`}
         />
       ))}
     </div>

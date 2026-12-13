@@ -44,6 +44,9 @@ const GRID_TOP = 690; // judge names, then one row per round
 // "Bảng phiếu giám khảo ở giữa" (event settings): the table moves between the photos, in place of VS and the round,
 // above the score boxes (top 445), for a stage where a DJ booth hides the bottom of the screen.
 const CENTER_GRID = { top: 156, left: 560, right: 560 };
+// 2vs2 photos beside a centred judge table: two 400x533 cut-outs, the second 160px over the first, in a 640px box
+// from 30px past the screen edge (the cut-outs have empty sides), so the second ends before x 560.
+const CENTER_TEAM = { height: 533, inset: -30, overlap: "-ml-[160px]" };
 const PHOTO_TOP = 115; // 2vs2: just under the category / stage labels
 const SOLO_PHOTO_TOP = 85; // 1vs1: a little higher (the cut-outs have headroom above the hair)
 
@@ -515,10 +518,21 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({
 
   // 1vs1: a 3:4 half-body 465x620, centred in its corner, so head to arms sit above the name bar (555) and only the
   // waist goes behind the bar and the judge table.
-  const photoTop = isTeamMatch(match) ? PHOTO_TOP : SOLO_PHOTO_TOP;
-  const photoBox = isTeamMatch(match)
-    ? "bottom-[275px] w-[860px]"
-    : "h-[620px] w-[600px]";
+  // 2vs2 with the judge table in the centre (it starts at x 560): the pair stands closer, smaller, pushed to the
+  // outer edge and standing on the name bar, so the second member never goes behind the table.
+  const team = isTeamMatch(match);
+  const teamCenter = team && center;
+  const photoTop = teamCenter
+    ? 1080 - 275 - CENTER_TEAM.height
+    : team
+      ? PHOTO_TOP
+      : SOLO_PHOTO_TOP;
+  const photoBox = teamCenter
+    ? "h-[533px] w-[640px]"
+    : team
+      ? "bottom-[275px] w-[860px]"
+      : "h-[620px] w-[600px]";
+  const photoInset = teamCenter ? CENTER_TEAM.inset : 20;
 
   const photo = (side: BattleSide, color: "red" | "blue") => {
     const shadow = `${p.photoShadow} ${
@@ -536,6 +550,10 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({
         boxClassName="h-full w-full"
         anchor="top"
         cutoutClassName={shadow}
+        {...(teamCenter && {
+          overlapClassName: CENTER_TEAM.overlap,
+          cutoutSizeClassName: "max-w-none",
+        })}
       />
     ) : (
       <img
@@ -628,15 +646,15 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({
             Both hang from the top of their box, so the heads sit just under the labels whatever the photo's shape */}
         <div
           key={`rp-${entranceKey}`}
-          style={{ top: photoTop }}
-          className={`absolute left-[20px] ${photoBox} transition-all duration-700 ${dim("red")} ${isEntranceActive ? "animate-entrance-left" : ""}`}
+          style={{ top: photoTop, left: photoInset }}
+          className={`absolute ${photoBox} transition-all duration-700 ${dim("red")} ${isEntranceActive ? "animate-entrance-left" : ""}`}
         >
           {photo(match.sideRed, "red")}
         </div>
         <div
           key={`bp-${entranceKey}`}
-          style={{ top: photoTop }}
-          className={`absolute right-[20px] ${photoBox} transition-all duration-700 ${dim("blue")} ${isEntranceActive ? "animate-entrance-right" : ""}`}
+          style={{ top: photoTop, right: photoInset }}
+          className={`absolute ${photoBox} transition-all duration-700 ${dim("blue")} ${isEntranceActive ? "animate-entrance-right" : ""}`}
         >
           {photo(match.sideBlue, "blue")}
         </div>
