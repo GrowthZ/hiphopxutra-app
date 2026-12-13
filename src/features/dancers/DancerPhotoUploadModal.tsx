@@ -93,7 +93,7 @@ export const DancerPhotoUploadModal: React.FC<DancerPhotoUploadModalProps> = ({ 
       (r) => {
         if (run !== cutRun.current) return;
         setFile(r.file);
-        setBgNote(r.alreadyCut ? 'Ảnh đã tách nền sẵn, giữ nguyên.' : 'Đã xoá nền. Kiểm tra viền tóc, tay; nếu chưa ổn, bỏ tích để dùng ảnh gốc.');
+        setBgNote(r.alreadyCut ? 'Ảnh đã tách nền sẵn: chỉ căn lại khung (đầu sát mép trên, cùng cỡ với các thí sinh khác).' : 'Đã xoá nền và căn khung cùng cỡ. Kiểm tra viền tóc, tay; nếu chưa ổn, bỏ tích để dùng ảnh gốc.');
       },
       (err: Error) => {
         if (run !== cutRun.current) return;

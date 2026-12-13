@@ -122,6 +122,56 @@ test('cut-out photos keep their transparent background (WebP, and PNG on Safari)
   expect((await fetch(result.safariUrl)).headers.get('content-type')).toBe('image/png');
 });
 
+test('cut-out half-body photos are re-framed alike: head at the same height, same size, whatever the headroom', async ({ page }) => {
+  await signInAdmin(page);
+  const result = await page.evaluate(async () => {
+    // @ts-expect-error served by the Vite dev server, not resolvable by tsc
+    const media: typeof import('../src/services/media') = await import('/src/services/media.ts');
+    // @ts-expect-error served by the Vite dev server, not resolvable by tsc
+    const bg: typeof import('../src/services/backgroundRemoval') = await import('/src/services/backgroundRemoval.ts');
+    // Already cut out (no model needed): a person 600×1100 with lots of space above, and the same pose
+    // framed tight in a smaller, wider photo.
+    const cutout = async (w: number, h: number, person: [number, number, number, number]) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(...person);
+      const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'));
+      return new File([blob], 'cut.png', { type: 'image/png' });
+    };
+    const measure = async (url: string) => {
+      const bitmap = await createImageBitmap(await (await fetch(url)).blob());
+      const c = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+      c.drawImage(bitmap, 0, 0);
+      const { data } = c.getImageData(0, 0, bitmap.width, bitmap.height);
+      const opaque = (y: number) => {
+        for (let x = 0; x < bitmap.width; x++) if (data[(y * bitmap.width + x) * 4 + 3] >= 128) return true;
+        return false;
+      };
+      let top = 0;
+      while (top < bitmap.height && !opaque(top)) top++;
+      let bottom = bitmap.height - 1;
+      while (bottom > 0 && !opaque(bottom)) bottom--;
+      return { size: [bitmap.width, bitmap.height], top, bottom };
+    };
+    const out = [];
+    for (const [i, photo] of [await cutout(1200, 2400, [300, 1300, 600, 1100]), await cutout(900, 800, [300, 40, 300, 550])].entries()) {
+      const { file, alreadyCut } = await bg.removeBackground(photo);
+      const urls = await media.uploadDancerPhotos(file, `e2e-framed-${i}`, { x: 30, y: 5, width: 40, height: 30 });
+      out.push({ alreadyCut, ...(await measure(urls.halfBodyUrl!)) });
+    }
+    return out;
+  });
+  for (const r of result) {
+    expect(r.alreadyCut).toBe(true);
+    expect(r.size).toEqual([1080, 1440]);
+    expect(Math.abs(r.top - Math.round(1440 * 0.04))).toBeLessThanOrEqual(2); // head just under the top
+    expect(r.bottom).toBeGreaterThanOrEqual(1436); // down to the bottom edge
+  }
+});
+
 test('Worker refuses non-admins and mislabelled files; dancer editors and check-in staff only into dancers/', async () => {
   const admin = await idToken('uploader@btc.sars20.firebaseapp.com', 'secret-1');
   const desk = await idToken('desk@btc.sars20.firebaseapp.com', 'secret-2');

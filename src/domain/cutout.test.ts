@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from 'bun:test';
-import { alphaOf, applyMask, hasTransparentPixel } from './cutout';
+import { alphaOf, applyMask, Box, frameHalfBody, hasTransparentPixel, HEADROOM, subjectBounds } from './cutout';
 
 describe('cut-out alpha from the segmentation mask', () => {
   test('sure background is see-through, sure person is opaque, a soft ramp between', () => {
@@ -21,5 +21,41 @@ describe('cut-out alpha from the segmentation mask', () => {
   test('an already transparent photo is detected (no second pass)', () => {
     expect(hasTransparentPixel(new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 255]))).toBe(false);
     expect(hasTransparentPixel(new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 0]))).toBe(true);
+  });
+});
+
+describe('framing a cut-out half-body photo', () => {
+  /** A w×h RGBA image, transparent except the given opaque rectangle (plus optional stray pixels). */
+  const image = (w: number, h: number, box: Box, specks: [number, number][] = []) => {
+    const px = new Uint8ClampedArray(w * h * 4);
+    for (let y = box.y; y < box.y + box.height; y++) for (let x = box.x; x < box.x + box.width; x++) px[(y * w + x) * 4 + 3] = 255;
+    for (const [x, y] of specks) px[(y * w + x) * 4 + 3] = 255;
+    return px;
+  };
+
+  test('finds the person and ignores stray specks', () => {
+    const px = image(100, 200, { x: 30, y: 60, width: 40, height: 140 }, [[2, 2], [97, 5]]);
+    expect(subjectBounds(px, 100, 200)).toEqual({ x: 30, y: 60, width: 40, height: 140 });
+    expect(subjectBounds(new Uint8ClampedArray(10 * 10 * 4), 10, 10)).toBeNull();
+  });
+
+  test('the head lands at the same place whatever the headroom of the photo', () => {
+    const frame = { width: 1080, height: 1440 };
+    // Same person, one with a lot of empty space above the head, one tightly framed, different photo sizes.
+    const roomy = frameHalfBody({ x: 300, y: 900, width: 600, height: 1100 }, frame);
+    const tight = frameHalfBody({ x: 50, y: 10, width: 300, height: 550 }, frame);
+    for (const f of [roomy, tight]) {
+      expect(f.y).toBeCloseTo(1440 * HEADROOM);
+      expect(f.y + f.height).toBeCloseTo(1440); // fills down to the bottom (the waist)
+      expect(f.x + f.width / 2).toBeCloseTo(540); // centred
+    }
+    expect(roomy.width).toBeCloseTo(tight.width, 0);
+  });
+
+  test('a very wide pose is fitted to the width instead, head still at the top', () => {
+    const f = frameHalfBody({ x: 0, y: 0, width: 2000, height: 1000 }, { width: 1080, height: 1440 });
+    expect(f.width).toBeCloseTo(1080 * 0.96);
+    expect(f.y).toBeCloseTo(1440 * HEADROOM);
+    expect(f.y + f.height).toBeLessThan(1440);
   });
 });

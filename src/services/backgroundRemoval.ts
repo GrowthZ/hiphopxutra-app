@@ -1,6 +1,6 @@
 import type { ImageSegmenter } from '@mediapipe/tasks-vision';
-import { applyMask, hasTransparentPixel } from '../domain/cutout';
-import { loadImage } from './media';
+import { applyMask, frameHalfBody, hasTransparentPixel, subjectBounds } from '../domain/cutout';
+import { loadImage, SIZES } from './media';
 
 // "Xoá nền" when a dancer's photo is uploaded: MediaPipe's person segmentation (Apache 2.0) runs in the browser,
 // so the photo never leaves the device. The library (and its ~16MB model) loads only the first time it is used.
@@ -32,11 +32,15 @@ function getSegmenter(): Promise<ImageSegmenter> {
 
 export interface CutoutResult {
   file: File;
-  /** The photo was already see-through: returned as it is. */
+  /** The photo was already see-through: only re-framed, not cut again. */
   alreadyCut: boolean;
 }
 
-/** The photo with its background made transparent, as a PNG the size of the photo (at most 1600px a side). */
+/**
+ * The photo with its background made transparent, re-framed as a 1080×1440 PNG: cropped to the person, head a fixed
+ * distance from the top, filling the height (see frameHalfBody). Every dancer then stands the same on the battle LED,
+ * whatever the headroom or shape of the original photo.
+ */
 export async function removeBackground(source: File): Promise<CutoutResult> {
   const img = await loadImage(source);
   const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
@@ -47,7 +51,8 @@ export async function removeBackground(source: File): Promise<CutoutResult> {
   if (!ctx) throw new Error('Trình duyệt không hỗ trợ canvas.');
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   const photo = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  if (hasTransparentPixel(photo.data)) return { file: source, alreadyCut: true };
+  const name = source.name.replace(/\.[^.]+$/, '') + '-xoa-nen.png';
+  if (hasTransparentPixel(photo.data)) return { file: await framed(photo, name), alreadyCut: true };
 
   let model: ImageSegmenter;
   try {
@@ -65,13 +70,31 @@ export async function removeBackground(source: File): Promise<CutoutResult> {
   } finally {
     result.close();
   }
-  ctx.putImageData(photo, 0, 0);
+  return { file: await framed(photo, name), alreadyCut: false };
+}
+
+/** The cut-out person on a transparent half-body frame (SIZES.halfBody), as a PNG file. */
+async function framed(photo: ImageData, name: string): Promise<File> {
+  const bounds = subjectBounds(photo.data, photo.width, photo.height);
+  if (!bounds) throw new Error('Không nhận ra người trong ảnh.');
+  const cut = document.createElement('canvas');
+  cut.width = photo.width;
+  cut.height = photo.height;
+  cut.getContext('2d')!.putImageData(photo, 0, 0);
+
+  const frame = document.createElement('canvas');
+  frame.width = SIZES.halfBody.width;
+  frame.height = SIZES.halfBody.height;
+  const ctx = frame.getContext('2d');
+  if (!ctx) throw new Error('Trình duyệt không hỗ trợ canvas.');
+  ctx.imageSmoothingQuality = 'high';
+  const to = frameHalfBody(bounds, frame);
+  ctx.drawImage(cut, bounds.x, bounds.y, bounds.width, bounds.height, to.x, to.y, to.width, to.height);
 
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Không tạo được ảnh đã xoá nền.'))), 'image/png')
+    frame.toBlob((b) => (b ? resolve(b) : reject(new Error('Không tạo được ảnh đã xoá nền.'))), 'image/png')
   );
-  const name = source.name.replace(/\.[^.]+$/, '') + '-xoa-nen.png';
-  return { file: new File([blob], name, { type: 'image/png' }), alreadyCut: false };
+  return new File([blob], name, { type: 'image/png' });
 }
 
 /** Bilinear resize of a mask to the photo's size (when the model hands back a smaller one). */

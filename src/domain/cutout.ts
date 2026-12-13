@@ -22,3 +22,59 @@ export function hasTransparentPixel(pixels: Uint8ClampedArray): boolean {
   for (let i = 3; i < pixels.length; i += 4) if (pixels[i] < 250) return true;
   return false;
 }
+
+// ---------- Framing a cut-out half-body photo ----------
+// A phone photo has its own aspect ratio and some empty space above the head. On the battle LED the photo hangs from
+// the top of a fixed 3:4 box, so without framing every dancer would stand at a different height and size. A cut-out
+// is therefore re-framed: cropped to the person, scaled so the person fills the frame's height below a fixed headroom
+// (narrower if the person is very wide), centred, on a transparent 3:4 canvas.
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Share of the frame's height left above the head. */
+export const HEADROOM = 0.04;
+/** A row or column needs this many opaque pixels (or 0.5% of its length) to count: stray specks don't. */
+const MIN_RUN = 3;
+
+/**
+ * The person's bounding box in an RGBA cut-out: rows and columns with enough pixels at least half opaque.
+ * null when there is no person (a fully transparent image).
+ */
+export function subjectBounds(pixels: Uint8ClampedArray, width: number, height: number): Box | null {
+  const rows = new Uint32Array(height);
+  const cols = new Uint32Array(width);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] >= 128) {
+        rows[y]++;
+        cols[x]++;
+      }
+    }
+  }
+  const rowMin = Math.max(MIN_RUN, Math.round(width * 0.005));
+  const colMin = Math.max(MIN_RUN, Math.round(height * 0.005));
+  const first = (a: Uint32Array, min: number) => a.findIndex((n) => n >= min);
+  const last = (a: Uint32Array, min: number) => a.length - 1 - [...a].reverse().findIndex((n) => n >= min);
+  const top = first(rows, rowMin);
+  const left = first(cols, colMin);
+  if (top < 0 || left < 0) return null;
+  const bottom = last(rows, rowMin);
+  const right = last(cols, colMin);
+  return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+}
+
+/**
+ * Where to draw the person (`bounds` of the source) on a `frame`-sized canvas: the head `headroom` below the top,
+ * filling the rest of the height, or the frame's width (96%) for a very wide pose; centred across.
+ */
+export function frameHalfBody(bounds: Box, frame: { width: number; height: number }, headroom = HEADROOM): Box {
+  const scale = Math.min((frame.height * (1 - headroom)) / bounds.height, (frame.width * 0.96) / bounds.width);
+  const width = bounds.width * scale;
+  const height = bounds.height * scale;
+  return { x: (frame.width - width) / 2, y: frame.height * headroom, width, height };
+}
