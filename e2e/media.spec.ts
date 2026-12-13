@@ -162,14 +162,27 @@ test('cut-out half-body photos are re-framed alike: head at the same height, sam
       const urls = await media.uploadDancerPhotos(file, `e2e-framed-${i}`, { x: 30, y: 5, width: 40, height: 30 });
       out.push({ alreadyCut, ...(await measure(urls.halfBodyUrl!)) });
     }
-    return out;
+    // A photo uploaded before framing existed (headroom kept), re-done from its URL: framed, avatar still on the head.
+    const old = await media.uploadDancerPhotos(await cutout(1200, 2400, [300, 1300, 600, 1100]), 'e2e-old', {
+      x: 37.5,
+      y: 54.17,
+      width: 25,
+      height: 12.5,
+    });
+    const redone = await bg.redoDancerPhoto(old.halfBodyUrl!, 'e2e-old', { x: 37.5, y: 54.17, width: 25, height: 12.5 });
+    return { out, redone: { ...(await measure(redone.halfBodyUrl)), crop: redone.avatarCrop } };
   });
-  for (const r of result) {
-    expect(r.alreadyCut).toBe(true);
+  for (const r of [...result.out, result.redone]) {
     expect(r.size).toEqual([1080, 1440]);
     expect(Math.abs(r.top - Math.round(1440 * 0.04))).toBeLessThanOrEqual(2); // head just under the top
     expect(r.bottom).toBeGreaterThanOrEqual(1436); // down to the bottom edge
   }
+  for (const r of result.out) expect(r.alreadyCut).toBe(true);
+  // The avatar square moved with the person: now at the top of the frame, centred, still square in pixels.
+  const { crop } = result.redone;
+  expect(Math.abs((crop.y / 100) * 1440 - 1440 * 0.04)).toBeLessThan(3);
+  expect(Math.abs(((crop.x + crop.width / 2) / 100) * 1080 - 540)).toBeLessThan(3);
+  expect(Math.abs((crop.width / 100) * 1080 - (crop.height / 100) * 1440)).toBeLessThan(2);
 });
 
 test('Worker refuses non-admins and mislabelled files; dancer editors and check-in staff only into dancers/', async () => {

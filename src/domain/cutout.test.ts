@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from 'bun:test';
-import { alphaOf, applyMask, Box, frameHalfBody, hasTransparentPixel, HEADROOM, subjectBounds } from './cutout';
+import { alphaOf, applyMask, Box, frameHalfBody, hasTransparentPixel, HEADROOM, moveCrop, subjectBounds } from './cutout';
 
 describe('cut-out alpha from the segmentation mask', () => {
   test('sure background is see-through, sure person is opaque, a soft ramp between', () => {
@@ -57,5 +57,22 @@ describe('framing a cut-out half-body photo', () => {
     expect(f.width).toBeCloseTo(1080 * 0.96);
     expect(f.y).toBeCloseTo(1440 * HEADROOM);
     expect(f.y + f.height).toBeLessThan(1440);
+  });
+});
+
+describe('moving the avatar crop onto the re-framed photo', () => {
+  test('the same part of the person, still square', () => {
+    const source = { width: 1200, height: 2400 };
+    const frame = { width: 1080, height: 1440 };
+    const bounds = { x: 300, y: 1300, width: 600, height: 1100 };
+    const to = frameHalfBody(bounds, frame);
+    // The face: a 300px square at the top of the person, in % of the source.
+    const crop = { x: (450 / 1200) * 100, y: (1300 / 2400) * 100, width: (300 / 1200) * 100, height: (300 / 2400) * 100 };
+    const moved = moveCrop(crop, source, bounds, to, frame);
+    const k = to.width / bounds.width;
+    expect((moved.y / 100) * 1440).toBeCloseTo(to.y); // top of the head
+    expect((moved.x / 100) * 1080 + ((moved.width / 100) * 1080) / 2).toBeCloseTo(540); // centred like the person
+    expect((moved.width / 100) * 1080).toBeCloseTo(300 * k);
+    expect((moved.width / 100) * 1080).toBeCloseTo((moved.height / 100) * 1440); // square in pixels
   });
 });

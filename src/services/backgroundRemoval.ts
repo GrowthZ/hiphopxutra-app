@@ -1,6 +1,6 @@
 import type { ImageSegmenter } from '@mediapipe/tasks-vision';
-import { applyMask, frameHalfBody, hasTransparentPixel, subjectBounds } from '../domain/cutout';
-import { loadImage, SIZES } from './media';
+import { applyMask, frameHalfBody, hasTransparentPixel, moveCrop, subjectBounds } from '../domain/cutout';
+import { CropArea, loadImage, SIZES, uploadDancerPhotos } from './media';
 
 // "Xoá nền" when a dancer's photo is uploaded: MediaPipe's person segmentation (Apache 2.0) runs in the browser,
 // so the photo never leaves the device. The library (and its ~16MB model) loads only the first time it is used.
@@ -34,6 +34,8 @@ export interface CutoutResult {
   file: File;
   /** The photo was already see-through: only re-framed, not cut again. */
   alreadyCut: boolean;
+  /** A crop in % of the source photo (the avatar circle), moved onto the re-framed photo. */
+  moveCrop: (crop: CropArea) => CropArea;
 }
 
 /**
@@ -52,7 +54,7 @@ export async function removeBackground(source: File): Promise<CutoutResult> {
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   const photo = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const name = source.name.replace(/\.[^.]+$/, '') + '-xoa-nen.png';
-  if (hasTransparentPixel(photo.data)) return { file: await framed(photo, name), alreadyCut: true };
+  if (hasTransparentPixel(photo.data)) return { ...(await framed(photo, name)), alreadyCut: true };
 
   let model: ImageSegmenter;
   try {
@@ -70,11 +72,11 @@ export async function removeBackground(source: File): Promise<CutoutResult> {
   } finally {
     result.close();
   }
-  return { file: await framed(photo, name), alreadyCut: false };
+  return { ...(await framed(photo, name)), alreadyCut: false };
 }
 
 /** The cut-out person on a transparent half-body frame (SIZES.halfBody), as a PNG file. */
-async function framed(photo: ImageData, name: string): Promise<File> {
+async function framed(photo: ImageData, name: string): Promise<Pick<CutoutResult, 'file' | 'moveCrop'>> {
   const bounds = subjectBounds(photo.data, photo.width, photo.height);
   if (!bounds) throw new Error('Không nhận ra người trong ảnh.');
   const cut = document.createElement('canvas');
@@ -94,7 +96,27 @@ async function framed(photo: ImageData, name: string): Promise<File> {
   const blob = await new Promise<Blob>((resolve, reject) =>
     frame.toBlob((b) => (b ? resolve(b) : reject(new Error('Không tạo được ảnh đã xoá nền.'))), 'image/png')
   );
-  return new File([blob], name, { type: 'image/png' });
+  return {
+    file: new File([blob], name, { type: 'image/png' }),
+    moveCrop: (crop) => moveCrop(crop, photo, bounds, to, frame),
+  };
+}
+
+/** Avatar circle for a photo with no crop saved: the head, at the top centre of a re-framed photo. */
+const DEFAULT_CROP: CropArea = { x: 30, y: 1, width: 40, height: 30 };
+
+/**
+ * An already uploaded dancer photo, cut out and re-framed again (see removeBackground), with a new avatar from the
+ * same part of the person. Returns what to save on the dancer.
+ */
+export async function redoDancerPhoto(halfBodyUrl: string, name: string, avatarCrop?: CropArea) {
+  const res = await fetch(halfBodyUrl);
+  if (!res.ok) throw new Error(`Không tải được ảnh cũ (mã ${res.status}).`);
+  const blob = await res.blob();
+  const cut = await removeBackground(new File([blob], `${name}.${blob.type.split('/')[1] || 'png'}`, { type: blob.type }));
+  const crop = avatarCrop ? cut.moveCrop(avatarCrop) : DEFAULT_CROP;
+  const urls = await uploadDancerPhotos(cut.file, name, crop, true);
+  return { halfBodyUrl: urls.halfBodyUrl!, avatarUrl: urls.avatarUrl, avatarCrop: crop };
 }
 
 /** Bilinear resize of a mask to the photo's size (when the model hands back a smaller one). */

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Cloud, CloudUpload, TriangleAlert } from 'lucide-react';
 import { useTournament } from '../../state/TournamentContext';
 import { isInlineImage, MEDIA_URL, SIZES, uploadPhoto } from '../../services/media';
+import { RedoCutoutsPanel } from './RedoCutoutsPanel';
 
 // R2 status + one-off migration of photos still embedded in Firestore documents (old base64 uploads).
 export const MediaStoragePanel: React.FC = () => {
@@ -135,6 +136,8 @@ export const MediaStoragePanel: React.FC = () => {
           </ul>
         )}
       </div>
+
+      <RedoCutoutsPanel />
     </div>
   );
 };

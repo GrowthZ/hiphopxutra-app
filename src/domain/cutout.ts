@@ -78,3 +78,25 @@ export function frameHalfBody(bounds: Box, frame: { width: number; height: numbe
   const height = bounds.height * scale;
   return { x: (frame.width - width) / 2, y: frame.height * headroom, width, height };
 }
+
+/**
+ * A crop given in % of the source photo (the avatar circle), moved onto the re-framed photo: same part of the person,
+ * in % of `frame`. `source` is the size `bounds` and `to` were measured in.
+ */
+export function moveCrop(
+  crop: Box,
+  source: { width: number; height: number },
+  bounds: Box,
+  to: Box,
+  frame: { width: number; height: number }
+): Box {
+  const k = to.width / bounds.width;
+  const x = ((crop.x / 100) * source.width - bounds.x) * k + to.x;
+  const y = ((crop.y / 100) * source.height - bounds.y) * k + to.y;
+  return {
+    x: (x / frame.width) * 100,
+    y: (y / frame.height) * 100,
+    width: (((crop.width / 100) * source.width * k) / frame.width) * 100,
+    height: (((crop.height / 100) * source.height * k) / frame.height) * 100,
+  };
+}
