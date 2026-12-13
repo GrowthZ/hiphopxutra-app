@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Organizers: Google or BTC username accounts listed in events/{eventId}/admins/{email} with a role:
-//   'admin' (or no role) = everything; 'checkin' = check-in desk: read dancers, check in, register walk-ins;
+//   'admin' (or no role) = everything; 'checkin' = check-in desk: read dancers, check in, register walk-ins, photos;
 //   'editor' = "Cập nhật thí sinh": read dancers, change their name, real name, club, gender and photos.
 // Judges: email/password accounts gk-N@giamkhao.sars20.firebaseapp.com (see src/services/judgeAccounts.ts);
 //         each judge may only write their own prelim score / battle vote, never other judges'.
@@ -62,6 +62,17 @@ service cloud.firestore {
           && d.gender in ['male', 'female']
           && d.get('realName', '') is string && d.get('realName', '').size() <= 80
           && d.get('crew', '') is string && d.get('crew', '').size() <= 80
+          && d.get('avatarUrl', '') is string && d.get('avatarUrl', '').size() <= 500
+          && d.get('halfBodyUrl', '') is string && d.get('halfBodyUrl', '').size() <= 500;
+      }
+
+      // Check-in desk: a dancer's photo (and the gender picked in the photo dialog), nothing else.
+      function validCheckInPhoto() {
+        let d = request.resource.data;
+        return isStaff()
+          && get(staffEntry()).data.get('role', 'admin') == 'checkin'
+          && d.diff(resource.data).affectedKeys().hasOnly(['avatarUrl', 'halfBodyUrl', 'avatarCrop', 'gender'])
+          && d.get('gender', 'male') in ['male', 'female']
           && d.get('avatarUrl', '') is string && d.get('avatarUrl', '').size() <= 500
           && d.get('halfBodyUrl', '') is string && d.get('halfBodyUrl', '').size() <= 500;
       }
@@ -189,14 +200,14 @@ service cloud.firestore {
       match /newbieDancers/{dancerId} {
         allow read: if isStaff();
         allow create: if validWalkIn('newbie_1v1');
-        allow update: if validOwnPrelimScore('isNewbieTop32Locked') || validOwnTieBreakScore('isNewbieTop32Locked') || validCheckIn()
+        allow update: if validOwnPrelimScore('isNewbieTop32Locked') || validOwnTieBreakScore('isNewbieTop32Locked') || validCheckIn() || validCheckInPhoto()
           || validDancerEdit();
       }
 
       match /proDancers/{dancerId} {
         allow read: if isStaff();
         allow create: if validWalkIn('pro_2v2');
-        allow update: if validOwnPrelimScore('isProTop32Locked') || validOwnTieBreakScore('isProTop32Locked') || validCheckIn()
+        allow update: if validOwnPrelimScore('isProTop32Locked') || validOwnTieBreakScore('isProTop32Locked') || validCheckIn() || validCheckInPhoto()
           || validDancerEdit();
       }
 

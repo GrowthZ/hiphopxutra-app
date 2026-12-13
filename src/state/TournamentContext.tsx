@@ -337,6 +337,8 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const privateOnly = { enabled: canWrite }; // raw scores and votes: admins only
   // Check-in and "Cập nhật thí sinh" staff read the dancer lists, but never write through the sync.
   const editorMode = staffRole === 'editor' && !IS_PUBLIC_SOURCE;
+  // Both write a dancer's photos straight to its document (check-in staff: photos only, see firestore.rules).
+  const photoWriter = editorMode || (staffRole === 'checkin' && !IS_PUBLIC_SOURCE);
   const dancerRead = { enabled: canWrite || ((staffRole === 'checkin' || editorMode) && !IS_PUBLIC_SOURCE) };
   const syncStates = [
     useSyncedCollection('newbieDancers', newbieBase, setNewbieDancers, { canWrite, toDoc: dancerToDoc, ...dancerRead }),
@@ -634,7 +636,7 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       );
     if (category === 'newbie_1v1') setNewbieDancers(update);
     else setProDancers(update);
-    if (editorMode) {
+    if (photoWriter) {
       writeDancerFields(category, dancerId, {
         ...(photos.avatarUrl !== undefined && { avatarUrl: photos.avatarUrl }),
         ...(photos.halfBodyUrl !== undefined && { halfBodyUrl: photos.halfBodyUrl }),
@@ -703,9 +705,9 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       crew: dancer.crew,
       gender: dancer.gender,
     });
-    // The photo follows: written here by a dancer editor, or by the admin client (fillPhotosFromTwins below).
+    // The photo follows: written here by a dancer editor or the check-in desk, or by the admin client (fillPhotosFromTwins below).
     const photos = photosOf(dancer);
-    if (editorMode && photos.avatarUrl) await writeDancerFields(other, id, photos);
+    if (photoWriter && photos.avatarUrl) await writeDancerFields(other, id, photos);
     return id;
   };
 

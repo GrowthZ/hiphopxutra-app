@@ -1,6 +1,6 @@
 // Media Worker in front of the R2 bucket.
 //   PUT /upload/{folder}/{name}.webp|.jpg|.png  admins (Firebase ID token), stores the image; "Cập nhật thí sinh"
-//                                               staff (role editor) only into dancers/
+//                                               (role editor) and check-in staff (role checkin) only into dancers/
 //   PUT /upload/videos/{name}.mp4                admins only: standby-screen videos for the LED (≤ 95MB, streamed to R2)
 //   GET /{folder}/{name}.webp|.jpg|.png|.mp4 public, cached at the edge and in browsers for a year
 // (Safari can't encode WebP: iPhones upload JPEG, or PNG for cut-out photos that must keep their transparency.)
@@ -46,8 +46,8 @@ function tokenPayload(token) {
 
 /**
  * The caller's organizer role, the same check firestore.rules makes: a verified email (or a BTC username account)
- * listed in events/{EVENT_ID}/admins. 'admin' (no role = admin) or 'editor' (updates dancers); check-in staff and
- * everyone else get null. Reading that doc *with the caller's token* lets Firestore verify the token.
+ * listed in events/{EVENT_ID}/admins. 'admin' (no role = admin), 'editor' (updates dancers) or 'checkin' (dancer
+ * photos at the desk); everyone else gets null. Reading that doc *with the caller's token* lets Firestore verify the token.
  */
 async function staffRole(token, env) {
   const cached = staffTokens.get(token);
@@ -69,7 +69,7 @@ async function staffRole(token, env) {
   if (!res.ok) return null;
   const { fields } = await res.json();
   const stored = fields?.role?.stringValue;
-  const role = !stored || stored === 'admin' ? 'admin' : stored === 'editor' ? 'editor' : null;
+  const role = !stored || stored === 'admin' ? 'admin' : stored === 'editor' || stored === 'checkin' ? stored : null;
   if (role) staffTokens.set(token, { role, expiry: Math.min(Date.now() + ADMIN_CACHE_MS, payload.exp * 1000) });
   return role;
 }
@@ -101,7 +101,7 @@ async function upload(request, env, key) {
           : 'Firestore đang lỗi nên chưa kiểm tra được quyền tải ảnh. Thử lại sau ít phút.',
     });
   }
-  if (!role || (role === 'editor' && !key.startsWith('dancers/'))) return json(403, { error: 'Chỉ admin được tải ảnh lên.' });
+  if (!role || (role !== 'admin' && !key.startsWith('dancers/'))) return json(403, { error: 'Chỉ admin được tải ảnh lên.' });
   if (ext === 'mp4') return uploadVideo(request, env, key);
 
   const body = await request.arrayBuffer();

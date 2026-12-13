@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, UserCheck, Undo2, Loader2, X, CheckCircle2, UserPlus, AlertCircle } from 'lucide-react';
+import { Search, UserCheck, Undo2, Loader2, X, CheckCircle2, UserPlus, AlertCircle, Camera } from 'lucide-react';
+import { DancerPhotoUploadModal } from './DancerPhotoUploadModal';
 import { useTournament } from '../../state/TournamentContext';
 import { checkInDancer, undoCheckIn, isIssuedSbd, registerWalkIn, walkInName } from '../../services/firestore';
 import { otherCategory, twinOf } from '../../domain/model';
@@ -32,6 +33,7 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
   const [status, setStatus] = useState<StatusFilter>('pending');
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [photoFor, setPhotoFor] = useState<Dancer | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [walkIn, setWalkIn] = useState({
@@ -513,12 +515,25 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
                   highlightId === d.id ? 'bg-emerald-50' : at > 0 ? 'bg-amber-50/40' : ''
                 }`}
               >
-                {/* Phones: no avatar, the name needs the width */}
-                <img loading="lazy" decoding="async"
-                  src={getDancerAvatarUrl(d, storageConfig.placeholders)}
-                  alt=""
-                  className="hidden sm:block w-11 h-11 rounded-full object-cover bg-zinc-100 shrink-0"
-                />
+                {/* The avatar opens the photo dialog (take or upload the dancer's photo); smaller on phones */}
+                <button
+                  type="button"
+                  onClick={() => setPhotoFor(d)}
+                  aria-label={`Ảnh của ${d.name}`}
+                  title="Chụp / tải ảnh thí sinh"
+                  className="relative shrink-0 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
+                >
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={getDancerAvatarUrl(d, storageConfig.placeholders)}
+                    alt=""
+                    className="w-9 h-9 sm:w-11 sm:h-11 rounded-full object-cover bg-zinc-100"
+                  />
+                  <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-zinc-900 text-white ring-2 ring-white">
+                    <Camera className="h-2.5 w-2.5" />
+                  </span>
+                </button>
                 <div className="min-w-0 flex-1">
                   <p className="font-condensed font-black text-lg uppercase leading-tight text-zinc-900 truncate">{d.name}</p>
                   <p className="text-xs text-zinc-500 truncate">
@@ -591,6 +606,8 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
           );
         })}
       </ul>
+
+      <DancerPhotoUploadModal dancer={photoFor} category={category} isOpen={photoFor !== null} onClose={() => setPhotoFor(null)} />
     </div>
   );
 };

@@ -19,7 +19,7 @@ import { InlineRename } from '../../shared/InlineRename';
 
 const ROLE_HINTS: Record<StaffRole, string> = {
   admin: 'Toàn quyền điều hành giải',
-  checkin: 'Chỉ check-in và đăng ký thí sinh tại chỗ',
+  checkin: 'Check-in, đăng ký thí sinh tại chỗ và chụp / tải ảnh thí sinh',
   editor: 'Chỉ sửa thông tin và ảnh thí sinh (trên điện thoại)',
 };
 
