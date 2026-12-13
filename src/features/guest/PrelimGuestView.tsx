@@ -6,7 +6,7 @@ import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { RankEmblem } from '../../shared/RankEmblem';
 import { GuestHeader } from './GuestBattleView';
 import { prelimJudgeIdsFor } from '../../domain/model';
-import { LIVE_LIMIT, MIN_SCORED_TO_SHOW, PRELIM_JUDGES, PRELIM_ORDER, QUALIFY, genderOf, titleOf } from '../../services/tournamentFormat';
+import { LIVE_LIMIT, MIN_SCORED_TO_SHOW, PRELIM_JUDGES, PRELIM_ORDER, qualifyFor, genderOf, titleOf } from '../../services/tournamentFormat';
 import { EVENT } from '../../services/branding';
 
 // Public prelim results (/ket-qua/prelim), phone first: one column, total score only; tap a dancer for details.
@@ -17,7 +17,7 @@ import { EVENT } from '../../services/branding';
 
 type Scope = 'top10' | 'top32' | 'all';
 // LIVE_LIMIT and MIN_SCORED_TO_SHOW come from the event settings ("Cấu hình giải").
-export { LIVE_LIMIT, MIN_SCORED_TO_SHOW, QUALIFY };
+export { LIVE_LIMIT, MIN_SCORED_TO_SHOW, qualifyFor };
 const RANKED_UNTIL = 40;
 // Gold, silver, bronze: metal tones for medals and rings, plus the row tint.
 const METALS = [
@@ -112,6 +112,7 @@ export const PrelimGuestView: React.FC = () => {
   const [selected, setSelected] = useState<Dancer | null>(null);
 
   const locked = activeCategory === 'newbie_1v1' ? isNewbieTop32Locked : isProTop32Locked;
+  const QUALIFY = qualifyFor(activeCategory);
   // Each dancer is scored by the 4 judges of their panel (A: one SBD parity, B: the other).
   const judgeCount = PRELIM_JUDGES;
 
@@ -377,6 +378,7 @@ const DancerSheet: React.FC<{
   const scored = isScored(dancer, PRELIM_JUDGES);
   const unranked = scored && rank > RANKED_UNTIL;
   const medal = scored && rank >= 1 && rank <= 3 ? METALS[rank - 1] : null;
+  const QUALIFY = qualifyFor(dancer.category);
   const qualified = locked && scored && rank >= 1 && rank <= QUALIFY;
   const name = stripBreakerPrefix(dancer.name);
   const rankLabel = dancer.withdrawn

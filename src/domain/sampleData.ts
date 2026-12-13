@@ -380,11 +380,14 @@ export function buildSeed(
     // Past the first round: those stages are played out (a tie-break when level) and winners move on.
     for (const roundStage of stagesOf(format.brackets.map((b) => b.id)).slice(0, playedCount)) matches = play(matches, roundStage);
   } else {
-    // Jungle: one 1vs1 round per category (Top N); once played, the winners are drawn into teams of one Newbie + one Pro.
-    matches = [...seedFromPrelim(format, 'newbie_1v1', newbie.dancers.slice(0, qNewbie)), ...seedFromPrelim(format, 'pro_2v2', pro.dancers.slice(0, qPro))];
-    if (playedCount >= 1) for (const s of stagesOf(['newbie_1v1', 'pro_2v2'])) matches = play(matches, s);
+    // Jungle: one 1vs1 round for each category with a bracket (Newbie Top N); once played, its winners and the Top N of
+    // a category going straight into the draw (Pro) are drawn into teams of one Newbie + one Pro.
+    const cats = { newbie_1v1: newbie.dancers.slice(0, qNewbie), pro_2v2: pro.dancers.slice(0, qPro) };
+    const withBracket = format.categories.filter((c) => !c.direct).map((c) => c.id);
+    matches = withBracket.flatMap((c) => seedFromPrelim(format, c, cats[c]));
+    if (playedCount >= 1) for (const s of stagesOf(withBracket)) matches = play(matches, s);
     if (playedCount >= 2) {
-      const pools = mixedDrawPools(format, matches)!;
+      const pools = mixedDrawPools(format, matches, cats)!;
       const [n, p] = [shuffle(pools.newbie_1v1, rnd), shuffle(pools.pro_2v2, rnd)];
       teams = n.map((d, i) => team(i, d, p[i]));
       matches = [...matches, ...seedTeamBracket(format, teams)];

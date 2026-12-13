@@ -2,7 +2,8 @@
 import { describe, expect, test } from 'bun:test';
 import { buildSeed, defaultCountsOf, RealDancer, sampleCountsProblem, SEED_STAGES, seedStageLabels, seedStagesOf } from './sampleData';
 import { JUNGLE, XU_TRA } from './format';
-import type { BattleMatch } from './types';
+import type { BattleMatch, Dancer } from './types';
+import { recalculateDancers } from './model';
 
 const real = (prefix: string, count: number, withPhoto = (i: number) => i % 3 === 0): RealDancer[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -52,14 +53,14 @@ describe('rehearsal on the real dancer list', () => {
 describe('rehearsal in the Jungle format', () => {
   const stageOf = (seed: ReturnType<typeof buildSeed>) => docsOf(seed, 'matches') as unknown as BattleMatch[];
 
-  test('every stage builds: 5 judges, Top 16 1vs1 per category, then mixed 2vs2 teams', () => {
+  test('every stage builds: 5 judges, Newbie Top 16 1vs1, Pro Top 8 straight in, then mixed 2vs2 teams', () => {
     for (const stage of SEED_STAGES) expect(() => buildSeed(stage, [], { format: JUNGLE })).not.toThrow();
     const battle = buildSeed('battle', [], { format: JUNGLE });
     expect(Object.keys(battle.judges)).toEqual(['gk-1', 'gk-2', 'gk-3', 'gk-4', 'gk-5']);
     expect(battle.teams).toEqual({}); // the draw comes after the Top 16
     const first = stageOf(battle);
     expect(first.filter((m) => m.category === 'newbie_1v1' && m.stage === 'top16')).toHaveLength(8);
-    expect(first.filter((m) => m.category === 'pro_2v2' && m.stage === 'top16')).toHaveLength(8);
+    expect(first.filter((m) => m.category === 'pro_2v2')).toHaveLength(0); // Pro goes straight into the draw
     expect(docsOf(battle, 'newbieDancers').filter((d) => d.panel === 'B')).toHaveLength(0); // one floor
     // All-style: plain stage names, no BBOY / BGIRL
     const names = [...docsOf(battle, 'newbieDancers'), ...docsOf(battle, 'proDancers')].map((d) => String(d.name));
@@ -75,6 +76,12 @@ describe('rehearsal in the Jungle format', () => {
     const teams = docsOf(top8, 'teams');
     expect(teams).toHaveLength(8);
     expect(teams.every((t) => String(t.dancer1Id).startsWith('newbie') && String(t.dancer2Id).startsWith('pro'))).toBe(true);
+    // The Pro in the teams are exactly the Pro Top 8 of the prelim
+    const proTop8 = recalculateDancers(docsOf(top8, 'proDancers') as unknown as Dancer[], JUNGLE.panels, 8)
+      .filter((d) => d.isQualifiedTop32)
+      .map((d) => d.id);
+    expect(proTop8).toHaveLength(8);
+    expect(teams.map((t) => t.dancer2Id).sort()).toEqual([...proTop8].sort());
     expect(stageOf(top8).filter((m) => m.category === 'mixed_2v2' && m.stage === 'top8')).toHaveLength(4);
 
     const final = stageOf(buildSeed('chung-ket', [], { format: JUNGLE })).find((m) => m.stage === 'final');

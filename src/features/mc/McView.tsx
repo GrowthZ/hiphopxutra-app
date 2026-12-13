@@ -7,7 +7,7 @@ import { PanelId, panelOfDancer } from '../../domain/model';
 import { PRELIM_JUDGES, PRELIM_ORDER, SINGLE_FLOOR, titleOf } from '../../services/tournamentFormat';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { useMcs } from '../../state/useMcs';
-import { Avatar, GenderBadge, isScored, QUALIFY, rankForDisplay } from '../guest/PrelimGuestView';
+import { Avatar, GenderBadge, isScored, qualifyFor, rankForDisplay } from '../guest/PrelimGuestView';
 import { PublisherOfflineBanner } from '../../shared/PublisherOfflineBanner';
 import { EVENT } from '../../services/branding';
 
@@ -267,6 +267,7 @@ const RunningOrder: React.FC<{ dancers: Dancer[]; panel: PanelId }> = ({ dancers
 const Ranking: React.FC<{ list: Dancer[]; locked: boolean; panels: Parameters<typeof panelOfDancer>[1] }> = ({ list, locked, panels }) => {
   const ranked = useMemo(() => rankForDisplay(list.filter((d) => d.sbd), PRELIM_JUDGES), [list]);
   const scoredCount = ranked.filter((d) => isScored(d, PRELIM_JUDGES)).length;
+  const QUALIFY = qualifyFor(list[0]?.category ?? 'newbie_1v1');
 
   return (
     <div className="space-y-3">

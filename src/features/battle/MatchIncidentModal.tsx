@@ -4,7 +4,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { BattleMatch } from '../../domain/types';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { isTeamMatch } from '../../domain/battle';
-import { FORMAT, QUALIFY } from '../../services/tournamentFormat';
+import { FORMAT, qualifyFor } from '../../services/tournamentFormat';
 
 type Side = 'red' | 'blue';
 const LABEL: Record<Side, string> = { red: 'Góc Đỏ', blue: 'Góc Xanh' };
@@ -28,6 +28,7 @@ export const MatchIncidentModal: React.FC<{ match: BattleMatch | null; onClose: 
   if (!match) return null;
 
   const pro = isTeamMatch(match);
+  const QUALIFY = qualifyFor(match.category === 'pro_2v2' ? 'pro_2v2' : 'newbie_1v1');
   const started = match.status !== 'upcoming' || match.rounds.some((r) => r.isConfirmed || Object.values(r.votes).some(Boolean));
   const name = (s: BattleMatch['sideRed']) =>
     s.dancers.map((d) => stripBreakerPrefix(d.name)).join(' & ') || stripBreakerPrefix(s.name);

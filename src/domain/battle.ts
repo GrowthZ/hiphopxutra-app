@@ -305,12 +305,23 @@ export function seedTeamBracket(format: TournamentFormat, teams: Team2v2[]): Bat
 export const seedProTop16 = (teams: Team2v2[]): BattleMatch[] => seedTeamBracket(XU_TRA, teams.slice(0, 16));
 
 /**
- * Mixed team draw (Jungle): the winners of the last stage of each category bracket, one list per category, in match
- * order; null until every one of those battles has a winner.
+ * Mixed team draw (Jungle): per category, the winners of the last stage of its bracket in match order, or for a
+ * category that goes straight into the draw (`direct`, Jungle Pro) its locked prelim qualifiers (`qualifiers`, in
+ * rank order). null until every one of those battles has a winner and every direct category is locked.
  */
-export function mixedDrawPools(format: TournamentFormat, matches: BattleMatch[]): Record<CategoryType, Dancer[]> | null {
+export function mixedDrawPools(
+  format: TournamentFormat,
+  matches: BattleMatch[],
+  qualifiers: Partial<Record<CategoryType, Dancer[]>> = {}
+): Record<CategoryType, Dancer[]> | null {
   const pools = {} as Record<CategoryType, Dancer[]>;
   for (const c of format.categories) {
+    if (c.direct) {
+      const top = qualifiers[c.id]?.slice(0, c.qualify) ?? [];
+      if (top.length < c.qualify) return null;
+      pools[c.id] = top;
+      continue;
+    }
     const bracket = bracketOf(format, c.id);
     const last = bracket?.stages.at(-1);
     if (!bracket || bracket.source !== 'prelim' || !last) return null;

@@ -34,7 +34,7 @@ import {
 } from '../../shared/placeholderAssets';
 import confetti from 'canvas-confetti';
 import { EVENT } from '../../services/branding';
-import { LIVE_LIMIT, QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, genderOf, titleOf } from '../../services/tournamentFormat';
+import { LIVE_LIMIT, qualifyFor, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, genderOf, titleOf } from '../../services/tournamentFormat';
 
 export const PrelimResultsView: React.FC = () => {
   const {
@@ -65,6 +65,7 @@ export const PrelimResultsView: React.FC = () => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const currentDancers = activeCategory === 'newbie_1v1' ? newbieDancers : proDancers;
+  const QUALIFY = qualifyFor(activeCategory);
   const isLocked = activeCategory === 'newbie_1v1' ? isNewbieTop32Locked : isProTop32Locked;
 
   // Determine actual display limit

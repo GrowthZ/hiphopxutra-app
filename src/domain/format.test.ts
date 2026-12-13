@@ -19,11 +19,13 @@ describe('tournament format presets', () => {
     expect(XU_TRA.drawVotes).toBe(false);
   });
 
-  test('Jungle: Top 16 1vs1 per category, then 2vs2 rounds 2 / 2 / 3, 5 judges on one floor', () => {
+  test('Jungle: Newbie Top 16 1vs1, Pro Top 8 straight into the draw, then 2vs2 rounds 2 / 2 / 3, 5 judges on one floor', () => {
     expect(rounds(JUNGLE, 'newbie_1v1')).toEqual([1]);
-    expect(rounds(JUNGLE, 'pro_2v2')).toEqual([1]);
+    expect(bracketOf(JUNGLE, 'pro_2v2')).toBeUndefined();
     expect(rounds(JUNGLE, 'mixed_2v2')).toEqual([2, 2, 3]);
-    expect(qualifyOf(JUNGLE, 'pro_2v2')).toBe(16);
+    expect(qualifyOf(JUNGLE, 'newbie_1v1')).toBe(16);
+    expect(qualifyOf(JUNGLE, 'pro_2v2')).toBe(8);
+    expect(qualifyOf(JUNGLE, 'pro_2v2')).toBe(JUNGLE.teamDraw.teams);
     expect(JUNGLE.judgeCount).toBe(5);
     expect(isSingleFloor(JUNGLE.panels)).toBe(true);
     expect(isSingleFloor(XU_TRA.panels)).toBe(false);

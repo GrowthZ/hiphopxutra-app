@@ -27,7 +27,7 @@ describe('first knockout stage pairing', () => {
 
   test('manual pairs become matches 1..N on the first stage, red then blue', () => {
     const [a, b, c, d] = dancers(4);
-    const ms = seedPairs(JUNGLE, 'pro_2v2', [
+    const ms = seedPairs(JUNGLE, 'newbie_1v1', [
       [c, a],
       [d, b],
     ]);

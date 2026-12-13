@@ -159,7 +159,10 @@ export const EventSettingsView: React.FC = () => {
           "Số thí sinh vào battle (mỗi bảng)",
           bracketsStarted
             ? "Đã chốt Top hoặc đã có trận battle xong: không đổi được nữa."
-            : `Nhánh đấu dựng theo số này: ${preview.brackets.map((b) => `${b.label} từ ${b.stages[0]?.name ?? "?"}`).join(" · ")}.`,
+            : `Nhánh đấu dựng theo số này: ${preview.brackets.map((b) => `${b.label} từ ${b.stages[0]?.name ?? "?"}`).join(" · ")}${preview.categories
+                .filter((c) => c.direct)
+                .map((c) => ` · ${c.label} Top ${c.qualify} vào thẳng bốc thăm`)
+                .join("")}.`,
           <div
             role="radiogroup"
             aria-label="Số thí sinh vào battle"

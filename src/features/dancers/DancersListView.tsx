@@ -9,7 +9,7 @@ import {
   getDancerAvatarUrl,
   getDancerHalfBodyUrl,
 } from '../../shared/placeholderAssets';
-import { PRELIM_ORDER, QUALIFY, titleOf } from '../../services/tournamentFormat';
+import { PRELIM_ORDER, qualifyFor, titleOf } from '../../services/tournamentFormat';
 
 /**
  * /admin/thi-sinh: every dancer's details and photos. Phone first (cards, big targets: photos are taken on the spot);
@@ -35,6 +35,7 @@ export const DancersListView: React.FC = () => {
   const [editingDancer, setEditingDancer] = useState<Dancer | null>(null);
 
   const currentList = activeCategory === 'newbie_1v1' ? newbieDancers : proDancers;
+  const QUALIFY = qualifyFor(activeCategory);
   const withoutPhoto = currentList.filter((d) => !d.avatarUrl).length;
 
   const filteredDancers = currentList.filter((d) => {

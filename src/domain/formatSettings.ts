@@ -113,7 +113,7 @@ export function sanitizeSettings(raw: unknown): FormatSettings {
   return out;
 }
 
-/** The preset's prelim qualifiers (both categories share it in every preset). */
+/** The preset's prelim qualifiers: the biggest Top N (Jungle Pro takes only one per team, see `direct`). */
 export const presetQualify = (f: TournamentFormat) =>
   Math.max(...f.categories.map((c) => c.qualify));
 
@@ -148,7 +148,8 @@ function stagesFrom(
 /**
  * The format with the settings applied. Top N resizes every bracket the way the preset is built:
  * - Xứ Trà: Newbie 1vs1 from Top N to the final; Pro pairs its Top N into N/2 teams, 2vs2 from there.
- * - Jungle (mixed draw): one 1vs1 round per category (Top N), the N/2 + N/2 winners drawn into N/2 teams, 2vs2 on.
+ * - Jungle (mixed draw): Newbie plays one 1vs1 round (Top N), Pro's Top N/2 go straight in; N/2 + N/2 dancers drawn
+ *   into N/2 teams, 2vs2 on.
  */
 export function applyFormatSettings(
   base: TournamentFormat,
@@ -165,7 +166,8 @@ export function applyFormatSettings(
   });
   return {
     ...base,
-    categories: base.categories.map((c) => ({ ...c, qualify: q })),
+    // A category that goes straight into the draw (Jungle Pro) gives one dancer per team.
+    categories: base.categories.map((c) => ({ ...c, qualify: c.direct ? teams : q })),
     brackets,
     teamDraw: { ...base.teamDraw, teams },
     drawVotes: settings.drawVotes ?? base.drawVotes,

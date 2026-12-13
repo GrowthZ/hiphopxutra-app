@@ -9,6 +9,11 @@ import { qualifyOf } from '../../domain/format';
 const STAGES = seedStagesOf(FORMAT);
 const STAGE_LABELS = seedStageLabels(FORMAT);
 const QUALIFY = Math.min(qualifyOf(FORMAT, 'newbie_1v1'), qualifyOf(FORMAT, 'pro_2v2'));
+/** "Newbie Top 16 · Pro Top 8", or "Top 32" when both take the same. */
+const QUALIFY_TEXT =
+  qualifyOf(FORMAT, 'newbie_1v1') === qualifyOf(FORMAT, 'pro_2v2')
+    ? `Top ${QUALIFY}`
+    : FORMAT.categories.map((c) => `${c.label} Top ${c.qualify}`).join(' · ');
 
 /**
  * /admin/cai-dat/tong-duyet: sample data for rehearsing on the real site. The data lives in its own tree, so the
@@ -195,7 +200,7 @@ export const RehearsalView: React.FC = () => {
               [
                 true,
                 'Dùng danh sách thí sinh thật',
-                `Chép tên, CLB và ảnh của thí sinh đã đăng ký để xem hiển thị thật (màn LED, trang khách…). Điểm, SBD và kết quả battle vẫn là giả lập; giải thật chỉ được đọc. Nếu chưa đủ người cho nhánh Top ${QUALIFY}, bù thêm vài thí sinh mẫu.`,
+                `Chép tên, CLB và ảnh của thí sinh đã đăng ký để xem hiển thị thật (màn LED, trang khách…). Điểm, SBD và kết quả battle vẫn là giả lập; giải thật chỉ được đọc. Nếu chưa đủ người cho ${QUALIFY_TEXT}, bù thêm vài thí sinh mẫu.`,
               ],
             ] as const
           ).map(([real, label, hint]) => (
@@ -230,7 +235,7 @@ export const RehearsalView: React.FC = () => {
             )}
             <p className="text-xs text-zinc-600">
               Tổng: <b>{counts.newbie + counts.both} Newbie</b> · <b>{counts.pro + counts.both} Pro</b>
-              {FORMAT.singleEntry && ' (mỗi thí sinh chỉ thi 1 bảng)'}. Mỗi bảng lấy Top {QUALIFY} vào battle. Giám khảo và cách chia
+              {FORMAT.singleEntry && ' (mỗi thí sinh chỉ thi 1 bảng)'}. Lấy {QUALIFY_TEXT} vào battle. Giám khảo và cách chia
               bảng lấy theo giải thật. Bảng nào từ {noShowFrom(QUALIFY)} em trở lên thì vài em mẫu sẽ vắng mặt lúc check-in.
             </p>
           </>

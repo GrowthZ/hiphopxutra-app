@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTournament } from '../../state/TournamentContext';
-import { Dancer, Team2v2 } from '../../domain/types';
+import { CategoryType, Dancer, Team2v2 } from '../../domain/types';
 import { Camera, Download, ExternalLink, GitFork, RotateCcw, Save, Shuffle, Upload } from 'lucide-react';
 import { exportToCSV, downloadCSV } from '../../services/googleSheets';
 import { TeamPhotoUploadModal } from './TeamPhotoUploadModal';
@@ -12,9 +12,15 @@ import { bracketOf, categoryLabel } from '../../domain/format';
 import { mixedDrawPools } from '../../domain/battle';
 
 const TEAMS = FORMAT.teamDraw.teams;
-// Jungle: each team is one Newbie (first slot) and one Pro (second), from the Top 16 winners; the draw starts empty.
+// Jungle: each team is one Newbie (first slot) and one Pro (second): the Newbie Top 16 winners and the Pro Top 8, who
+// go straight into the draw; it starts empty.
 const MIXED = FORMAT.teamDraw.mixed;
 const SLOT_CATEGORY = ['newbie_1v1', 'pro_2v2'] as const;
+/** Where a category's dancers in the draw come from: 'Top 8' (straight from the prelim) or 'Thắng Top 16'. */
+const poolLabel = (c: CategoryType) => {
+  const cat = FORMAT.categories.find((x) => x.id === c);
+  return cat?.direct ? `Top ${cat.qualify}` : `Thắng ${bracketOf(FORMAT, c)?.stages.at(-1)?.name ?? 'vòng 1vs1'}`;
+};
 const TEAM_BRACKET = bracketOf(FORMAT, FORMAT.teamDraw.bracket);
 const FIRST_STAGE = TEAM_BRACKET?.stages[0];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -27,13 +33,22 @@ const lineupOf = (teams: Team2v2[]) =>
 /**
  * /admin/boc-tham: the 2vs2 teams are drawn live on stage, then entered here, two dancers per team (picked from a list
  * or dragged in from the pools). Saving draws the team bracket's first stage in team order: team 1 vs team 2, 3 vs 4, …
- * (and the public bracket follows). Xứ Trà: Pro qualifiers, 16 teams. Jungle: one Newbie + one Pro winner of the
- * Top 16 per team, 8 teams; "Ghép ngẫu nhiên" fills only the empty slots.
+ * (and the public bracket follows). Xứ Trà: Pro qualifiers, 16 teams. Jungle: one Newbie winner of the Top 16 and one
+ * of the Pro Top 8 per team, 8 teams; "Ghép ngẫu nhiên" fills only the empty slots.
  */
 export const TeamDrawView: React.FC = () => {
-  const { newbieDancers, proDancers, proTeams, matches, isProTop32Locked, saveProLineup, setActiveView, syncWithGoogleSheet, sheetConfig, storageConfig } =
+  const { newbieDancers, proDancers, proTeams, matches, isNewbieTop32Locked, isProTop32Locked, saveProLineup, setActiveView, syncWithGoogleSheet, sheetConfig, storageConfig } =
     useTournament();
-  const pools = useMemo(() => (MIXED ? mixedDrawPools(FORMAT, matches) : null), [matches]);
+  const pools = useMemo(
+    () =>
+      MIXED
+        ? mixedDrawPools(FORMAT, matches, {
+            ...(isNewbieTop32Locked && { newbie_1v1: newbieDancers.filter((d) => d.isQualifiedTop32) }),
+            ...(isProTop32Locked && { pro_2v2: proDancers.filter((d) => d.isQualifiedTop32) }),
+          })
+        : null,
+    [matches, newbieDancers, proDancers, isNewbieTop32Locked, isProTop32Locked]
+  );
   const [dragId, setDragId] = useState<string | null>(null);
   const [selectedTeamForPhoto, setSelectedTeamForPhoto] = useState<Team2v2 | null>(null);
 
@@ -47,7 +62,7 @@ export const TeamDrawView: React.FC = () => {
   }, [saved]);
 
   // Xứ Trà: the Pro Top 32 first (in prelim order), then the others for a replacement.
-  // Jungle: per slot, the Top 16 winners of its category first, then that category's other dancers.
+  // Jungle: per slot, its category's dancers in the draw first (Newbie Top 16 winners, Pro Top 8), then the others.
   const qualified = (d: Dancer, i: number) => (isProTop32Locked ? Boolean(d.isQualifiedTop32) : i < TEAMS * 2);
   const listOf = (slot: number) => (!MIXED ? proDancers : SLOT_CATEGORY[slot % 2] === 'newbie_1v1' ? newbieDancers : proDancers);
   const topOf = (slot: number): Dancer[] =>
@@ -57,7 +72,7 @@ export const TeamDrawView: React.FC = () => {
     return MIXED ? listOf(slot).filter((d) => !top.has(d.id)) : proDancers.filter((d, i) => !qualified(d, i));
   };
   const top = topOf(0);
-  const topLabel = MIXED ? 'Thắng Top 16' : 'Top 32';
+  const topLabel = (slot: number) => (MIXED ? poolLabel(SLOT_CATEGORY[slot % 2]) : `Top ${TEAMS * 2}`);
   const slotOf = new Map(draft.map((id, i) => [id, i] as const).filter(([id]) => id));
   const filled = draft.filter(Boolean).length;
   const duplicates = draft.filter((id, i) => id && draft.indexOf(id) !== i).length;
@@ -131,8 +146,8 @@ export const TeamDrawView: React.FC = () => {
         }`}
       >
         <option value="">{MIXED ? `— ${categoryLabel(FORMAT, SLOT_CATEGORY[slot % 2])} —` : '— Chọn thí sinh —'}</option>
-        <optgroup label={topLabel}>{topOf(slot).map(option)}</optgroup>
-        {othersOf(slot).length > 0 && <optgroup label={`Ngoài ${topLabel} (thay thế)`}>{othersOf(slot).map(option)}</optgroup>}
+        <optgroup label={topLabel(slot)}>{topOf(slot).map(option)}</optgroup>
+        {othersOf(slot).length > 0 && <optgroup label={`Ngoài ${topLabel(slot)} (thay thế)`}>{othersOf(slot).map(option)}</optgroup>}
       </select>
     );
   };
@@ -180,15 +195,20 @@ export const TeamDrawView: React.FC = () => {
         </div>
       </div>
 
-      {/* Jungle: the Top 16 winners, to drag into the slots */}
+      {/* Jungle: the Newbie Top 16 winners and the Pro Top 8, to drag into the slots */}
       {MIXED && (
-        <section className="rounded-lg border border-zinc-200 bg-white p-3 space-y-2" aria-label="Người thắng Top 16">
+        <section className="rounded-lg border border-zinc-200 bg-white p-3 space-y-2" aria-label="Thí sinh vào bốc thăm">
           {!pools ? (
-            <p className="text-xs font-bold text-zinc-500">Bốc thăm mở khi cả hai nhánh Top 16 (Newbie và Pro) đã có đủ người thắng.</p>
+            <p className="text-xs font-bold text-zinc-500">
+              Bốc thăm mở khi đã có đủ:{' '}
+              {SLOT_CATEGORY.map((c) => `${categoryLabel(FORMAT, c)} ${poolLabel(c)}`).join(' và ')}.
+            </p>
           ) : (
             SLOT_CATEGORY.map((c) => (
               <div key={c} className="flex flex-wrap items-center gap-1.5">
-                <span className="w-16 shrink-0 text-[11px] font-black uppercase text-zinc-500">{categoryLabel(FORMAT, c)}</span>
+                <span className="w-28 shrink-0 text-[11px] font-black uppercase text-zinc-500">
+                  {categoryLabel(FORMAT, c)} · {poolLabel(c)}
+                </span>
                 {pools[c].map((d) => {
                   const placed = draft.includes(d.id);
                   return (

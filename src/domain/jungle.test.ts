@@ -120,14 +120,21 @@ describe('Jungle bracket', () => {
     expect(battle.advanceBracket(done, JUNGLE)).toBe(done);
   });
 
-  test('mixed draw pools: the 8 + 8 winners, once every Top 16 battle is over', () => {
-    const all = [...battle.seedFromPrelim(JUNGLE, 'newbie_1v1', newbies), ...battle.seedFromPrelim(JUNGLE, 'pro_2v2', pros)];
-    expect(battle.mixedDrawPools(JUNGLE, all)).toBeNull();
+  test('Pro has no 1vs1: nothing is seeded for it', () => {
+    expect(battle.seedFromPrelim(JUNGLE, 'pro_2v2', pros)).toEqual([]);
+  });
+
+  test('mixed draw pools: the 8 Newbie Top 16 winners and the Pro Top 8, once both are known', () => {
+    const all = battle.seedFromPrelim(JUNGLE, 'newbie_1v1', newbies);
+    const proTop = pros.slice(0, 8);
+    expect(battle.mixedDrawPools(JUNGLE, all, { pro_2v2: proTop })).toBeNull(); // no Newbie battle played yet
     const done = all.map((m) => finish(m, 'blue'));
-    const pools = battle.mixedDrawPools(JUNGLE, done)!;
-    expect(pools.newbie_1v1).toHaveLength(8);
-    expect(pools.pro_2v2.map((d) => d.id)).toEqual(['P16', 'P15', 'P14', 'P13', 'P12', 'P11', 'P10', 'P9']);
-    expect(battle.mixedDrawPools(JUNGLE, [all[0], ...done.slice(1)])).toBeNull(); // one battle not played yet
+    expect(battle.mixedDrawPools(JUNGLE, done)).toBeNull(); // Pro not locked yet
+    expect(battle.mixedDrawPools(JUNGLE, done, { pro_2v2: proTop.slice(0, 7) })).toBeNull(); // short of a Pro
+    const pools = battle.mixedDrawPools(JUNGLE, done, { pro_2v2: pros })!;
+    expect(pools.newbie_1v1.map((d) => d.id)).toEqual(['N16', 'N15', 'N14', 'N13', 'N12', 'N11', 'N10', 'N9']);
+    expect(pools.pro_2v2.map((d) => d.id)).toEqual(['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8']); // the first 8 only
+    expect(battle.mixedDrawPools(JUNGLE, [all[0], ...done.slice(1)], { pro_2v2: proTop })).toBeNull(); // one battle not played yet
   });
 
   test('2vs2: Top 8 (2 rounds) → semi-final (2) → final (3)', () => {

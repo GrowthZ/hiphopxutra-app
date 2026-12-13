@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StageVideo } from '../../domain/types';
 import { EVENT } from '../../services/branding';
+import { playedBracket } from '../../services/tournamentFormat';
 import { useTournament } from '../../state/TournamentContext';
 import { useStageState, DEFAULT_SCREEN_ID } from '../../state/useStage';
 import { IS_LED_PREVIEW } from '../../app/routes';
@@ -149,9 +150,9 @@ export const LedScreen: React.FC = () => {
         {scene === 'prelim_leaderboard' && <PrelimResultsView />}
         {scene === 'bracket' &&
           (IS_ARCH_LED ? (
-            <ArchBracketView category={state.category} theme={state.bracketTheme} />
+            <ArchBracketView category={playedBracket(state.category)} theme={state.bracketTheme} />
           ) : (
-            <BracketScreenView kiosk category={state.category} theme={state.bracketTheme ?? 'dark'} />
+            <BracketScreenView kiosk category={playedBracket(state.category)} theme={state.bracketTheme ?? 'dark'} />
           ))}
       </div>
 

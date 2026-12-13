@@ -28,6 +28,11 @@ export interface CategoryFormat {
   label: string; // short: 'Newbie', 'Pro'
   title: string; // tabs, prelim screens, judge and MC menus: 'Pro 2vs2' (Xứ Trà), 'Pro' (Jungle)
   qualify: number; // prelim qualifiers (Top N)
+  /**
+   * Mixed team draw only: the Top N goes straight into the draw, with no 1vs1 round and no bracket of its own
+   * (Jungle Pro: Top 8, one per team). N then always equals the number of teams.
+   */
+  direct?: boolean;
 }
 
 export interface TeamDrawFormat {
@@ -142,7 +147,8 @@ export const JUNGLE: TournamentFormat = {
   categories: [
     // Prelim runs Newbie first, then Pro
     { id: "newbie_1v1", label: "Newbie", title: "Newbie", qualify: 16 },
-    { id: "pro_2v2", label: "Pro", title: "Pro", qualify: 16 },
+    // Pro: the Top 8 skip the 1vs1 and go straight into the draw, one per team
+    { id: "pro_2v2", label: "Pro", title: "Pro", qualify: 8, direct: true },
   ],
   brackets: [
     {
@@ -151,16 +157,6 @@ export const JUNGLE: TournamentFormat = {
       titlePrefix: "NEWBIE • 1vs1",
       screenLabel: "Newbie 1vs1",
       victoryLabel: "NEWBIE 1VS1",
-      teams: false,
-      source: "prelim",
-      stages: [{ stage: "top16", name: "Top 16", rounds: 1 }],
-    },
-    {
-      id: "pro_2v2",
-      label: "Pro 1vs1",
-      titlePrefix: "PRO • 1vs1",
-      screenLabel: "Pro 1vs1",
-      victoryLabel: "PRO 1VS1",
       teams: false,
       source: "prelim",
       stages: [{ stage: "top16", name: "Top 16", rounds: 1 }],

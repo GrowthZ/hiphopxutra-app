@@ -3,6 +3,7 @@ import {
   categoryTitle,
   formatById,
   genderLabel,
+  qualifyOf,
 } from "../domain/format";
 import {
   applyFormatSettings,
@@ -40,8 +41,8 @@ export const PRELIM_ORDER: CategoryType[] = FORMAT.categories.map((c) => c.id);
 /** A category's name on prelim tabs, screens and menus: 'Pro 2vs2' (Xứ Trà), 'Pro' (Jungle). */
 export const titleOf = (c: CategoryType) => categoryTitle(FORMAT, c);
 
-/** Prelim qualifiers per category (both categories share it in every preset): 32 Xứ Trà, 16 Jungle. */
-export const QUALIFY = Math.max(...FORMAT.categories.map((c) => c.qualify));
+/** A category's prelim qualifiers (Top N): 32 Xứ Trà; Jungle Newbie 16, Pro 8 (straight into the team draw). */
+export const qualifyFor = (c: CategoryType) => qualifyOf(FORMAT, c);
 
 /** Judges who score one dancer in the prelim: 4 (Xứ Trà, panels of 4), 5 (Jungle, one floor). */
 export const PRELIM_JUDGES = FORMAT.panels.A.length;
@@ -57,6 +58,10 @@ export const bracketShape = (id: BracketId) => ({
     ? `Vào vòng ${bracketOf(FORMAT, FORMAT.teamDraw.bracket)?.label ?? "2vs2"}`
     : "Đi tiếp",
 });
+
+/** A bracket the event plays: Jungle Pro has none (its Top 8 go straight into the draw), so show the team bracket. */
+export const playedBracket = (id: BracketId): BracketId =>
+  bracketOf(FORMAT, id) ? id : FORMAT.teamDraw.bracket;
 
 /**
  * One prelim floor (Jungle: B empty): every dancer is scored by the same judges, never split into panels. Panels

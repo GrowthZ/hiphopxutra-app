@@ -6,7 +6,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { useStageController, DEFAULT_SCREEN_ID } from '../../state/useStage';
 import { VIEW_PATHS } from '../../app/routes';
 import { StageSceneType, StageState, StageVideo } from '../../domain/types';
-import { FORMAT } from '../../services/tournamentFormat';
+import { FORMAT, playedBracket } from '../../services/tournamentFormat';
 import { bracketLabel } from '../../domain/format';
 
 const LED_WIDTH = 1920;
@@ -341,7 +341,7 @@ export const StageControlView: React.FC = () => {
             <section className="rounded-lg border border-zinc-200 bg-white p-3 space-y-2">
               <h2 className="px-1 text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">Hạng mục</h2>
               <select
-                value={state.category}
+                value={state.scene === 'bracket' ? playedBracket(state.category) : state.category}
                 onChange={(e) => setCategory(e.target.value as typeof state.category)}
                 className="w-full rounded border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-zinc-900 cursor-pointer"
               >

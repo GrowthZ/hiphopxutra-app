@@ -13,11 +13,11 @@ describe('event settings over a format preset', () => {
     for (const preset of [XU_TRA, JUNGLE]) expect(applyFormatSettings(preset, {})).toEqual(preset);
   });
 
-  test('Jungle Top 8: 1vs1 Top 8 per category, 4 mixed teams from the semi-final', () => {
+  test('Jungle Top 8: Newbie 1vs1 Top 8, Pro Top 4 straight into the draw, 4 mixed teams from the semi-final', () => {
     const f = applyFormatSettings(JUNGLE, { qualify: 8 });
-    expect(f.categories.map((c) => c.qualify)).toEqual([8, 8]);
+    expect(f.categories.map((c) => c.qualify)).toEqual([8, 4]);
     expect(f.teamDraw.teams).toBe(4);
-    expect(stages(f)).toEqual({ newbie_1v1: ['top8:1'], pro_2v2: ['top8:1'], mixed_2v2: ['top4:2', 'final:3'] });
+    expect(stages(f)).toEqual({ newbie_1v1: ['top8:1'], mixed_2v2: ['top4:2', 'final:3'] });
   });
 
   test('Jungle Top 32: 1vs1 Top 32, 16 mixed teams; the new Top 16 2vs2 borrows the first stage rounds', () => {
@@ -42,13 +42,14 @@ describe('event settings over a format preset', () => {
   test('brackets seed and draw at the new size', () => {
     const f = applyFormatSettings(JUNGLE, { qualify: 8 });
     const dancer = (cat: string, i: number) => ({ id: `${cat}-${i}`, name: `${cat} ${i}`, sbd: `${i}`, category: cat }) as never;
-    const first = (['newbie_1v1', 'pro_2v2'] as const).flatMap((c) =>
-      seedFromPrelim(f, c, Array.from({ length: 8 }, (_, i) => dancer(c, i)))
-    );
-    expect(first).toHaveLength(8);
+    const first = seedFromPrelim(f, 'newbie_1v1', Array.from({ length: 8 }, (_, i) => dancer('newbie_1v1', i)));
+    expect(first).toHaveLength(4);
     const played = first.map((m) => ({ ...m, status: 'finished' as const, winnerSide: 'red' as const }));
-    const pools = mixedDrawPools(f, played)!;
+    const proTop = Array.from({ length: 4 }, (_, i) => dancer('pro_2v2', i));
+    expect(mixedDrawPools(f, played)).toBeNull(); // Pro not locked yet
+    const pools = mixedDrawPools(f, played, { pro_2v2: proTop })!;
     expect(pools.newbie_1v1).toHaveLength(4);
+    expect(pools.pro_2v2).toEqual(proTop);
     const teams = pools.newbie_1v1.map((d, i) => ({ id: `t${i}`, teamNumber: i + 1, name: `T${i}`, dancer1: d, dancer2: pools.pro_2v2[i] }));
     expect(seedTeamBracket(f, teams).map((m) => m.stage)).toEqual(['top4', 'top4']);
   });

@@ -18,7 +18,7 @@ import {
   isScored,
   LIVE_LIMIT,
   MIN_SCORED_TO_SHOW,
-  QUALIFY,
+  qualifyFor,
   rankForDisplay,
 } from "./PrelimGuestView";
 import { EVENT } from "../../services/branding";
@@ -271,6 +271,7 @@ export const PrelimScreenView: React.FC<{ theme?: Theme }> = ({
   const locked =
     category === "newbie_1v1" ? isNewbieTop32Locked : isProTop32Locked;
   const ranked = lists[category];
+  const QUALIFY = qualifyFor(category);
   const scored = ranked.filter((d) => isScored(d, judgeCount) && !d.withdrawn); // bỏ cuộc: off the board
   // Provisional ranks stay off screen until enough dancers are scored; the official top 32 always shows.
   const waiting = !locked && scored.length < MIN_SCORED_TO_SHOW;
@@ -292,7 +293,7 @@ export const PrelimScreenView: React.FC<{ theme?: Theme }> = ({
     !freshDancer?.withdrawn &&
     freshRank > 0 &&
     (freshLocked
-      ? freshRank <= QUALIFY
+      ? freshRank <= qualifyFor(fresh!.category)
       : freshRank <= LIVE_LIMIT && freshCategoryScored >= MIN_SCORED_TO_SHOW);
 
   const guestUrl = `${window.location.origin}${VIEW_PATHS.prelim_guest}`;
@@ -740,7 +741,7 @@ const QualifiedGrid: React.FC<{
       <p
         className={`mb-6 shrink-0 font-condensed text-4xl font-black uppercase ${t.qualifiedTitle}`}
       >
-        Top {QUALIFY} vào vòng Battle
+        Top {dancers.length} vào vòng Battle
       </p>
       <ol
         className="grid min-h-0 flex-1 grid-flow-col gap-x-6 gap-y-3"

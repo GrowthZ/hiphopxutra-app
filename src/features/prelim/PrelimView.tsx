@@ -33,7 +33,7 @@ import {
 } from '../../domain/model';
 import { PrelimPanelsCard } from './PrelimPanelsCard';
 import { openInNewTab } from '../../app/routes';
-import { FORMAT, QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, SINGLE_FLOOR, titleOf } from '../../services/tournamentFormat';
+import { FORMAT, qualifyFor, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, SINGLE_FLOOR, titleOf } from '../../services/tournamentFormat';
 import { isSingleFloor } from '../../domain/model';
 
 export const PrelimView: React.FC = () => {
@@ -63,6 +63,7 @@ export const PrelimView: React.FC = () => {
   const [keypadTarget, setKeypadTarget] = useState<{ dancerId: string; judgeId: string } | null>(null);
 
   const currentDancers = activeCategory === 'newbie_1v1' ? newbieDancers : proDancers;
+  const QUALIFY = qualifyFor(activeCategory);
   const judgeIdsOf = (d: Dancer) => prelimJudgeIdsFor(d, prelimPanels);
   const judgeById = (id?: string) => judges.find((j) => j.id === id);
   const isLocked = activeCategory === 'newbie_1v1' ? isNewbieTop32Locked : isProTop32Locked;
@@ -325,7 +326,11 @@ export const PrelimView: React.FC = () => {
           <div>
             <div className="font-condensed font-black text-xl text-zinc-900">Top {QUALIFY}</div>
             <div className="text-[11px] text-zinc-500 font-medium">
-              {activeCategory === 'newbie_1v1' ? 'Đi thẳng vào vòng 1vs1' : 'Ghép thành 16 cặp 2vs2'}
+              {activeCategory === 'newbie_1v1'
+                ? 'Đi thẳng vào vòng 1vs1'
+                : FORMAT.categories.find((c) => c.id === activeCategory)?.direct
+                  ? `Vào thẳng bốc thăm ${FORMAT.teamDraw.teams} đội 2vs2`
+                  : `Ghép thành ${FORMAT.teamDraw.teams} cặp 2vs2`}
             </div>
           </div>
         </div>
