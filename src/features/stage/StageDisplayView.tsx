@@ -838,7 +838,7 @@ export const StageDisplayView: React.FC<StageDisplayViewProps> = ({
                             : round.winner === "red"
                               ? "Đỏ thắng"
                               : "Xanh thắng"
-                        : `${votes}/${judges.length} đã chấm`}
+                        : `${votes}/${judges.length}`}
                     </span>
                   </div>
                   {judges.map((j, idx) => (
