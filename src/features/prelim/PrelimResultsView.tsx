@@ -351,13 +351,13 @@ export const PrelimResultsView: React.FC = () => {
                     CHẾ ĐỘ THEO DÕI VÒNG SƠ LOẠI ĐANG DIỄN RA
                   </span>
                   <span className="px-2 py-0.5 rounded bg-red-600 text-white font-mono text-[10px] font-black uppercase">
-                    TOP {effectiveMode === 'top10' ? '10' : '15'} TẠM THỜI
+                    TOP {effectiveMode === 'top10' ? LIVE_LIMIT : 15} TẠM THỜI
                   </span>
                 </div>
                 <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
                   Để giữ tính bảo mật và kịch tính cho giải đấu, hệ thống hiện đang công bố{' '}
                   <strong className="text-amber-400 font-bold">
-                    Top {effectiveMode === 'top10' ? '10' : '15'}
+                    Top {effectiveMode === 'top10' ? LIVE_LIMIT : 15}
                   </strong>{' '}
                   thí sinh có điểm số cao nhất. Toàn bộ danh sách {currentDancers.length} thí sinh và {QUALIFY} Vé Vàng chính thức
                   sẽ được công bố ngay khi Ban Giám Khảo hoàn tất chấm điểm.
@@ -684,7 +684,7 @@ export const PrelimResultsView: React.FC = () => {
                 <p className="text-xs text-zinc-400">
                   {effectiveMode === 'all'
                     ? `Hiển thị toàn bộ 40 thí sinh · ${QUALIFY} thí sinh nhận Vé Vàng Battle`
-                    : `Hiển thị Top ${effectiveMode === 'top10' ? '10' : '15'} dẫn đầu (Đang thi đấu)`}
+                    : `Hiển thị Top ${effectiveMode === 'top10' ? LIVE_LIMIT : 15} dẫn đầu (Đang thi đấu)`}
                 </p>
               </div>
             </div>

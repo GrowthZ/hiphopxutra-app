@@ -1,5 +1,5 @@
-import type { BracketId, CategoryType, RoundStage } from './types';
-import type { PrelimPanels } from './model';
+import type { BracketId, CategoryType, RoundStage } from "./types";
+import type { PrelimPanels } from "./model";
 
 // The tournament format of an event: categories, judges, prelim floors and cut-off, knockout brackets, rounds per
 // stage, draw votes, team draw. One preset per event; the deployment picks one with VITE_TOURNAMENT_FORMAT
@@ -18,7 +18,7 @@ export interface BracketFormat {
   screenLabel: string; // LED, TV and public pages: 'Kid Newbie 1vs1'
   victoryLabel: string; // tag under the winner on the LED victory display: '1VS1 NEWBIE U16'
   teams: boolean; // sides are 2vs2 teams
-  source: 'prelim' | 'draw'; // first stage seeded from the prelim ranking (1 vs N) or from the team draw
+  source: "prelim" | "draw"; // first stage seeded from the prelim ranking (1 vs N) or from the team draw
   stages: StageFormat[]; // in playing order; winners of one stage meet in the next
 }
 
@@ -41,7 +41,7 @@ export interface TeamDrawFormat {
 }
 
 export interface TournamentFormat {
-  id: 'xu-tra' | 'jungle';
+  id: "xu-tra" | "jungle";
   judgeCount: number; // judges gk-1 .. gk-N
   panels: PrelimPanels; // default prelim floors (B empty: one floor, every dancer scored by A)
   categories: CategoryFormat[];
@@ -54,60 +54,73 @@ export interface TournamentFormat {
   breaking: boolean;
   /** A dancer may enter only one category (Jungle): no dancer is in both lists. */
   singleEntry: boolean;
+  /** Provisional prelim ranking (LED, TV, guest page) shows this many leaders unless the event settings say otherwise. */
+  liveLimit: number;
 }
 
 /** How the gender reads in this event: "BBoy" / "BGirl" (breaking) or "Nam" / "Nữ" (all-style). */
-export const genderLabel = (format: TournamentFormat, gender: 'male' | 'female' | undefined) =>
-  format.breaking ? (gender === 'female' ? 'BGirl' : 'BBoy') : gender === 'female' ? 'Nữ' : 'Nam';
+export const genderLabel = (
+  format: TournamentFormat,
+  gender: "male" | "female" | undefined,
+) =>
+  format.breaking
+    ? gender === "female"
+      ? "BGirl"
+      : "BBoy"
+    : gender === "female"
+      ? "Nữ"
+      : "Nam";
 
-const judgeIds = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `gk-${from + i}`);
+const judgeIds = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => `gk-${from + i}`);
 
 /** HipHop Xứ Trà: Newbie 1vs1 from Top 32, Pro 2vs2 teams drawn from the Pro Top 32, 9 judges, panels A/B of 4. */
 export const XU_TRA: TournamentFormat = {
-  id: 'xu-tra',
+  id: "xu-tra",
   breaking: true,
   singleEntry: false,
+  liveLimit: 10,
   judgeCount: 9,
   panels: { A: judgeIds(1, 4), B: judgeIds(5, 8), aIsOdd: true },
   categories: [
     // Prelim runs Pro first, then Newbie
-    { id: 'pro_2v2', label: 'Pro', title: 'Pro 2vs2', qualify: 32 },
-    { id: 'newbie_1v1', label: 'Newbie', title: 'Newbie 1vs1', qualify: 32 },
+    { id: "pro_2v2", label: "Pro", title: "Pro 2vs2", qualify: 32 },
+    { id: "newbie_1v1", label: "Newbie", title: "Newbie 1vs1", qualify: 32 },
   ],
   brackets: [
     {
-      id: 'newbie_1v1',
-      label: 'Newbie 1vs1',
-      titlePrefix: 'KID NEWBIE • 1vs1',
-      screenLabel: 'Kid Newbie 1vs1',
-      victoryLabel: '1VS1 NEWBIE U16',
+      id: "newbie_1v1",
+      label: "Newbie 1vs1",
+      titlePrefix: "KID NEWBIE • 1vs1",
+      screenLabel: "Kid Newbie 1vs1",
+      victoryLabel: "1VS1 NEWBIE U16",
       teams: false,
-      source: 'prelim',
+      source: "prelim",
       stages: [
-        { stage: 'top32', name: 'Top 32', rounds: 1 },
-        { stage: 'top16', name: 'Top 16', rounds: 1 },
-        { stage: 'top8', name: 'Tứ kết (Top 8)', rounds: 1 },
-        { stage: 'top4', name: 'Bán kết (Top 4)', rounds: 2 },
-        { stage: 'final', name: 'Chung kết', rounds: 2 },
+        { stage: "top32", name: "Top 32", rounds: 1 },
+        { stage: "top16", name: "Top 16", rounds: 1 },
+        { stage: "top8", name: "Tứ kết (Top 8)", rounds: 1 },
+        { stage: "top4", name: "Bán kết (Top 4)", rounds: 2 },
+        { stage: "final", name: "Chung kết", rounds: 2 },
       ],
     },
     {
-      id: 'pro_2v2',
-      label: 'Pro 2vs2',
-      titlePrefix: 'KID PRO • 2vs2',
-      screenLabel: 'Kid Pro 2vs2',
-      victoryLabel: 'PRO 2VS2 BREAKING',
+      id: "pro_2v2",
+      label: "Pro 2vs2",
+      titlePrefix: "KID PRO • 2vs2",
+      screenLabel: "Kid Pro 2vs2",
+      victoryLabel: "PRO 2VS2 BREAKING",
       teams: true,
-      source: 'draw',
+      source: "draw",
       stages: [
-        { stage: 'top16', name: 'Top 16', rounds: 2 },
-        { stage: 'top8', name: 'Tứ kết (Top 8)', rounds: 2 },
-        { stage: 'top4', name: 'Bán kết (Top 4)', rounds: 4 },
-        { stage: 'final', name: 'Chung kết', rounds: 4 },
+        { stage: "top16", name: "Top 16", rounds: 2 },
+        { stage: "top8", name: "Tứ kết (Top 8)", rounds: 2 },
+        { stage: "top4", name: "Bán kết (Top 4)", rounds: 4 },
+        { stage: "final", name: "Chung kết", rounds: 4 },
       ],
     },
   ],
-  teamDraw: { bracket: 'pro_2v2', mixed: false, teams: 16 },
+  teamDraw: { bracket: "pro_2v2", mixed: false, teams: 16 },
   drawVotes: false,
 };
 
@@ -116,73 +129,86 @@ export const XU_TRA: TournamentFormat = {
  * drawn into 8 teams of one Newbie and one Pro; 2vs2 from Top 8. Judges may vote Draw (not in a tie-break).
  */
 export const JUNGLE: TournamentFormat = {
-  id: 'jungle',
+  id: "jungle",
   breaking: false, // all-style, Hà Nội
   singleEntry: true, // Pro or Newbie, not both
+  liveLimit: 5, // only the top 5 while judging
   judgeCount: 5,
   panels: { A: judgeIds(1, 5), B: [], aIsOdd: true },
   categories: [
     // Prelim runs Newbie first, then Pro
-    { id: 'newbie_1v1', label: 'Newbie', title: 'Newbie', qualify: 16 },
-    { id: 'pro_2v2', label: 'Pro', title: 'Pro', qualify: 16 },
+    { id: "newbie_1v1", label: "Newbie", title: "Newbie", qualify: 16 },
+    { id: "pro_2v2", label: "Pro", title: "Pro", qualify: 16 },
   ],
   brackets: [
     {
-      id: 'newbie_1v1',
-      label: 'Newbie 1vs1',
-      titlePrefix: 'NEWBIE • 1vs1',
-      screenLabel: 'Newbie 1vs1',
-      victoryLabel: 'NEWBIE 1VS1',
+      id: "newbie_1v1",
+      label: "Newbie 1vs1",
+      titlePrefix: "NEWBIE • 1vs1",
+      screenLabel: "Newbie 1vs1",
+      victoryLabel: "NEWBIE 1VS1",
       teams: false,
-      source: 'prelim',
-      stages: [{ stage: 'top16', name: 'Top 16', rounds: 1 }],
+      source: "prelim",
+      stages: [{ stage: "top16", name: "Top 16", rounds: 1 }],
     },
     {
-      id: 'pro_2v2',
-      label: 'Pro 1vs1',
-      titlePrefix: 'PRO • 1vs1',
-      screenLabel: 'Pro 1vs1',
-      victoryLabel: 'PRO 1VS1',
+      id: "pro_2v2",
+      label: "Pro 1vs1",
+      titlePrefix: "PRO • 1vs1",
+      screenLabel: "Pro 1vs1",
+      victoryLabel: "PRO 1VS1",
       teams: false,
-      source: 'prelim',
-      stages: [{ stage: 'top16', name: 'Top 16', rounds: 1 }],
+      source: "prelim",
+      stages: [{ stage: "top16", name: "Top 16", rounds: 1 }],
     },
     {
-      id: 'mixed_2v2',
-      label: '2vs2',
-      titlePrefix: '2vs2',
-      screenLabel: '2vs2 Newbie + Pro',
-      victoryLabel: '2VS2 BREAKING',
+      id: "mixed_2v2",
+      label: "2vs2",
+      titlePrefix: "2vs2",
+      screenLabel: "2vs2 Newbie + Pro",
+      victoryLabel: "2VS2 BREAKING",
       teams: true,
-      source: 'draw',
+      source: "draw",
       stages: [
-        { stage: 'top8', name: 'Top 8', rounds: 2 },
-        { stage: 'top4', name: 'Bán kết', rounds: 2 },
-        { stage: 'final', name: 'Chung kết', rounds: 3 },
+        { stage: "top8", name: "Top 8", rounds: 2 },
+        { stage: "top4", name: "Bán kết", rounds: 2 },
+        { stage: "final", name: "Chung kết", rounds: 3 },
       ],
     },
   ],
-  teamDraw: { bracket: 'mixed_2v2', mixed: true, teams: 8 },
+  teamDraw: { bracket: "mixed_2v2", mixed: true, teams: 8 },
   drawVotes: true,
 };
 
-const FORMATS: Record<TournamentFormat['id'], TournamentFormat> = { 'xu-tra': XU_TRA, jungle: JUNGLE };
+const FORMATS: Record<TournamentFormat["id"], TournamentFormat> = {
+  "xu-tra": XU_TRA,
+  jungle: JUNGLE,
+};
 
 /** The preset with this id; empty or unknown gives Xứ Trà (the product's first event). */
 export const formatById = (id: string | undefined): TournamentFormat =>
-  FORMATS[(id ?? '').trim() as TournamentFormat['id']] ?? XU_TRA;
+  FORMATS[(id ?? "").trim() as TournamentFormat["id"]] ?? XU_TRA;
 
-export const bracketOf = (f: TournamentFormat, id: BracketId) => f.brackets.find((b) => b.id === id);
+export const bracketOf = (f: TournamentFormat, id: BracketId) =>
+  f.brackets.find((b) => b.id === id);
 
-export const stageOf = (f: TournamentFormat, id: BracketId, stage: RoundStage) =>
-  bracketOf(f, id)?.stages.find((s) => s.stage === stage);
+export const stageOf = (
+  f: TournamentFormat,
+  id: BracketId,
+  stage: RoundStage,
+) => bracketOf(f, id)?.stages.find((s) => s.stage === stage);
 
-export const qualifyOf = (f: TournamentFormat, c: CategoryType) => f.categories.find((x) => x.id === c)?.qualify ?? 32;
+export const qualifyOf = (f: TournamentFormat, c: CategoryType) =>
+  f.categories.find((x) => x.id === c)?.qualify ?? 32;
 
-export const categoryLabel = (f: TournamentFormat, c: CategoryType) => f.categories.find((x) => x.id === c)?.label ?? c;
+export const categoryLabel = (f: TournamentFormat, c: CategoryType) =>
+  f.categories.find((x) => x.id === c)?.label ?? c;
 
-export const categoryTitle = (f: TournamentFormat, c: CategoryType) => f.categories.find((x) => x.id === c)?.title ?? c;
+export const categoryTitle = (f: TournamentFormat, c: CategoryType) =>
+  f.categories.find((x) => x.id === c)?.title ?? c;
 
-export const bracketLabel = (f: TournamentFormat, id: BracketId) => bracketOf(f, id)?.label ?? id;
+export const bracketLabel = (f: TournamentFormat, id: BracketId) =>
+  bracketOf(f, id)?.label ?? id;
 
-export const screenLabel = (f: TournamentFormat, id: BracketId) => bracketOf(f, id)?.screenLabel ?? id;
+export const screenLabel = (f: TournamentFormat, id: BracketId) =>
+  bracketOf(f, id)?.screenLabel ?? id;

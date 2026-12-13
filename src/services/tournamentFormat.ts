@@ -1,7 +1,17 @@
-import { bracketOf, categoryTitle, formatById, genderLabel } from '../domain/format';
-import { applyFormatSettings, creditOf, DEFAULT_LIVE_LIMIT, DEFAULT_MIN_SCORED_TO_SHOW, sanitizeSettings } from '../domain/formatSettings';
-import type { BracketId, CategoryType } from '../domain/types';
-import { BOOT_SETTINGS } from './firestore';
+import {
+  bracketOf,
+  categoryTitle,
+  formatById,
+  genderLabel,
+} from "../domain/format";
+import {
+  applyFormatSettings,
+  creditOf,
+  DEFAULT_MIN_SCORED_TO_SHOW,
+  sanitizeSettings,
+} from "../domain/formatSettings";
+import type { BracketId, CategoryType } from "../domain/types";
+import { BOOT_SETTINGS } from "./firestore";
 
 /** The preset this deployment runs: VITE_TOURNAMENT_FORMAT (`xu-tra` by default, `jungle`). */
 export const BASE_FORMAT = formatById(import.meta.env.VITE_TOURNAMENT_FORMAT);
@@ -16,12 +26,14 @@ export const SETTINGS = sanitizeSettings(BOOT_SETTINGS);
 export const FORMAT = applyFormatSettings(BASE_FORMAT, SETTINGS);
 
 /** Provisional prelim ranking before the announcement: how many are shown, and from how many fully scored. */
-export const LIVE_LIMIT = SETTINGS.liveLimit ?? DEFAULT_LIVE_LIMIT;
-export const MIN_SCORED_TO_SHOW = SETTINGS.minScoredToShow ?? DEFAULT_MIN_SCORED_TO_SHOW;
+export const LIVE_LIMIT = SETTINGS.liveLimit ?? BASE_FORMAT.liveLimit;
+export const MIN_SCORED_TO_SHOW =
+  SETTINGS.minScoredToShow ?? DEFAULT_MIN_SCORED_TO_SHOW;
 
 /** Prelim categories in running order: Pro then Newbie (Xứ Trà), Newbie then Pro (Jungle). */
 /** "BBoy" / "BGirl" at a breaking event, "Nam" / "Nữ" at an all-style one. */
-export const genderOf = (gender: 'male' | 'female' | undefined) => genderLabel(FORMAT, gender);
+export const genderOf = (gender: "male" | "female" | undefined) =>
+  genderLabel(FORMAT, gender);
 
 export const PRELIM_ORDER: CategoryType[] = FORMAT.categories.map((c) => c.id);
 
@@ -35,13 +47,19 @@ export const QUALIFY = Math.max(...FORMAT.categories.map((c) => c.qualify));
 export const PRELIM_JUDGES = FORMAT.panels.A.length;
 
 /** Every prelim judge, who all score a cut-off tie-break: 8 (Xứ Trà), 5 (Jungle). */
-export const PRELIM_ALL_JUDGES = FORMAT.panels.A.length + FORMAT.panels.B.length;
+export const PRELIM_ALL_JUDGES =
+  FORMAT.panels.A.length + FORMAT.panels.B.length;
 
 /** A bracket's stages for the knockout tree; one that stops before a final (Jungle 1vs1) leads into the team draw. */
 export const bracketShape = (id: BracketId) => ({
   stages: bracketOf(FORMAT, id)?.stages ?? [],
-  advanceLabel: FORMAT.teamDraw.mixed ? `Vào vòng ${bracketOf(FORMAT, FORMAT.teamDraw.bracket)?.label ?? '2vs2'}` : 'Đi tiếp',
+  advanceLabel: FORMAT.teamDraw.mixed
+    ? `Vào vòng ${bracketOf(FORMAT, FORMAT.teamDraw.bracket)?.label ?? "2vs2"}`
+    : "Đi tiếp",
 });
+
+/** The battle LED (16:9) shows the judges' votes in the centre instead of at the bottom (event settings). */
+export const JUDGE_TABLE_CENTER = Boolean(SETTINGS.judgeTableCenter);
 
 /** The credit line at the bottom of the audience screens (event settings), or null when turned off. */
 export const CREDIT = creditOf(SETTINGS);

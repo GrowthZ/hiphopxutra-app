@@ -1,5 +1,5 @@
-import type { BracketFormat, StageFormat, TournamentFormat } from './format';
-import type { BracketId, RoundStage } from './types';
+import type { BracketFormat, StageFormat, TournamentFormat } from "./format";
+import type { BracketId, RoundStage } from "./types";
 
 // Event settings an admin changes from "Cấu hình giải" (stored in config/app, per event tree), laid over the
 // deployment's format preset. Pure: no React or Firebase.
@@ -16,6 +16,9 @@ export interface FormatSettings {
   minScoredToShow?: number;
   /** Judges may vote Draw (never in a tie-break round). */
   drawVotes?: boolean;
+  /** The 16:9 battle LED shows the judges × rounds table in the centre, in place of VS and the round (a DJ booth in
+   *  front of the screen hides its bottom). */
+  judgeTableCenter?: boolean;
   /** Regulation rounds per bracket and stage. */
   rounds?: Partial<Record<BracketId, Partial<Record<RoundStage, number>>>>;
   /** The credit line at the bottom of the guest pages, TV and LED screens. */
@@ -25,46 +28,82 @@ export interface FormatSettings {
   footerMarquee?: boolean;
 }
 
-export const DEFAULT_FOOTER_TEXT = 'CTBattle by Hiphop Chợ Thái - Phần mềm giải đấu hiphop chuyên nghiệp';
+export const DEFAULT_FOOTER_TEXT =
+  "CTBattle by Hiphop Chợ Thái - Phần mềm giải đấu hiphop chuyên nghiệp";
 export const FOOTER_MAX = 200;
 
 /** The credit line to show, or null when it is turned off or empty. */
-export function creditOf(s: FormatSettings): { text: string; marquee: boolean } | null {
+export function creditOf(
+  s: FormatSettings,
+): { text: string; marquee: boolean } | null {
   const text = (s.footerText ?? DEFAULT_FOOTER_TEXT).trim();
-  return s.footerEnabled === false || !text ? null : { text, marquee: Boolean(s.footerMarquee) };
+  return s.footerEnabled === false || !text
+    ? null
+    : { text, marquee: Boolean(s.footerMarquee) };
 }
 
-export const DEFAULT_LIVE_LIMIT = 10;
 export const DEFAULT_MIN_SCORED_TO_SHOW = 10;
-export const LIMITS = { liveLimit: [1, 50], minScoredToShow: [0, 100], rounds: [1, 5] } as const;
+export const LIMITS = {
+  liveLimit: [1, 50],
+  minScoredToShow: [0, 100],
+  rounds: [1, 5],
+} as const;
 
-const SIZE: Record<RoundStage, number> = { top32: 32, top16: 16, top8: 8, top4: 4, final: 2 };
-const STAGE_OF_SIZE: Record<number, RoundStage> = { 32: 'top32', 16: 'top16', 8: 'top8', 4: 'top4', 2: 'final' };
-const FALLBACK_NAME: Record<RoundStage, string> = { top32: 'Top 32', top16: 'Top 16', top8: 'Top 8', top4: 'Bán kết', final: 'Chung kết' };
+const SIZE: Record<RoundStage, number> = {
+  top32: 32,
+  top16: 16,
+  top8: 8,
+  top4: 4,
+  final: 2,
+};
+const STAGE_OF_SIZE: Record<number, RoundStage> = {
+  32: "top32",
+  16: "top16",
+  8: "top8",
+  4: "top4",
+  2: "final",
+};
+const FALLBACK_NAME: Record<RoundStage, string> = {
+  top32: "Top 32",
+  top16: "Top 16",
+  top8: "Top 8",
+  top4: "Bán kết",
+  final: "Chung kết",
+};
 
 const clampInt = (v: unknown, [min, max]: readonly [number, number]) =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : undefined;
+  typeof v === "number" && Number.isFinite(v)
+    ? Math.min(max, Math.max(min, Math.round(v)))
+    : undefined;
 
 /** Keeps only valid values (anything else falls back to the preset), so a bad document can't break the app. */
 export function sanitizeSettings(raw: unknown): FormatSettings {
-  if (!raw || typeof raw !== 'object') return {};
+  if (!raw || typeof raw !== "object") return {};
   const r = raw as Record<string, unknown>;
   const out: FormatSettings = {};
-  if (QUALIFY_OPTIONS.includes(r.qualify as QualifyOption)) out.qualify = r.qualify as QualifyOption;
+  if (QUALIFY_OPTIONS.includes(r.qualify as QualifyOption))
+    out.qualify = r.qualify as QualifyOption;
   const live = clampInt(r.liveLimit, LIMITS.liveLimit);
   if (live !== undefined) out.liveLimit = live;
   const min = clampInt(r.minScoredToShow, LIMITS.minScoredToShow);
   if (min !== undefined) out.minScoredToShow = min;
-  if (typeof r.drawVotes === 'boolean') out.drawVotes = r.drawVotes;
-  if (typeof r.footerEnabled === 'boolean') out.footerEnabled = r.footerEnabled;
-  if (typeof r.footerMarquee === 'boolean') out.footerMarquee = r.footerMarquee;
-  if (typeof r.footerText === 'string') out.footerText = r.footerText.slice(0, FOOTER_MAX);
-  if (r.rounds && typeof r.rounds === 'object') {
-    const rounds: FormatSettings['rounds'] = {};
-    for (const [bracket, stages] of Object.entries(r.rounds as Record<string, unknown>)) {
-      if (!stages || typeof stages !== 'object') continue;
+  if (typeof r.drawVotes === "boolean") out.drawVotes = r.drawVotes;
+  if (typeof r.judgeTableCenter === "boolean")
+    out.judgeTableCenter = r.judgeTableCenter;
+  if (typeof r.footerEnabled === "boolean") out.footerEnabled = r.footerEnabled;
+  if (typeof r.footerMarquee === "boolean") out.footerMarquee = r.footerMarquee;
+  if (typeof r.footerText === "string")
+    out.footerText = r.footerText.slice(0, FOOTER_MAX);
+  if (r.rounds && typeof r.rounds === "object") {
+    const rounds: FormatSettings["rounds"] = {};
+    for (const [bracket, stages] of Object.entries(
+      r.rounds as Record<string, unknown>,
+    )) {
+      if (!stages || typeof stages !== "object") continue;
       const kept: Partial<Record<RoundStage, number>> = {};
-      for (const [stage, n] of Object.entries(stages as Record<string, unknown>)) {
+      for (const [stage, n] of Object.entries(
+        stages as Record<string, unknown>,
+      )) {
         const v = clampInt(n, LIMITS.rounds);
         if (stage in SIZE && v !== undefined) kept[stage as RoundStage] = v;
       }
@@ -76,19 +115,33 @@ export function sanitizeSettings(raw: unknown): FormatSettings {
 }
 
 /** The preset's prelim qualifiers (both categories share it in every preset). */
-export const presetQualify = (f: TournamentFormat) => Math.max(...f.categories.map((c) => c.qualify));
+export const presetQualify = (f: TournamentFormat) =>
+  Math.max(...f.categories.map((c) => c.qualify));
 
 /**
  * A bracket's stages from `size` players (or teams) down to the final. Names and rounds come from the preset's own
  * stage when it has it; a stage the preset never plays borrows the rounds of the preset's first stage.
  */
-function stagesFrom(base: BracketFormat, size: number, rounds: Partial<Record<RoundStage, number>> = {}, only?: number): StageFormat[] {
+function stagesFrom(
+  base: BracketFormat,
+  size: number,
+  rounds: Partial<Record<RoundStage, number>> = {},
+  only?: number,
+): StageFormat[] {
   const out: StageFormat[] = [];
-  for (let s = size; s >= 2 && (only === undefined || out.length < only); s /= 2) {
+  for (
+    let s = size;
+    s >= 2 && (only === undefined || out.length < only);
+    s /= 2
+  ) {
     const stage = STAGE_OF_SIZE[s];
     if (!stage) continue;
     const own = base.stages.find((x) => x.stage === stage);
-    out.push({ stage, name: own?.name ?? FALLBACK_NAME[stage], rounds: rounds[stage] ?? own?.rounds ?? base.stages[0]?.rounds ?? 1 });
+    out.push({
+      stage,
+      name: own?.name ?? FALLBACK_NAME[stage],
+      rounds: rounds[stage] ?? own?.rounds ?? base.stages[0]?.rounds ?? 1,
+    });
   }
   return out;
 }
@@ -98,13 +151,17 @@ function stagesFrom(base: BracketFormat, size: number, rounds: Partial<Record<Ro
  * - Xứ Trà: Newbie 1vs1 from Top N to the final; Pro pairs its Top N into N/2 teams, 2vs2 from there.
  * - Jungle (mixed draw): one 1vs1 round per category (Top N), the N/2 + N/2 winners drawn into N/2 teams, 2vs2 on.
  */
-export function applyFormatSettings(base: TournamentFormat, settings: FormatSettings = {}): TournamentFormat {
+export function applyFormatSettings(
+  base: TournamentFormat,
+  settings: FormatSettings = {},
+): TournamentFormat {
   const q = settings.qualify ?? presetQualify(base);
   const teams = q / 2;
   const mixed = base.teamDraw.mixed;
   const brackets = base.brackets.map((b): BracketFormat => {
     const rounds = settings.rounds?.[b.id];
-    if (b.source === 'draw') return { ...b, stages: stagesFrom(b, teams, rounds) };
+    if (b.source === "draw")
+      return { ...b, stages: stagesFrom(b, teams, rounds) };
     return { ...b, stages: stagesFrom(b, q, rounds, mixed ? 1 : undefined) };
   });
   return {
