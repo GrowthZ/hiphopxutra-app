@@ -56,6 +56,8 @@ export interface TournamentFormat {
   singleEntry: boolean;
   /** Provisional prelim ranking (LED, TV, guest page) shows this many leaders unless the event settings say otherwise. */
   liveLimit: number;
+  /** ...and only once this many dancers of the category are fully scored (event settings may override it). */
+  minScoredToShow: number;
 }
 
 /** How the gender reads in this event: "BBoy" / "BGirl" (breaking) or "Nam" / "Nữ" (all-style). */
@@ -80,6 +82,7 @@ export const XU_TRA: TournamentFormat = {
   breaking: true,
   singleEntry: false,
   liveLimit: 10,
+  minScoredToShow: 10,
   judgeCount: 9,
   panels: { A: judgeIds(1, 4), B: judgeIds(5, 8), aIsOdd: true },
   categories: [
@@ -133,6 +136,7 @@ export const JUNGLE: TournamentFormat = {
   breaking: false, // all-style, Hà Nội
   singleEntry: true, // Pro or Newbie, not both
   liveLimit: 5, // only the top 5 while judging
+  minScoredToShow: 5, // shown once 5 dancers are fully scored
   judgeCount: 5,
   panels: { A: judgeIds(1, 5), B: [], aIsOdd: true },
   categories: [

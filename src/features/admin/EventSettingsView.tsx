@@ -11,7 +11,6 @@ import {
   applyFormatSettings,
   DEFAULT_FOOTER_TEXT,
   FOOTER_MAX,
-  DEFAULT_MIN_SCORED_TO_SHOW,
   FormatSettings,
   LIMITS,
   presetQualify,
@@ -198,7 +197,7 @@ export const EventSettingsView: React.FC = () => {
           "Hiện bảng tạm thời khi đã chấm xong",
           "Số thí sinh của bảng đã được chấm đủ điểm thì mới bắt đầu hiện bảng tạm thời (0 = hiện ngay).",
           number(
-            draft.minScoredToShow ?? DEFAULT_MIN_SCORED_TO_SHOW,
+            draft.minScoredToShow ?? BASE_FORMAT.minScoredToShow,
             (n) => set({ minScoredToShow: n }),
             LIMITS.minScoredToShow,
             "Số thí sinh chấm xong tối thiểu",

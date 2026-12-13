@@ -42,7 +42,6 @@ export function creditOf(
     : { text, marquee: Boolean(s.footerMarquee) };
 }
 
-export const DEFAULT_MIN_SCORED_TO_SHOW = 10;
 export const LIMITS = {
   liveLimit: [1, 50],
   minScoredToShow: [0, 100],

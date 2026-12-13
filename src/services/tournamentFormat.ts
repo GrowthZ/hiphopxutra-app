@@ -7,7 +7,6 @@ import {
 import {
   applyFormatSettings,
   creditOf,
-  DEFAULT_MIN_SCORED_TO_SHOW,
   sanitizeSettings,
 } from "../domain/formatSettings";
 import { isSingleFloor, type PrelimPanels } from "../domain/model";
@@ -29,7 +28,7 @@ export const FORMAT = applyFormatSettings(BASE_FORMAT, SETTINGS);
 /** Provisional prelim ranking before the announcement: how many are shown, and from how many fully scored. */
 export const LIVE_LIMIT = SETTINGS.liveLimit ?? BASE_FORMAT.liveLimit;
 export const MIN_SCORED_TO_SHOW =
-  SETTINGS.minScoredToShow ?? DEFAULT_MIN_SCORED_TO_SHOW;
+  SETTINGS.minScoredToShow ?? BASE_FORMAT.minScoredToShow;
 
 /** Prelim categories in running order: Pro then Newbie (Xứ Trà), Newbie then Pro (Jungle). */
 /** "BBoy" / "BGirl" at a breaking event, "Nam" / "Nữ" at an all-style one. */
