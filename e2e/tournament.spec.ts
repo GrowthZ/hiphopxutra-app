@@ -586,7 +586,7 @@ test('the live draw is entered by hand, a side withdraws, and the public bracket
 
   // Team 2 withdraws: team 1 goes through.
   await admin.goto('/admin/nhanh-dau');
-  await admin.getByRole('button', { name: /Kid Pro/ }).click();
+  await admin.getByRole('button', { name: 'Pro 2vs2', exact: true }).click();
   await admin.getByRole('button', { name: 'Sự cố' }).first().click();
   const dialog = admin.getByRole('dialog', { name: /Top 16 · Trận 01/ });
   await dialog.getByRole('button', { name: 'Bỏ cuộc' }).nth(1).click();
