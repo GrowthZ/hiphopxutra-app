@@ -450,11 +450,17 @@ const DancerSheet: React.FC<{
 
             {scored ? (
               <>
-                <div className="mt-4 grid w-full grid-cols-4 gap-1.5">
+                {/* One row for the whole panel (4 judges Xứ Trà, 5 Jungle); a bigger panel splits into two even rows */}
+                <div
+                  className="mt-4 grid w-full gap-1.5"
+                  style={{ gridTemplateColumns: `repeat(${judges.length <= 5 ? judges.length : Math.ceil(judges.length / 2)}, minmax(0, 1fr))` }}
+                >
                   {judges.map((j) => (
-                    <div key={j.id} className="rounded-xl bg-white/[0.07] py-2 ring-1 ring-white/10">
-                      <p className="text-[10px] font-bold text-white/50">{j.code}</p>
-                      <p className="font-condensed text-2xl font-black tabular-nums leading-tight">{dancer.prelimScores[j.id] ?? '–'}</p>
+                    <div key={j.id} className="min-w-0 rounded-xl bg-white/[0.07] py-2 ring-1 ring-white/10">
+                      <p className="truncate px-0.5 text-[10px] font-bold text-white/50">{j.code}</p>
+                      <p className={`font-condensed font-black tabular-nums leading-tight ${judges.length >= 5 ? 'text-xl' : 'text-2xl'}`}>
+                        {dancer.prelimScores[j.id] ?? '–'}
+                      </p>
                     </div>
                   ))}
                 </div>
