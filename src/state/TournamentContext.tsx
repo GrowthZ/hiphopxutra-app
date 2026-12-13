@@ -13,7 +13,7 @@ import {
   GoogleSheetConfig,
   StorageConfig,
 } from '../domain/types';
-import { FORMAT, PRELIM_ORDER } from '../services/tournamentFormat';
+import { effectivePanels, FORMAT, PRELIM_ORDER } from '../services/tournamentFormat';
 import { bracketOf, qualifyOf } from '../domain/format';
 import { DEFAULT_JUDGES, generateRandomTeams } from '../domain/seed';
 import {
@@ -417,7 +417,10 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setActiveMatchId(m.activeMatchId);
     setIsNewbieTop32Locked(Boolean(m.isNewbieTop32Locked));
     setIsProTop32Locked(Boolean(m.isProTop32Locked));
-    if (m.prelimPanels?.A && m.prelimPanels?.B) setPrelimPanels(m.prelimPanels);
+    setPrelimPanels((prev) => {
+      const next = effectivePanels(m.prelimPanels);
+      return JSON.stringify(next) === JSON.stringify(prev) ? prev : next;
+    });
   }
   function applyRemoteVotes(list: MatchVotes[]) {
     setVotes(Object.fromEntries(list.map((v) => [v.id, v.rounds])));

@@ -33,7 +33,7 @@ import {
 } from '../../domain/model';
 import { PrelimPanelsCard } from './PrelimPanelsCard';
 import { openInNewTab } from '../../app/routes';
-import { FORMAT, QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import { FORMAT, QUALIFY, PRELIM_ALL_JUDGES, PRELIM_JUDGES, PRELIM_ORDER, SINGLE_FLOOR, titleOf } from '../../services/tournamentFormat';
 import { isSingleFloor } from '../../domain/model';
 
 export const PrelimView: React.FC = () => {
@@ -187,7 +187,7 @@ export const PrelimView: React.FC = () => {
     const header = [
       'Hạng',
       'SBD',
-      'Bảng',
+      ...(SINGLE_FLOOR ? [] : ['Bảng']),
       'Thí sinh',
       'CLB / Đội',
       ...judgeHeaders,
@@ -198,7 +198,7 @@ export const PrelimView: React.FC = () => {
     const rows = currentDancers.map((d) => [
       d.prelimRank ?? '',
       d.sbd,
-      panelOfDancer(d, prelimPanels) ?? '',
+      ...(SINGLE_FLOOR ? [] : [panelOfDancer(d, prelimPanels) ?? '']),
       d.name,
       d.crew || '',
       ...judgeIdsOf(d).flatMap((j) => [judgeById(j)?.code ?? j, Math.round(d.prelimScores[j] ?? 0)]),
@@ -366,7 +366,9 @@ export const PrelimView: React.FC = () => {
               </p>
             </div>
             <div className="text-xs text-zinc-500 font-mono">
-              Bảng A: {prelimPanels.aIsOdd ? 'SBD lẻ' : 'SBD chẵn'} · Bảng B: {prelimPanels.aIsOdd ? 'SBD chẵn' : 'SBD lẻ'} · 4 GK mỗi thí sinh
+              {SINGLE_FLOOR
+                ? `Một sàn · ${PRELIM_JUDGES} GK chấm mọi thí sinh`
+                : `Bảng A: ${prelimPanels.aIsOdd ? 'SBD lẻ' : 'SBD chẵn'} · Bảng B: ${prelimPanels.aIsOdd ? 'SBD chẵn' : 'SBD lẻ'} · ${PRELIM_JUDGES} GK mỗi thí sinh`}
             </div>
           </div>
 
@@ -378,14 +380,20 @@ export const PrelimView: React.FC = () => {
                   <th className="py-2.5 px-3 w-14">SBD</th>
                   <th className="py-2.5 px-3">Thí sinh</th>
                   <th className="py-2.5 px-3 hidden sm:table-cell">CLB / Đội</th>
-                  <th className="py-2.5 px-2 text-center w-12">Bảng</th>
+                  {!SINGLE_FLOOR && <th className="py-2.5 px-2 text-center w-12">Bảng</th>}
                   {Array.from({ length: PRELIM_JUDGES }, (_, i) => (
                     <th key={i} className="py-2.5 px-2 text-center w-24" title="Giám khảo thứ i của bảng A / bảng B">
                       <div className="font-mono text-[9px] text-zinc-500 leading-none">GK {i + 1}</div>
                       <div className="mt-0.5 text-[10px] font-bold leading-tight text-zinc-900 normal-case">
-                        <span className="text-amber-700">A</span> {judgeById(prelimPanels.A[i])?.judgeName ?? '—'}
-                        <br />
-                        <span className="text-sky-700">B</span> {judgeById(prelimPanels.B[i])?.judgeName ?? '—'}
+                        {SINGLE_FLOOR ? (
+                          (judgeById(prelimPanels.A[i])?.judgeName ?? '—')
+                        ) : (
+                          <>
+                            <span className="text-amber-700">A</span> {judgeById(prelimPanels.A[i])?.judgeName ?? '—'}
+                            <br />
+                            <span className="text-sky-700">B</span> {judgeById(prelimPanels.B[i])?.judgeName ?? '—'}
+                          </>
+                        )}
                       </div>
                     </th>
                   ))}
@@ -476,8 +484,8 @@ export const PrelimView: React.FC = () => {
                           {dancer.crew}
                         </td>
 
-                        {/* Panel + the 4 judges of the dancer's panel */}
-                        <td className="py-2 px-2 text-center">
+                        {/* Panel (two floors only) + the judges of the dancer's panel */}
+                        {!SINGLE_FLOOR && <td className="py-2 px-2 text-center">
                           {panelOfDancer(dancer, prelimPanels) ? (
                             <span
                               className={`rounded px-1.5 py-0.5 text-[11px] font-black ${
@@ -489,7 +497,7 @@ export const PrelimView: React.FC = () => {
                           ) : (
                             <span className="text-[10px] text-zinc-400" title="Chưa check-in, chưa có SBD">—</span>
                           )}
-                        </td>
+                        </td>}
                         {Array.from({ length: PRELIM_JUDGES }, (_, i) => {
                           const judgeId = judgeIdsOf(dancer)[i];
                           if (!judgeId) return <td key={i} className="py-1.5 px-2 text-center text-zinc-300">—</td>;

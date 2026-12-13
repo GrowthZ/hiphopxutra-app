@@ -4,7 +4,7 @@ import { InstallAppButton } from '../judge/InstallAppButton';
 import { useTournament } from '../../state/TournamentContext';
 import { CategoryType, Dancer } from '../../domain/types';
 import { PanelId, panelOfDancer } from '../../domain/model';
-import { PRELIM_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import { PRELIM_JUDGES, PRELIM_ORDER, SINGLE_FLOOR, titleOf } from '../../services/tournamentFormat';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { useMcs } from '../../state/useMcs';
 import { Avatar, GenderBadge, isScored, QUALIFY, rankForDisplay } from '../guest/PrelimGuestView';
@@ -57,7 +57,9 @@ export const McView: React.FC = () => {
     isProTop32Locked,
   } = useTournament();
   const mc = useMcs().find((m) => m.id === mcAccountId);
-  const [tab, setTabState] = useState<Tab>(savedTab);
+  const [tabState, setTabState] = useState<Tab>(savedTab);
+  // One floor: a single running order (a "B" remembered from another event falls back to it).
+  const tab: Tab = SINGLE_FLOOR && tabState === 'B' ? 'A' : tabState;
   const setTab = (t: Tab) => {
     setTabState(t);
     save(TAB_KEY, t);
@@ -131,8 +133,8 @@ export const McView: React.FC = () => {
             ))}
           </div>
           {/* Panel A / panel B / ranking */}
-          <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Bảng">
-            {(['A', 'B', 'rank'] as const).map((t) => (
+          <div className={`grid gap-1 ${SINGLE_FLOOR ? 'grid-cols-2' : 'grid-cols-3'}`} role="tablist" aria-label="Bảng">
+            {(SINGLE_FLOOR ? (['A', 'rank'] as const) : (['A', 'B', 'rank'] as const)).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -142,7 +144,7 @@ export const McView: React.FC = () => {
                   tab === t ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-600'
                 }`}
               >
-                {t === 'rank' ? 'Xếp hạng' : `Bảng ${t} · ${parity(t)}`}
+                {t === 'rank' ? 'Xếp hạng' : SINGLE_FLOOR ? 'Thứ tự thi' : `Bảng ${t} · ${parity(t)}`}
               </button>
             ))}
           </div>
@@ -156,6 +158,9 @@ export const McView: React.FC = () => {
   );
 };
 
+/** "Bảng A" on a two-floor prelim, just "Vòng loại" on one floor. */
+const floorName = (panel: PanelId) => (SINGLE_FLOOR ? 'Vòng loại' : `Bảng ${panel}`);
+
 /** One panel in SBD order: on the floor now (first without published scores), next up, then everyone. */
 const RunningOrder: React.FC<{ dancers: Dancer[]; panel: PanelId }> = ({ dancers, panel }) => {
   const scored = (d: Dancer) => isScored(d, PRELIM_JUDGES);
@@ -165,13 +170,13 @@ const RunningOrder: React.FC<{ dancers: Dancer[]; panel: PanelId }> = ({ dancers
   const doneCount = dancers.filter(scored).length;
 
   if (!dancers.length) {
-    return <p className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">Bảng {panel} chưa có thí sinh check-in.</p>;
+    return <p className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">{floorName(panel)} chưa có thí sinh check-in.</p>;
   }
 
   return (
     <div className="space-y-3">
       <p className="text-xs font-bold text-zinc-500">
-        Đã có điểm <span className="tabular-nums text-zinc-900">{doneCount}/{dancers.length}</span> thí sinh · Bảng {panel}
+        Đã có điểm <span className="tabular-nums text-zinc-900">{doneCount}/{dancers.length}</span> thí sinh{SINGLE_FLOOR ? '' : ` · Bảng ${panel}`}
       </p>
 
       {now ? (
@@ -204,12 +209,12 @@ const RunningOrder: React.FC<{ dancers: Dancer[]; panel: PanelId }> = ({ dancers
         </section>
       ) : (
         <p className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-800">
-          <Check className="h-4 w-4" /> Bảng {panel} đã chấm xong
+          <Check className="h-4 w-4" /> {floorName(panel)} đã chấm xong
         </p>
       )}
 
       {/* Whole running order: still to dance / be scored first, then the ones with their score */}
-      <ol className="overflow-hidden rounded-2xl border border-zinc-200 bg-white" aria-label={`Thứ tự Bảng ${panel}`}>
+      <ol className="overflow-hidden rounded-2xl border border-zinc-200 bg-white" aria-label={`Thứ tự ${floorName(panel)}`}>
         {(
           [
             ['Chưa chấm', dancers.filter((d) => !scored(d))],
@@ -287,7 +292,7 @@ const Ranking: React.FC<{ list: Dancer[]; locked: boolean; panels: Parameters<ty
                 <span className="w-12 shrink-0 font-mono text-sm font-black text-zinc-700">{d.sbd}</span>
                 {d.withdrawn && <span className="shrink-0 rounded bg-zinc-200 px-1.5 text-[10px] font-black uppercase text-zinc-500">Bỏ cuộc</span>}
                 <span className="min-w-0 flex-1 truncate font-condensed text-lg font-black uppercase">{stripBreakerPrefix(d.name)}</span>
-                <span className="shrink-0 rounded bg-zinc-100 px-1.5 text-[10px] font-black text-zinc-500">{panelOfDancer(d, panels)}</span>
+                {!SINGLE_FLOOR && <span className="shrink-0 rounded bg-zinc-100 px-1.5 text-[10px] font-black text-zinc-500">{panelOfDancer(d, panels)}</span>}
                 {done ? (
                   <span className="w-12 text-right font-condensed text-2xl font-black tabular-nums">{d.prelimScoreTotal}</span>
                 ) : (

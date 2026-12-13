@@ -17,7 +17,7 @@ import {
 } from 'firebase/firestore';
 import { app, USE_EMULATORS } from './firebase';
 import { CategoryType } from '../domain/types';
-import { stageNameKey } from '../domain/model';
+import { stageNameKey, type PrelimPanels } from '../domain/model';
 
 // One Firestore tree per tournament: events/{EVENT_ID}/...
 export const PROD_EVENT_ID = 'live';
@@ -220,14 +220,15 @@ export const isIssuedSbd = (category: CategoryType, sbd: string) => new RegExp(`
  */
 const freeKey = (prefix: string) => `free${prefix}`;
 
-/** Prelim panel for a freshly issued number: A takes odd numbers when `aIsOdd`, else the even ones. */
-const panelForNumber = (n: number, aIsOdd: boolean): 'A' | 'B' => ((n % 2 === 1) === aIsOdd ? 'A' : 'B');
+/** Prelim panel for a number: A takes odd numbers when `aIsOdd`, else the even ones; one floor (B empty): always A. */
+const panelForNumber = (n: number, panels: Pick<PrelimPanels, 'B' | 'aIsOdd'>): 'A' | 'B' =>
+  panels.B.length === 0 ? 'A' : (n % 2 === 1) === panels.aIsOdd ? 'A' : 'B';
 
 export async function checkInDancer(
   category: CategoryType,
   dancerId: string,
   highestIssued: number,
-  aIsOdd = true
+  panels: Pick<PrelimPanels, 'B' | 'aIsOdd'>
 ): Promise<{ sbd: string; panel: 'A' | 'B' }> {
   const prefix = sbdPrefixOf(category);
   const counterRef = eventDoc('counters', 'sbd');
@@ -241,7 +242,9 @@ export async function checkInDancer(
     const currentSbd = String(dancer.data().sbd ?? '');
     if (isIssuedSbd(category, currentSbd)) {
       // Back again: same number, same panel (one is given if an older check-in had none).
-      const panel = dancer.data().panel ?? panelForNumber(Number(currentSbd.slice(1)), aIsOdd);
+      // One floor: always A, even over an older "B".
+      const stored = panels.B.length === 0 ? undefined : dancer.data().panel;
+      const panel = stored ?? panelForNumber(Number(currentSbd.slice(1)), panels);
       tx.update(dancerRef, { checkedInAt: Date.now(), panel });
       return { sbd: currentSbd, panel };
     }
@@ -256,7 +259,7 @@ export async function checkInDancer(
       tx.set(counterRef, { [prefix]: next }, { merge: true });
     }
     const sbd = `${prefix}${String(next).padStart(3, '0')}`;
-    const panel = panelForNumber(next, aIsOdd);
+    const panel = panelForNumber(next, panels);
     tx.update(dancerRef, { sbd, panel, checkedInAt: Date.now() });
     return { sbd, panel };
   });

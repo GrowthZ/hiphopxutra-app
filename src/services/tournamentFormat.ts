@@ -10,6 +10,7 @@ import {
   DEFAULT_MIN_SCORED_TO_SHOW,
   sanitizeSettings,
 } from "../domain/formatSettings";
+import { isSingleFloor, type PrelimPanels } from "../domain/model";
 import type { BracketId, CategoryType } from "../domain/types";
 import { BOOT_SETTINGS } from "./firestore";
 
@@ -57,6 +58,16 @@ export const bracketShape = (id: BracketId) => ({
     ? `Vào vòng ${bracketOf(FORMAT, FORMAT.teamDraw.bracket)?.label ?? "2vs2"}`
     : "Đi tiếp",
 });
+
+/**
+ * One prelim floor (Jungle: B empty): every dancer is scored by the same judges, never split into panels. Panels
+ * stored in Firestore (meta/current, an older check-in's `panel`) are ignored then.
+ */
+export const SINGLE_FLOOR = isSingleFloor(FORMAT.panels);
+
+/** The panels to use: the stored ones on a two-floor event, always the format's own on a one-floor event. */
+export const effectivePanels = (stored: PrelimPanels | undefined): PrelimPanels =>
+  SINGLE_FLOOR || !stored?.A || !stored?.B ? FORMAT.panels : stored;
 
 /** The battle LED (16:9) shows the judges' votes in the centre instead of at the bottom (event settings). */
 export const JUDGE_TABLE_CENTER = Boolean(SETTINGS.judgeTableCenter);

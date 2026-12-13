@@ -3,7 +3,7 @@ import { BUILD_EVENT_ID, db, REHEARSAL_EVENT_ID, setRehearsalMode, SyncedCollect
 import { buildSeed, RealDancer, SampleCounts, SeedStage } from '../domain/sampleData';
 import { PrelimPanels } from '../domain/model';
 import { Judge } from '../domain/types';
-import { FORMAT } from './tournamentFormat';
+import { effectivePanels, FORMAT } from './tournamentFormat';
 
 // The admin page "Tổng duyệt": fills or empties the rehearsal tree (events/rehearsal). Every write
 // below names that tree explicitly, so the real event is never touched, whichever tree the app is on.
@@ -72,7 +72,7 @@ async function realDancers(name: 'newbieDancers' | 'proDancers'): Promise<RealDa
 export async function generateRehearsalData(stage: SeedStage, counts: SampleCounts, useReal = false): Promise<number> {
   const realJudges = (await getDocs(collection(db, 'events', BUILD_EVENT_ID, 'judges'))).docs.map((d) => ({ ...d.data(), id: d.id }) as Judge);
   const meta = (await getDoc(doc(db, 'events', BUILD_EVENT_ID, 'meta', 'current'))).data();
-  const panels = (meta?.prelimPanels as PrelimPanels | undefined) ?? FORMAT.panels;
+  const panels = effectivePanels(meta?.prelimPanels as PrelimPanels | undefined);
   const ownJudges = realJudges.filter((j) => Number(j.id.split('-')[1]) <= FORMAT.judgeCount);
   const real = useReal ? { newbie: await realDancers('newbieDancers'), pro: await realDancers('proDancers') } : undefined;
   const data = buildSeed(stage, [], {

@@ -8,7 +8,7 @@ import { otherCategory, twinOf } from '../../domain/model';
 const CATEGORY_SHORT: Record<CategoryType, string> = { newbie_1v1: 'Newbie', pro_2v2: 'Pro' };
 import { getDancerAvatarUrl } from '../../shared/placeholderAssets';
 import { CategoryType, Dancer } from '../../domain/types';
-import { FORMAT, genderOf } from '../../services/tournamentFormat';
+import { FORMAT, SINGLE_FLOOR, genderOf } from '../../services/tournamentFormat';
 
 type StatusFilter = 'all' | 'pending' | 'done';
 type WalkInCategory = CategoryType | 'both';
@@ -109,11 +109,11 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   }, [dancers, status, query, crew, pinned]);
 
-  // Check-in hands out the SBD and the prelim panel (A / B by the number's parity) together.
+  // Check-in hands out the SBD and the prelim panel (A / B by the number's parity; one floor: no panel shown) together.
   const issueSbd = async (cat: CategoryType, dancerId: string) => {
     const highestIssued = Math.max(0, ...listOf(cat).filter((d) => isIssuedSbd(cat, d.sbd)).map((d) => Number(d.sbd.slice(1))));
-    const { sbd, panel } = await checkInDancer(cat, dancerId, highestIssued, prelimPanels.aIsOdd);
-    return `${sbd} · Bảng ${panel}`;
+    const { sbd, panel } = await checkInDancer(cat, dancerId, highestIssued, prelimPanels);
+    return SINGLE_FLOOR ? sbd : `${sbd} · Bảng ${panel}`;
   };
 
   // Walk-in: a dancer who didn't pre-register signs up at the desk (and usually gets a number right away).
@@ -557,7 +557,7 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
                   {d.checkedInAt ? (
                     <>
                       <span className="block font-condensed font-black text-2xl leading-none text-zinc-900 tabular-nums">{d.sbd}</span>
-                      {d.panel && (
+                      {d.panel && !SINGLE_FLOOR && (
                         <span
                           className={`mt-0.5 inline-block rounded px-1.5 text-[11px] font-black ${
                             d.panel === 'A' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'
