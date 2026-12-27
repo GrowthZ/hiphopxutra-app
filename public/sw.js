@@ -1,6 +1,7 @@
 // Service worker for the installable judge app. Keeps the app shell and its hashed assets cached so the app
 // opens instantly and survives a flaky venue Wi-Fi; live data still comes from Firestore (never cached here).
-const CACHE = 'hhxt-shell-v3';
+// Bump CACHE when files in /icons/ change: they are served cache-first under fixed names.
+const CACHE = 'hhxt-shell-v4';
 const SHELL = '/index.html';
 // The admin pages, the check-in desk and the MC screen are served their own pages (manifest baked in), so each keeps its own cached shell.
 const shellFor = (pathname) =>
