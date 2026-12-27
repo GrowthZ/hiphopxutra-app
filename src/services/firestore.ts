@@ -102,6 +102,11 @@ const remember = (key: string, value: string) => {
   }
 };
 
+const rememberConfig = (config: DocumentData | undefined) => {
+  remember(MODE_KEY, config?.rehearsal === true ? '1' : '0');
+  remember(SETTINGS_KEY, JSON.stringify(config?.formatSettings ?? {}));
+};
+
 /**
  * Picks the tree and its settings before the app renders. Offline (or slow), the last ones seen on this device are
  * used, so a judge phone that lost Wi-Fi keeps working on the same data.
@@ -122,8 +127,7 @@ export async function chooseEventTree() {
     ]);
     rehearsal = snap.data()?.rehearsal === true;
     settings = snap.data()?.formatSettings ?? {};
-    remember(MODE_KEY, rehearsal ? '1' : '0');
-    remember(SETTINGS_KEY, JSON.stringify(settings));
+    rememberConfig(snap.data());
   } catch {
     // keep the remembered mode and settings
   }
@@ -134,10 +138,15 @@ export async function chooseEventTree() {
 /**
  * Calls `onSwitch` when an admin turns rehearsal mode on or off, or changes this tree's event settings (the page
  * then reloads onto the other tree, or rebuilds the format).
+ *
+ * Metadata changes are needed: when the cache already holds the new config but this page started from older remembered
+ * settings (a reload on slow Wi-Fi), the server's confirmation changes nothing but `fromCache`. The new config is
+ * remembered before the switch, so a reload that is slow again still starts from it instead of looping.
  */
 export const watchEventTree = (onSwitch: () => void) =>
-  onSnapshot(configDoc(), (snap) => {
+  onSnapshot(configDoc(), { includeMetadataChanges: true }, (snap) => {
     if (snap.metadata.fromCache) return;
+    rememberConfig(snap.data());
     if (CAN_SWITCH_TO_REHEARSAL && treeFor(snap.data()?.rehearsal === true) !== EVENT_ID) onSwitch();
     else if (stableStringify(settingsOf(snap.data(), EVENT_ID)) !== stableStringify(BOOT_SETTINGS)) onSwitch();
   });
