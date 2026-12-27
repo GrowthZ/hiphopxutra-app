@@ -12,12 +12,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Giám khảo" />
     <script>
-      // Dev server only matters here: production serves check-in.html / mc.html (built by vite.config.ts) for these apps.
+      // Dev server only matters here: production serves admin.html / check-in.html / mc.html (built by vite.config.ts) for these apps.
       var app = /^\/(admin\/check-in|checkin)\/?$/i.test(location.pathname)
         ? ['/manifest-checkin.webmanifest', 'Check-in']
         : /^\/mc\/?$/i.test(location.pathname)
           ? ['/manifest-mc.webmanifest', 'MC']
-          : null;
+          : /^\/admin(\/|$)/i.test(location.pathname)
+            ? ['/manifest-admin.webmanifest', 'Điều hành']
+            : null;
       if (app) {
         document.querySelector('link[rel="manifest"]').href = app[0];
         document.querySelector('meta[name="apple-mobile-web-app-title"]').content = app[1];

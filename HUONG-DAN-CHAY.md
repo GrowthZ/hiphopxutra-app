@@ -130,6 +130,7 @@ Nếu không vào được, mở cổng 3000 trong Windows Firewall.
 | Cổng giám khảo | `/giam-khao` | Mã GK + PIN 6 số (1 máy / 1 GK) |
 | Tài khoản giám khảo (tạo / xem / đổi PIN) | `/admin/cai-dat/giam-khao` | Google (admin) |
 | Bàn điều hành | `/admin` → `/admin/prelim`, `/admin/thi-sinh`, `/admin/boc-tham`, `/admin/nhanh-dau`, `/admin/battle` | Google (admin) |
+| App **Điều hành** trên điện thoại: mở link, bấm ☰ → **Cài đặt ứng dụng**; có thanh tab dưới (Ghép đội, Nhánh, Battle, LED…) | `/admin/battle` | Tài khoản BTC quyền quản trị (tên + mật khẩu), hoặc Google |
 | Check-in thí sinh (cấp SBD N001… / P001…) | `/admin/check-in` | Google (admin) |
 | Cập nhật thông tin & ảnh thí sinh trên điện thoại (`/admin` trên điện thoại cũng mở thẳng trang này) | `/ts` → `/admin/thi-sinh` | Tài khoản BTC quyền **Cập nhật thí sinh** (cấp ở *Người dùng BTC*): chỉ sửa tên, họ tên, CLB, giới tính và ảnh thí sinh |
 | Cài đặt | `/admin/cai-dat/google-sheets`, `/admin/cai-dat/luu-tru` | Google (admin) |

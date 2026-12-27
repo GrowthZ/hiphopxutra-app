@@ -94,7 +94,8 @@ export function viewFromLocation(): ActiveViewType {
 export const IS_PUBLIC_SOURCE = isPublicView(viewFromLocation());
 
 /** Views that install as their own app (own page + manifest, see vite.config.ts); judge app otherwise. */
-export const appOf = (view: ActiveViewType) => (view === 'checkin' || view === 'mc' ? view : 'judge');
+export const appOf = (view: ActiveViewType) =>
+  view === 'checkin' || view === 'mc' ? view : isAdminView(view) ? 'admin' : 'judge';
 /** The installable app is fixed per page load: its manifest comes with the served page. */
 export const PAGE_APP = appOf(viewFromLocation());
 

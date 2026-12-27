@@ -206,7 +206,7 @@ export const TeamDrawView: React.FC = () => {
         onDragOver={(e) => dragId && e.preventDefault()}
         onDrop={() => dropOn(slot)}
         aria-label={`Đội ${pad(Math.floor(slot / 2) + 1)} · ${MIXED ? categoryLabel(FORMAT, SLOT_CATEGORY[slot % 2]) : `thí sinh ${(slot % 2) + 1}`}`}
-        className={`w-full min-w-0 rounded border bg-white px-2 py-1.5 text-xs font-bold text-zinc-900 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500 ${
+        className={`w-full min-w-0 rounded border bg-white px-2 py-2 sm:py-1.5 text-base sm:text-xs font-bold text-zinc-900 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500 ${
           clash ? 'border-red-500 bg-red-50' : id !== saved[slot] ? 'border-amber-400 bg-amber-50' : 'border-zinc-300'
         }`}
       >
@@ -226,7 +226,7 @@ export const TeamDrawView: React.FC = () => {
           Đội {pad(t + 1)}
           {bye && <span className="block text-[10px] font-mono font-bold text-zinc-400">BYE</span>}
         </span>
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
+        <div className="grid min-w-0 flex-1 grid-cols-1 sm:grid-cols-2 gap-1.5">
           {dancerSelect(2 * t)}
           {dancerSelect(2 * t + 1)}
         </div>
@@ -267,14 +267,14 @@ export const TeamDrawView: React.FC = () => {
           <h1 className="font-condensed font-black text-2xl sm:text-3xl text-zinc-900 tracking-tight mt-1 uppercase">Ghép đội & nhánh đấu</h1>
           {PAIR_PRELIM ? (
             <p className="text-xs text-zinc-500 mt-0.5">
-              Ghép tay (chọn hoặc kéo thả) hay bấm <b>Ghép ngẫu nhiên</b> cho các ô còn trống, mỗi đội 2 thí sinh. Lưu xong, mỗi đội
+              Ghép tay (chọn<span className="hidden lg:inline"> hoặc kéo thả</span>) hay bấm <b>Ghép ngẫu nhiên</b> cho các ô còn trống, mỗi đội 2 thí sinh. Lưu xong, mỗi đội
               có SBD Đ01, Đ02… để chấm <b>Prelim đội</b>; Top {FORMAT.categories[0]?.qualify} đội vào nhánh {FIRST_STAGE?.name}.
             </p>
           ) : (
             <p className="text-xs text-zinc-500 mt-0.5">
               {PAIR_DRAW ? (
                 <>
-                  Ghép tay (chọn hoặc kéo thả) hay bấm <b>Ghép ngẫu nhiên</b> cho các ô còn trống. Đội để trống là <b>BYE</b>: đội gặp
+                  Ghép tay (chọn<span className="hidden lg:inline"> hoặc kéo thả</span>) hay bấm <b>Ghép ngẫu nhiên</b> cho các ô còn trống. Đội để trống là <b>BYE</b>: đội gặp
                   ô đó được đi thẳng vào vòng sau.
                 </>
               ) : (
@@ -403,9 +403,9 @@ export const TeamDrawView: React.FC = () => {
       )}
 
       {/* Save bar */}
-      <div className="fixed bottom-0 right-0 left-0 lg:left-60 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 sm:px-6 py-3">
-          <p className="min-w-0 flex-1 text-xs font-bold text-zinc-600" aria-live="polite">
+      <div className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0 right-0 left-0 lg:left-60 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2 sm:py-3">
+          <p className="w-full sm:w-auto min-w-0 sm:flex-1 text-xs font-bold text-zinc-600" aria-live="polite">
             {PAIR_DRAW ? (
               <>
                 <span className="tabular-nums text-zinc-900">{fullTeams}</span> đội
@@ -424,7 +424,7 @@ export const TeamDrawView: React.FC = () => {
           <button
             onClick={randomFill}
             disabled={!canRandom}
-            className="flex items-center gap-1.5 rounded border border-zinc-300 px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer disabled:opacity-40"
+            className="flex h-11 sm:h-auto items-center gap-1.5 rounded border border-zinc-300 px-3 sm:py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-amber-500"
             title={
               PAIR_DRAW
                 ? 'Ghép ngẫu nhiên các thí sinh chưa có đội vào các ô còn trống (đội đã ghép tay giữ nguyên)'
@@ -433,30 +433,30 @@ export const TeamDrawView: React.FC = () => {
                   : 'Điền ngẫu nhiên từ Top 32, để tập dượt'
             }
           >
-            <Shuffle className="h-3.5 w-3.5" /> {MIXED || PAIR_DRAW ? 'Ghép ngẫu nhiên' : 'Điền ngẫu nhiên'}
+            <Shuffle className="hidden h-3.5 w-3.5 sm:block" /> {MIXED || PAIR_DRAW ? 'Ghép ngẫu nhiên' : 'Điền ngẫu nhiên'}
           </button>
           {PAIR_DRAW && (
             <button
               onClick={() => setDraft(Array.from({ length }, () => ''))}
               disabled={drawClosed || filled === 0}
-              className="flex items-center gap-1.5 rounded border border-zinc-300 px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer disabled:opacity-40"
+              className="flex h-11 sm:h-auto items-center gap-1.5 rounded border border-zinc-300 px-3 sm:py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-amber-500"
             >
-              <Eraser className="h-3.5 w-3.5" /> Xoá hết
+              <Eraser className="h-3.5 w-3.5" /> <span className="sr-only sm:not-sr-only">Xoá hết</span>
             </button>
           )}
           <button
             onClick={() => setDraft(saved)}
             disabled={!dirty}
-            className="flex items-center gap-1.5 rounded border border-zinc-300 px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer disabled:opacity-40"
+            className="flex h-11 sm:h-auto items-center gap-1.5 rounded border border-zinc-300 px-3 sm:py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-amber-500"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Hoàn tác
+            <RotateCcw className="h-3.5 w-3.5" /> <span className="sr-only sm:not-sr-only">Hoàn tác</span>
           </button>
           <button
             onClick={save}
             disabled={!canSave}
-            className="flex items-center gap-1.5 rounded bg-amber-500 px-5 py-2 text-sm font-black uppercase text-zinc-950 hover:bg-amber-400 cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-zinc-900"
+            className="flex h-11 sm:h-auto flex-1 sm:flex-none items-center justify-center gap-1.5 rounded bg-amber-500 px-3 sm:px-5 sm:py-2 text-sm font-black uppercase text-zinc-950 hover:bg-amber-400 cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-zinc-900"
           >
-            <Save className="h-4 w-4" /> {PAIR_PRELIM ? 'Lưu đội (vào Prelim đội)' : 'Lưu đội & tạo nhánh đấu'}
+            <Save className="h-4 w-4" /> <span>Lưu đội<span className="hidden sm:inline">{PAIR_PRELIM ? ' (vào Prelim đội)' : ' & tạo nhánh đấu'}</span></span>
           </button>
         </div>
       </div>

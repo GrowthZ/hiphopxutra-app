@@ -2,6 +2,7 @@ import React from 'react';
 import { TournamentProvider, useTournament } from './state/TournamentContext';
 import { Navbar } from './features/admin/Navbar';
 import { AdminSidebar } from './features/admin/AdminSidebar';
+import { AdminTabBar } from './features/admin/AdminTabBar';
 import { PrelimView } from './features/prelim/PrelimView';
 import { TeamDrawView } from './features/teams/TeamDrawView';
 import { BracketView } from './features/battle/BracketView';
@@ -41,7 +42,7 @@ const SyncErrorBanner: React.FC = () => {
   return (
     <div
       role="alert"
-      className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 max-w-[calc(100%-2rem)] rounded bg-red-600 px-3 py-2 text-xs font-bold text-white shadow-lg"
+      className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] lg:bottom-3 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 max-w-[calc(100%-2rem)] rounded bg-red-600 px-3 py-2 text-xs font-bold text-white shadow-lg"
     >
       <CloudOff className="w-4 h-4 shrink-0" />
       <span>Lỗi đồng bộ dữ liệu: {syncError}</span>
@@ -181,7 +182,7 @@ const MainContent: React.FC = () => {
         <AdminSidebar mobileOpen={menuOpen} onClose={() => setMenuOpen(false)} />
 
         {/* Content Area */}
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main className="min-w-0 flex-1 overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
           {activeView === 'prelim' && <PrelimView />}
           {activeView === 'teams' && <TeamDrawView />}
           {activeView === 'bracket' && <BracketView />}
@@ -196,6 +197,8 @@ const MainContent: React.FC = () => {
           {activeView === 'event_settings' && <EventSettingsView />}
         </main>
       </div>
+
+      <AdminTabBar />
 
       {/* Global Storage Config Modal (R2 / Google Drive) */}
       <StorageConfigModal

@@ -22,9 +22,11 @@ import {
   FlaskConical,
   SlidersHorizontal,
   Network,
+  LogOut,
   X,
 } from 'lucide-react';
 import { openInNewTab, SCREEN_VIEWS } from '../../app/routes';
+import { InstallAppButton } from '../judge/InstallAppButton';
 import { FORMAT, HAS_PRELIM, PAIR_DRAW, PRELIM_ALL_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 import type { BracketFormat } from '../../domain/format';
 import type { ActiveViewType, BracketId, CategoryType } from '../../domain/types';
@@ -48,6 +50,8 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
     activeBracket,
     setActiveBracket,
     googleUser,
+    authUser,
+    handleGoogleLogout,
     activeJudge,
     setIsJudgeConfigModalOpen,
   } = useTournament();
@@ -197,9 +201,17 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
               BAN TỔ CHỨC
             </div>
             <div className="text-[10px] text-zinc-500 font-mono truncate">
-              {googleUser?.email || activeJudge.name.split('•')[0]?.trim()}
+              {googleUser?.email || authUser?.email || activeJudge.name.split('•')[0]?.trim()}
             </div>
           </div>
+          <button
+            onClick={() => window.confirm('Đăng xuất? Nếu không còn máy admin nào khác, điểm mới sẽ không lên LED, MC và trang kết quả.') && handleGoogleLogout()}
+            aria-label="Đăng xuất"
+            title="Đăng xuất"
+            className="-my-1 shrink-0 rounded p-2.5 text-zinc-500 hover:bg-zinc-100 hover:text-red-600 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
         </div>
       </div>
     </>
@@ -223,6 +235,9 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
               >
                 <X className="h-5 w-5" />
               </button>
+            </div>
+            <div className="px-4 pt-3 empty:hidden">
+              <InstallAppButton appName="Điều hành" purpose="để điều hành giải" />
             </div>
             {body}
           </aside>

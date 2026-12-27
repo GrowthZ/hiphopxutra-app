@@ -13,6 +13,8 @@
     { "source": "/admin/check-in", "destination": "/check-in.html" },
     { "source": "/checkin", "destination": "/check-in.html" },
     { "source": "/mc", "destination": "/mc.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin/(.*)", "destination": "/admin.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

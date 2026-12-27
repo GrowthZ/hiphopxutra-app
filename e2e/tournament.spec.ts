@@ -220,6 +220,30 @@ test('admin reveals every round in one press; a level score opens the tie-break'
   await waitForDoc<{ r1?: Record<string, string> }>(`publicVotes/${activeMatchId}`, (v) => v?.r1?.['gk-1'] === 'red');
 });
 
+test('admin runs the battle from a phone: team names in full, bottom tabs, own app manifest', async () => {
+  const phone = await adminContext.newPage();
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.goto('/admin/battle');
+  await expect(phone.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest-admin.webmanifest');
+
+  const names = phone.getByTestId('corner-name');
+  await expect(names).toHaveCount(2);
+  for (const name of await names.all()) {
+    const { shown, needed } = await name.evaluate((e) => ({ shown: e.clientWidth, needed: e.scrollWidth }));
+    expect(shown).toBeGreaterThan(80);
+    expect(needed).toBeLessThanOrEqual(shown);
+  }
+
+  const tabs = phone.getByRole('navigation', { name: 'Điều hành nhanh' });
+  await tabs.getByRole('button', { name: 'Ghép đội' }).click();
+  await expect(phone).toHaveURL(/\/admin\/boc-tham$/);
+  // The save bar sits above the tabs, not under them.
+  const save = (await phone.getByRole('button', { name: /^Lưu đội/ }).boundingBox())!;
+  expect(save.y + save.height).toBeLessThanOrEqual((await tabs.boundingBox())!.y);
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await phone.close();
+});
+
 test('judges vote only in the match on stage; past matches are read-only', async ({ browser }) => {
   const { activeMatchId } = await waitForDoc<{ activeMatchId: string }>('meta/current', (m) => Boolean(m?.activeMatchId));
   const [next, later] = (await event.collection('matches').get()).docs.filter((d) => d.id !== activeMatchId).map((d) => d.id);

@@ -75,6 +75,9 @@ export const BattleOperatorView: React.FC = () => {
     confirmRoundResult(match.id, tieBreak.roundNumber, winnerDelay);
   };
 
+  // Few judges (Chợ Thái 3, Jungle 5): the whole vote table fits a phone; more scroll sideways.
+  const fitsPhone = judges.length <= 5;
+
   const overrideTarget = match.rounds.find((r) => r.roundNumber === overrideRound) ?? match.rounds.find((r) => !isRoundOpen(r)) ?? match.rounds[0];
 
   return (
@@ -94,7 +97,7 @@ export const BattleOperatorView: React.FC = () => {
             value={match.id}
             onChange={(e) => setActiveMatchId(e.target.value)}
             aria-label="Trận đang đấu"
-            className="max-w-full bg-white border border-zinc-300 text-zinc-900 text-xs font-bold rounded px-3 py-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
+            className="w-full sm:w-auto max-w-full bg-white border border-zinc-300 text-zinc-900 text-base sm:text-xs font-bold rounded px-3 py-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
           >
             {matches.filter((m) => !isByeMatch(m) || m.id === match.id).map((m) => (
               <option key={m.id} value={m.id}>
@@ -113,20 +116,20 @@ export const BattleOperatorView: React.FC = () => {
       </div>
 
       {/* Scoreboard */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-lg border border-zinc-200 bg-white p-3 sm:p-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start sm:items-center gap-2 sm:gap-3 rounded-lg border border-zinc-200 bg-white p-3 sm:p-4">
         <Corner match={match} side="red" placeholder={getTeamPhotoUrl(undefined, storageConfig.placeholders)} avatar={getDancerAvatarUrl(match.sideRed.dancers[0], storageConfig.placeholders)} winner={match.winnerSide} />
         <div className="flex flex-col items-center gap-1.5">
-          <div className="flex items-center gap-2 font-condensed font-black text-5xl tabular-nums leading-none">
+          <div className="flex items-center gap-2 font-condensed font-black text-4xl sm:text-5xl tabular-nums leading-none">
             <span className="text-red-600">{match.roundWinsRed}</span>
             <span className="text-zinc-300">–</span>
             <span className="text-blue-600">{match.roundWinsBlue}</span>
           </div>
           <button
             onClick={() => triggerTeamEntrance(match.id)}
-            className="flex items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-3 py-1.5 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
+            className="flex items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-3 py-2.5 sm:py-1.5 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
             title="Hai bên lướt vào sân trên màn LED"
           >
-            <Swords className="h-3.5 w-3.5" /> Hiệu ứng ra sân
+            <Swords className="h-3.5 w-3.5" /> Ra sân
           </button>
         </div>
         <Corner match={match} side="blue" placeholder={getTeamPhotoUrl(undefined, storageConfig.placeholders)} avatar={getDancerAvatarUrl(match.sideBlue.dancers[0], storageConfig.placeholders)} winner={match.winnerSide} />
@@ -181,7 +184,7 @@ export const BattleOperatorView: React.FC = () => {
           </label>
         )}
 
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2 max-md:*:flex-1 max-md:*:justify-center">
           {match.status === 'finished' ? (
             <>
               <button
@@ -202,14 +205,14 @@ export const BattleOperatorView: React.FC = () => {
           ) : tieHidden ? (
             <button
               onClick={revealTieBreak}
-              className="flex items-center gap-2 rounded-lg bg-amber-500 px-6 py-3 font-condensed text-lg font-black uppercase text-zinc-950 hover:bg-amber-400 cursor-pointer focus-visible:outline-2 focus-visible:outline-zinc-900"
+              className="flex items-center gap-2 rounded-lg bg-amber-500 px-6 py-4 md:py-3 font-condensed text-xl md:text-lg font-black uppercase text-zinc-950 hover:bg-amber-400 cursor-pointer focus-visible:outline-2 focus-visible:outline-zinc-900"
             >
               <Zap className="h-5 w-5" /> Công bố tie-break
             </button>
           ) : regularHidden ? (
             <button
               onClick={revealRegular}
-              className="flex items-center gap-2 rounded-lg bg-amber-500 px-6 py-3 font-condensed text-lg font-black uppercase text-zinc-950 hover:bg-amber-400 cursor-pointer focus-visible:outline-2 focus-visible:outline-zinc-900"
+              className="flex items-center gap-2 rounded-lg bg-amber-500 px-6 py-4 md:py-3 font-condensed text-xl md:text-lg font-black uppercase text-zinc-950 hover:bg-amber-400 cursor-pointer focus-visible:outline-2 focus-visible:outline-zinc-900"
             >
               <Eye className="h-5 w-5" /> Công bố kết quả
             </button>
@@ -220,10 +223,10 @@ export const BattleOperatorView: React.FC = () => {
 
       {/* Every round × the 9 judges: what the judges sent (the LED shows ✓ until the reveal) */}
       <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-        <table className="w-full min-w-[760px] border-collapse text-xs">
+        <table className={`w-full border-collapse text-xs ${fitsPhone ? 'table-fixed sm:min-w-[760px]' : 'min-w-[760px]'}`}>
           <thead>
             <tr className="border-b border-zinc-200 bg-zinc-50">
-              <th className="w-32 px-3 py-2 text-left font-mono text-[11px] font-bold uppercase text-zinc-500">Round</th>
+              <th className="w-24 sm:w-32 px-2 sm:px-3 py-2 text-left font-mono text-[11px] font-bold uppercase text-zinc-500">Round</th>
               {judges.map((j) => (
                 <th key={j.id} className="px-1 py-2 text-center">
                   <span className="flex items-center justify-center gap-1 font-mono text-[11px] font-black text-amber-600">
@@ -233,10 +236,10 @@ export const BattleOperatorView: React.FC = () => {
                     />
                     {j.code}
                   </span>
-                  <span className="block truncate text-[10px] font-bold uppercase text-zinc-600">{j.judgeName || j.code}</span>
+                  <span className="block truncate text-[10px] font-bold uppercase text-zinc-600" title={j.judgeName || j.code}>{j.judgeName || j.code}</span>
                 </th>
               ))}
-              <th className="w-32 px-3 py-2 text-right font-mono text-[11px] font-bold uppercase text-zinc-500">Kết quả</th>
+              <th className="w-20 sm:w-32 px-2 sm:px-3 py-2 text-right font-mono text-[11px] font-bold uppercase text-zinc-500">Kết quả</th>
             </tr>
           </thead>
           <tbody>
@@ -245,7 +248,7 @@ export const BattleOperatorView: React.FC = () => {
                 <RoundRow key={r.roundNumber} round={r} match={match} judgeIds={judges.map((j) => j.id)} />
               ) : (
                 <tr key="tie-off" className="border-t border-zinc-100 text-zinc-300">
-                  <td className="px-3 py-2 font-condensed text-base font-black uppercase">
+                  <td className="px-2 sm:px-3 py-2 font-condensed text-base font-black uppercase">
                     <span className="flex items-center gap-1">
                       <Zap className="h-3.5 w-3.5" /> Tie-break
                     </span>
@@ -274,7 +277,7 @@ export const BattleOperatorView: React.FC = () => {
                 <button
                   key={r.roundNumber}
                   onClick={() => setOverrideRound(r.roundNumber)}
-                  className={`rounded px-2.5 py-1 font-condensed text-sm font-black uppercase cursor-pointer ${
+                  className={`rounded px-3 py-2 sm:px-2.5 sm:py-1 font-condensed text-sm font-black uppercase cursor-pointer ${
                     overrideTarget.roundNumber === r.roundNumber ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
                   }`}
                 >
@@ -292,7 +295,7 @@ export const BattleOperatorView: React.FC = () => {
                         key={s}
                         onClick={() => submitJudgeVote(match.id, overrideTarget.roundNumber, j.id, s)}
                         disabled={isRoundOpen(overrideTarget)}
-                        className={`rounded px-2 py-0.5 text-[11px] font-bold text-white disabled:opacity-30 cursor-pointer ${
+                        className={`flex-1 sm:flex-none rounded px-2 py-2.5 sm:py-0.5 text-[11px] font-bold text-white disabled:opacity-30 cursor-pointer ${
                           s === 'red' ? 'bg-red-700 hover:bg-red-600' : 'bg-blue-700 hover:bg-blue-600'
                         } ${overrideTarget.votes[j.id] === s ? 'ring-2 ring-amber-400' : ''}`}
                         aria-label={`${j.code} ${roundLabel(overrideTarget)}: ${s === 'red' ? 'Đỏ' : 'Xanh'}`}
@@ -352,7 +355,7 @@ const Corner: React.FC<{ match: BattleMatch; side: Side; placeholder: string; av
   const sub = pro ? [data.name, data.sbdText].filter(Boolean).join(' · ') : [data.dancers[0]?.crew, data.sbdText].filter(Boolean).join(' · ');
   return (
     <div
-      className={`flex min-w-0 items-center gap-3 ${side === 'blue' ? 'flex-row-reverse text-right' : ''} ${
+      className={`flex min-w-0 flex-col items-center gap-1.5 text-center sm:gap-3 ${side === 'blue' ? 'sm:flex-row-reverse sm:text-right' : 'sm:flex-row sm:text-left'} ${
         match.status === 'finished' && winner && winner !== side ? 'opacity-40 grayscale' : ''
       }`}
     >
@@ -364,13 +367,13 @@ const Corner: React.FC<{ match: BattleMatch; side: Side; placeholder: string; av
         className={`h-14 w-14 shrink-0 rounded object-cover border-2 ${side === 'red' ? 'border-red-600' : 'border-blue-600'}`}
         overlapClassName="-ml-7"
       />
-      <div className="min-w-0">
+      <div className="w-full min-w-0 sm:w-auto">
         <p className={`text-[10px] font-black uppercase tracking-widest ${side === 'red' ? 'text-red-600' : 'text-blue-600'}`}>
           Góc {side === 'red' ? 'Đỏ' : 'Xanh'}
           {match.status === 'finished' && winner === side && ' · Thắng'}
         </p>
-        <p className="truncate font-condensed text-2xl font-black uppercase leading-tight text-zinc-900">{sideName(data)}</p>
-        <p className="truncate text-xs font-bold text-zinc-500">{sub}</p>
+        <p data-testid="corner-name" className="break-words font-condensed text-xl font-black uppercase leading-tight text-zinc-900 sm:truncate sm:text-2xl">{sideName(data)}</p>
+        <p className="text-[11px] font-bold text-zinc-500 sm:truncate sm:text-xs">{sub}</p>
       </div>
     </div>
   );
@@ -385,7 +388,7 @@ const RoundRow: React.FC<{ round: BattleRound; match: BattleMatch; judgeIds: str
   const tie = Boolean(round.isTieBreak);
   return (
     <tr className={`border-t border-zinc-100 ${tie ? 'bg-amber-50' : ''}`}>
-      <td className="px-3 py-2">
+      <td className="px-2 sm:px-3 py-2">
         <span className={`flex items-center gap-1 font-condensed text-base font-black uppercase ${tie ? 'text-amber-700' : 'text-zinc-900'}`}>
           {tie && <Zap className="h-3.5 w-3.5" />}
           {roundLabel(round)}
@@ -408,7 +411,7 @@ const RoundRow: React.FC<{ round: BattleRound; match: BattleMatch; judgeIds: str
           </td>
         );
       })}
-      <td className="px-3 py-2 text-right">
+      <td className="px-2 sm:px-3 py-2 text-right">
         {open && round.winner === 'draw' ? (
           <span className="inline-flex items-center gap-1 font-bold text-yellow-600">
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -452,7 +455,7 @@ const DelayInput: React.FC<{ value: number; onChange: (seconds: number) => void;
       onBlur={commit}
       onKeyDown={(e) => e.key === 'Enter' && commit()}
       aria-label={label}
-      className="w-14 rounded border border-zinc-300 px-2 py-1 text-center font-mono text-sm font-black tabular-nums text-zinc-900 focus-visible:outline-2 focus-visible:outline-amber-500"
+      className="w-14 rounded border border-zinc-300 px-2 py-1 text-center font-mono text-base sm:text-sm font-black tabular-nums text-zinc-900 focus-visible:outline-2 focus-visible:outline-amber-500"
     />
   );
 };

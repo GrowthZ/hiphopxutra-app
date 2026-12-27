@@ -2,9 +2,9 @@
 // opens instantly and survives a flaky venue Wi-Fi; live data still comes from Firestore (never cached here).
 const CACHE = 'hhxt-shell-v3';
 const SHELL = '/index.html';
-// The check-in desk and the MC screen are served their own pages (manifest baked in), so each keeps its own cached shell.
+// The admin pages, the check-in desk and the MC screen are served their own pages (manifest baked in), so each keeps its own cached shell.
 const shellFor = (pathname) =>
-  /^\/(admin\/check-in|checkin)\/?$/i.test(pathname) ? '/check-in.html' : /^\/mc\/?$/i.test(pathname) ? '/mc.html' : SHELL;
+  /^\/(admin\/check-in|checkin)\/?$/i.test(pathname) ? '/check-in.html' : /^\/mc\/?$/i.test(pathname) ? '/mc.html' : /^\/admin(\/|$)/i.test(pathname) ? '/admin.html' : SHELL;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add(SHELL)).then(() => self.skipWaiting()));

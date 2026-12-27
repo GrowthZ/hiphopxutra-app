@@ -6,6 +6,7 @@ import { VIEW_PATHS } from '../../app/routes';
 import { InstallAppButton } from '../judge/InstallAppButton';
 import { CheckInView } from './CheckInView';
 import { EVENT } from '../../services/branding';
+import { HAS_PRELIM } from '../../services/tournamentFormat';
 
 /**
  * The check-in desk on /admin/check-in, for check-in accounts and admins alike. It installs as its own
@@ -76,7 +77,7 @@ export const CheckInDesk: React.FC = () => {
 
             {isAdmin && (
               <a
-                href={VIEW_PATHS.prelim}
+                href={HAS_PRELIM ? VIEW_PATHS.prelim : VIEW_PATHS.battle}
                 className="flex items-center gap-2 rounded-2xl border border-zinc-200 px-4 py-3 text-sm font-bold hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-amber-500"
               >
                 <LayoutDashboard className="h-4 w-4 text-zinc-500" />

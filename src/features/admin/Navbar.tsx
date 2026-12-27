@@ -59,7 +59,7 @@ export const Navbar: React.FC<{ onMenu?: () => void }> = ({ onMenu }) => {
             </button>
           )}
           <button
-            onClick={() => setActiveView('prelim')}
+            onClick={() => setActiveView(HAS_PRELIM ? 'prelim' : 'battle')}
             className="flex items-center gap-2.5 text-left group cursor-pointer focus-visible:outline-none"
           >
             <div className="hidden sm:flex w-8 h-8 bg-zinc-50 border border-zinc-300 rounded items-center justify-center text-zinc-900 shrink-0">

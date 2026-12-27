@@ -1,0 +1,17 @@
+{
+  "id": "/admin",
+  "name": "Điều hành giải",
+  "short_name": "Điều hành",
+  "description": "Điều hành giải đấu trên điện thoại: battle, nhánh đấu, ghép đội, màn LED.",
+  "lang": "vi",
+  "start_url": "/admin/battle",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#f4f4f5",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

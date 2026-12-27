@@ -5,10 +5,11 @@ import path from 'path';
 import {defineConfig, loadEnv, type Plugin} from 'vite';
 import {escapeXml, eventBranding} from './src/services/branding';
 
-// The check-in desk and the MC screen install as their own apps. Browsers may read the manifest link and the
+// The admin pages, the check-in desk and the MC screen install as their own apps. Browsers may read the manifest link and the
 // home-screen name straight from the served HTML (before any script runs), so each gets its own static page with
 // them baked in (served by the vercel.json rewrites). Keep in sync with index.html and public/sw.js.
 const APP_PAGES = [
+  {file: 'admin.html', manifest: '/manifest-admin.webmanifest', name: 'Điều hành'},
   {file: 'check-in.html', manifest: '/manifest-checkin.webmanifest', name: 'Check-in'},
   {file: 'mc.html', manifest: '/manifest-mc.webmanifest', name: 'MC'},
 ];
