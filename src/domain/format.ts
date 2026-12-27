@@ -33,7 +33,18 @@ export interface CategoryFormat {
    * (Jungle Pro: Top 8, one per team). N then always equals the number of teams.
    */
   direct?: boolean;
+  /** Each entry is a 2vs2 team: one record per team, made by the pair draw (Chợ Thái pair prelim). */
+  pairs?: boolean;
 }
+
+/**
+ * Chợ Thái: how the drawn 2vs2 teams reach the bracket (event settings).
+ * - none: no prelim; the checked-in dancers are drawn into teams and the bracket starts at once;
+ * - pair: teams are drawn first, each team performs and is scored as one, its Top N teams play;
+ * - single: every dancer performs alone, the Top N are then drawn into teams.
+ */
+export type PrelimMode = "none" | "pair" | "single";
+export const PRELIM_MODES: PrelimMode[] = ["none", "pair", "single"];
 
 export interface TeamDrawFormat {
   bracket: BracketId; // the bracket the drawn teams start
@@ -46,10 +57,15 @@ export interface TeamDrawFormat {
 }
 
 export interface TournamentFormat {
-  id: "xu-tra" | "jungle";
+  id: "xu-tra" | "jungle" | "cho-thai";
   judgeCount: number; // judges gk-1 .. gk-N
   panels: PrelimPanels; // default prelim floors (B empty: one floor, every dancer scored by A)
+  /** Prelim categories in running order; empty when the event has no prelim. */
   categories: CategoryFormat[];
+  /** Who registers and checks in (check-in desk, dancer list). Default: the prelim categories. */
+  entries?: CategoryType[];
+  /** Chợ Thái only: teams drawn from one list of dancers, with or without a prelim (see PrelimMode). */
+  prelimMode?: PrelimMode;
   brackets: BracketFormat[];
   teamDraw: TeamDrawFormat;
   /** Judges may vote Draw; a round with as many Red as Blue votes is drawn. Never in a tie-break round. */
@@ -180,10 +196,64 @@ export const JUNGLE: TournamentFormat = {
   drawVotes: true,
 };
 
+/**
+ * HipHop Chợ Thái kids: one list of dancers, drawn (at random or by hand) into 2vs2 teams for one knockout bracket;
+ * byes fill the slots the teams don't. The prelim is an event setting (PrelimMode): none, by team, or alone.
+ * 3 judges who may vote Draw. Before the settings apply both prelim categories are listed: `newbie_1v1` holds the
+ * dancers, `pro_2v2` the team entries of a pair prelim (applyFormatSettings keeps the one the mode plays).
+ */
+export const CHO_THAI: TournamentFormat = {
+  id: "cho-thai",
+  breaking: false,
+  singleEntry: true,
+  liveLimit: 5,
+  minScoredToShow: 5,
+  judgeCount: 3,
+  panels: { A: judgeIds(1, 3), B: [], aIsOdd: true },
+  prelimMode: "none",
+  entries: ["newbie_1v1"],
+  categories: [
+    { id: "newbie_1v1", label: "Thí sinh", title: "Đơn", qualify: 32 },
+    { id: "pro_2v2", label: "Đội", title: "Đội 2vs2", qualify: 16, pairs: true },
+  ],
+  brackets: [
+    {
+      id: "mixed_2v2",
+      label: "2vs2",
+      titlePrefix: "2vs2",
+      screenLabel: "2vs2",
+      victoryLabel: "2VS2 HIPHOP",
+      teams: true,
+      source: "draw",
+      stages: [
+        { stage: "top16", name: "Top 16", rounds: 2 },
+        { stage: "top8", name: "Tứ kết", rounds: 2 },
+        { stage: "top4", name: "Bán kết", rounds: 2 },
+        { stage: "final", name: "Chung kết", rounds: 3 },
+      ],
+    },
+  ],
+  teamDraw: { bracket: "mixed_2v2", mixed: false, teams: 16 },
+  drawVotes: true,
+};
+
 const FORMATS: Record<TournamentFormat["id"], TournamentFormat> = {
   "xu-tra": XU_TRA,
   jungle: JUNGLE,
+  "cho-thai": CHO_THAI,
 };
+
+/** Categories that register and check in. */
+export const entriesOf = (f: TournamentFormat): CategoryType[] =>
+  f.entries ?? f.categories.map((c) => c.id);
+
+/** Teams are drawn from one list of dancers (Chợ Thái), whatever the prelim. */
+export const isPairDraw = (f: TournamentFormat) => f.prelimMode !== undefined;
+
+/** The list the pair draw takes its dancers from. */
+export const DRAW_DANCERS: CategoryType = "newbie_1v1";
+/** The list holding one entry per team in a pair prelim. */
+export const PAIR_ENTRIES: CategoryType = "pro_2v2";
 
 /** The preset with this id; empty or unknown gives Xứ Trà (the product's first event). */
 export const formatById = (id: string | undefined): TournamentFormat =>

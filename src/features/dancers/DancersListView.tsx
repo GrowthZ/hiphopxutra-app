@@ -9,7 +9,7 @@ import {
   getDancerAvatarUrl,
   getDancerHalfBodyUrl,
 } from '../../shared/placeholderAssets';
-import { PRELIM_ORDER, qualifyFor, titleOf } from '../../services/tournamentFormat';
+import { ENTRY_ORDER, qualifyFor, titleOf } from '../../services/tournamentFormat';
 
 /**
  * /admin/thi-sinh: every dancer's details and photos. Phone first (cards, big targets: photos are taken on the spot);
@@ -20,7 +20,7 @@ export const DancersListView: React.FC = () => {
     isAdmin,
     newbieDancers,
     proDancers,
-    activeCategory,
+    activeCategory: selectedCategory,
     setActiveCategory,
     setIsStorageModalOpen,
     storageConfig,
@@ -34,6 +34,8 @@ export const DancersListView: React.FC = () => {
   const [selectedDancerForPhoto, setSelectedDancerForPhoto] = useState<Dancer | null>(null);
   const [editingDancer, setEditingDancer] = useState<Dancer | null>(null);
 
+  // A prelim category nobody registers in (Chợ Thái pair entries) opens the dancers' list.
+  const activeCategory = ENTRY_ORDER.includes(selectedCategory) ? selectedCategory : ENTRY_ORDER[0];
   const currentList = activeCategory === 'newbie_1v1' ? newbieDancers : proDancers;
   const QUALIFY = qualifyFor(activeCategory);
   const withoutPhoto = currentList.filter((d) => !d.avatarUrl).length;
@@ -122,7 +124,7 @@ export const DancersListView: React.FC = () => {
       {/* Category, search and filters: stacked on a phone, one row on a laptop */}
       <div className="sticky top-14 z-20 -mx-4 space-y-2 bg-zinc-100/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:flex md:flex-wrap md:items-center md:justify-between md:gap-3 md:space-y-0 md:bg-transparent md:p-0 md:backdrop-blur-none text-xs">
         <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-200 p-1 font-bold md:flex md:w-fit">
-          {PRELIM_ORDER.map((id) => [id, titleOf(id), (id === 'newbie_1v1' ? newbieDancers : proDancers).length] as const).map(([id, label, count]) => (
+          {ENTRY_ORDER.map((id) => [id, titleOf(id), (id === 'newbie_1v1' ? newbieDancers : proDancers).length] as const).map(([id, label, count]) => (
             <button
               key={id}
               onClick={() => setActiveCategory(id)}

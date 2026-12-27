@@ -8,7 +8,10 @@ import { otherCategory, twinOf } from '../../domain/model';
 const CATEGORY_SHORT: Record<CategoryType, string> = { newbie_1v1: 'Newbie', pro_2v2: 'Pro' };
 import { getDancerAvatarUrl } from '../../shared/placeholderAssets';
 import { CategoryType, Dancer } from '../../domain/types';
-import { FORMAT, SINGLE_FLOOR, genderOf } from '../../services/tournamentFormat';
+import { ENTRY_ORDER, FORMAT, SINGLE_FLOOR, genderOf } from '../../services/tournamentFormat';
+
+/** Chợ Thái: one list of dancers, no category to choose and nothing to add in another one. */
+const ONE_LIST = ENTRY_ORDER.length === 1;
 
 type StatusFilter = 'all' | 'pending' | 'done';
 type WalkInCategory = CategoryType | 'both';
@@ -350,7 +353,7 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
               ))}
             </div>
             <div className="space-y-3">
-              <div className="flex w-full rounded-xl border border-zinc-200 bg-white p-0.5" role="radiogroup" aria-label="Hạng mục đăng ký">
+              <div className={`flex w-full rounded-xl border border-zinc-200 bg-white p-0.5 ${ONE_LIST ? 'hidden' : ''}`} role="radiogroup" aria-label="Hạng mục đăng ký">
                 {(
                   [
                     ['newbie_1v1', 'Newbie'],
@@ -409,8 +412,8 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
         </div>
       )}
 
-      {/* Category, with check-in progress */}
-      <div className="grid grid-cols-2 rounded-xl bg-zinc-200/70 p-1 text-sm font-bold" role="group" aria-label="Hạng mục">
+      {/* Category, with check-in progress (Chợ Thái: one list, no choice) */}
+      <div className={`grid grid-cols-2 rounded-xl bg-zinc-200/70 p-1 text-sm font-bold ${ONE_LIST ? 'hidden' : ''}`} role="group" aria-label="Hạng mục">
         {(
           [
             ['newbie_1v1', 'Newbie'],
@@ -540,7 +543,7 @@ export const CheckInView: React.FC<{ desk?: boolean }> = ({ desk = false }) => {
                     {at > 0 && <span className="font-bold text-amber-700">Đăng ký {formatTime(at)} · </span>}
                     {[d.realName, d.crew, d.gender === 'female' ? 'Nữ' : 'Nam'].filter(Boolean).join(' · ')}
                   </p>
-                  {twinOf(d, listOf(otherCategory(category))) ? (
+                  {ONE_LIST ? null : twinOf(d, listOf(otherCategory(category))) ? (
                     <p className="text-[11px] font-bold text-sky-700">Cũng thi {CATEGORY_SHORT[otherCategory(category)]}</p>
                   ) : (
                     <button

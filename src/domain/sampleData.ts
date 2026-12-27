@@ -4,7 +4,8 @@
 // stage, so the same dancers move from one stage to the next: registration → check-in → prelim → Top 32 → battle.
 
 import { matchToDoc, dancerToDoc, teamToDoc, panelOf, PrelimPanels, recalculateDancers, cutoffTie, toPublicDancer, applyVotes, matchVotesToDoc, sortMatches, toPublicVotes, Votes } from './model';
-import { advanceBracket, confirmRound, mixedDrawPools, seedFromPrelim, seedTeamBracket } from './battle';
+import { advanceBracket, byeSpreadOrder, confirmRound, mixedDrawPools, seedFromPrelim, seedRankedTeams, seedTeamBracket } from './battle';
+import { pairEntries, teamsOfEntries } from './pairDraw';
 import { DEFAULT_JUDGES } from './seed';
 import { TournamentFormat, XU_TRA, qualifyOf } from './format';
 import type { BattleMatch, CategoryType, Dancer, Judge, RoundStage, Team2v2 } from './types';
@@ -18,6 +19,10 @@ const STAGE_ORDER: RoundStage[] = ['top32', 'top16', 'top8', 'top4', 'final'];
 
 /** The stages offered for this format, in order. */
 export const seedStagesOf = (format: TournamentFormat): SeedStage[] => {
+  if (format.prelimMode) {
+    // Chợ Thái: no 'boc-tham' stage (the draw is part of 'battle', or of 'prelim' for a pair prelim)
+    return SEED_STAGES.filter((s) => s !== 'boc-tham' && (format.prelimMode !== 'none' || (s !== 'prelim' && s !== 'chot-top32')));
+  }
   const teamStages = format.brackets.find((b) => b.id === format.teamDraw.bracket)?.stages.length ?? 0;
   return SEED_STAGES.filter(
     (s) => (s !== 'boc-tham' || format.teamDraw.mixed) && (s !== 'ban-ket' || !format.teamDraw.mixed || teamStages >= 3)
@@ -26,6 +31,7 @@ export const seedStagesOf = (format: TournamentFormat): SeedStage[] => {
 
 /** What each stage means for this format (the admin page "Tổng duyệt"). */
 export function seedStageLabels(format: TournamentFormat): Record<SeedStage, string> {
+  if (format.prelimMode) return choThaiStageLabels(format);
   const q = Math.max(...format.categories.map((c) => c.qualify));
   const common = {
     'dang-ky': 'Đăng ký (chưa ai check-in)',
@@ -67,7 +73,7 @@ export const DEFAULT_COUNTS: SampleCounts = { newbie: 45, pro: 45, both: 15 };
 
 /** Default sample sizes: Jungle has a Top 16 per category and nobody in both. */
 export const defaultCountsOf = (format: TournamentFormat): SampleCounts =>
-  format.singleEntry ? { newbie: qualifyOf(format, 'newbie_1v1') + 14, pro: qualifyOf(format, 'pro_2v2') + 10, both: 0 } : DEFAULT_COUNTS;
+  format.prelimMode ? { newbie: 30, pro: 0, both: 0 } : format.singleEntry ? { newbie: qualifyOf(format, 'newbie_1v1') + 14, pro: qualifyOf(format, 'pro_2v2') + 10, both: 0 } : DEFAULT_COUNTS;
 
 const PREFIX: Record<CategoryType, { prefix: string; idPrefix: string; noShow: number }> = {
   newbie_1v1: { prefix: 'N', idPrefix: 'newbie', noShow: 4 },
@@ -278,6 +284,7 @@ function playMatch(m: BattleMatch, judgeIds: string[], rnd: () => number, votes:
 /** Why these counts can't make that stage (a Vietnamese message for the admin page), or null when they can. */
 export function sampleCountsProblem(stage: SeedStage, { newbie, pro, both }: SampleCounts, format: TournamentFormat = XU_TRA): string | null {
   if ([newbie, pro, both].some((n) => !Number.isInteger(n) || n < 0)) return 'Số thí sinh phải là số nguyên không âm.';
+  if (format.prelimMode) return choThaiCountsProblem(stage, newbie + pro + both, format);
   if (format.singleEntry && both > 0) return 'Giải này mỗi thí sinh chỉ thi 1 bảng (Newbie hoặc Pro).';
   if (newbie + pro + both > NICKNAMES.length) return `Tối đa ${NICKNAMES.length} thí sinh mẫu (tổng các ô).`;
   // Each category needs its Top N bracket; from the cut-off on, ranks N to N+2 for the tie.
@@ -312,6 +319,7 @@ export function buildSeed(
   photos: SamplePhoto[] = [],
   { format = XU_TRA, counts = defaultCountsOf(format), judges = DEFAULT_JUDGES.slice(0, format.judgeCount), panels = format.panels, real }: SampleSetup = {}
 ): Record<string, Docs> {
+  if (format.prelimMode) return buildChoThaiSeed(stage, photos, { format, counts, judges, panels, real });
   const problem = real ? null : sampleCountsProblem(stage, counts, format);
   const qNewbie = qualifyOf(format, 'newbie_1v1');
   const qPro = qualifyOf(format, 'pro_2v2');
@@ -445,5 +453,169 @@ export function buildSeed(
       }),
     },
     ...(newbie.issued || pro.issued ? { counters: { sbd: { N: newbie.issued, P: pro.issued } } } : {}),
+  };
+}
+
+// ---------- Chợ Thái: one list of kids drawn into 2vs2 teams ----------
+
+const CHO_THAI_TARGET: Partial<Record<SeedStage, RoundStage>> = { 'tu-ket': 'top8', 'ban-ket': 'top4', 'chung-ket': 'final' };
+
+function choThaiStageLabels(format: TournamentFormat): Record<SeedStage, string> {
+  const mode = format.prelimMode;
+  const teams = format.teamDraw.teams;
+  const q = format.categories[0]?.qualify ?? teams * 2;
+  const unit = mode === 'pair' ? 'đội' : 'thí sinh';
+  return {
+    'dang-ky': 'Đăng ký (chưa ai check-in)',
+    'check-in': mode === 'pair' ? 'Check-in xong, chưa ghép đội' : 'Check-in xong',
+    prelim: mode === 'pair' ? 'Đã ghép đội, Prelim đội đang chấm (khoảng 70%)' : 'Prelim đơn đang chấm (khoảng 70%)',
+    'chot-top32': `Prelim chấm xong${mode === 'single' ? `, có đồng điểm ở ngưỡng Top ${q}` : ''}: sắp công bố Top ${q} ${unit}`,
+    battle:
+      mode === 'none'
+        ? `Đã ghép đội vào nhánh ${teams} đội (thiếu đội thì BYE), chưa đấu`
+        : mode === 'pair'
+          ? `Đã chốt Top ${q} đội vào nhánh, chưa đấu`
+          : `Đã chốt Top ${q} và ghép ${teams} đội, chưa đấu`,
+    'boc-tham': '',
+    'tu-ket': 'Đã đấu xong tới trước Tứ kết',
+    'ban-ket': 'Đã đấu xong tới trước Bán kết',
+    'chung-ket': 'Đã đấu xong Bán kết: sắp vào Chung kết',
+  };
+}
+
+function choThaiCountsProblem(stage: SeedStage, kids: number, format: TournamentFormat): string | null {
+  if (kids > NICKNAMES.length) return `Tối đa ${NICKNAMES.length} thí sinh mẫu.`;
+  const q = format.categories[0]?.qualify ?? 0;
+  const at = STAGE_INDEX(stage);
+  if (format.prelimMode === 'single' && at >= STAGE_INDEX('prelim')) {
+    const needed = presentNeeded(stage, q);
+    if (kids < needed) return `Prelim đơn Top ${q} cần ít nhất ${needed} thí sinh (hiện ${kids}).`;
+  }
+  if (kids < 4) return 'Cần ít nhất 4 thí sinh (2 đội).';
+  if (format.prelimMode === 'none' && kids < format.teamDraw.teams) {
+    return `Nhánh ${format.teamDraw.teams} đội cần ít nhất ${format.teamDraw.teams} thí sinh để mỗi trận có 1 đội (hiện ${kids}).`;
+  }
+  return null;
+}
+
+/**
+ * Chợ Thái sample day. No prelim: check-in, then the kids drawn into the bracket's slots (red corners first, the
+ * empty ones are byes). Pair prelim: teams drawn after check-in, their entries scored (distinct totals, no tie), the
+ * Top N teams seeded 1 vs N. Single prelim: the kids scored like any prelim (tie at the cut-off, tie-break), the Top N
+ * drawn into teams. Then the bracket is played up to the stage.
+ */
+function buildChoThaiSeed(
+  stage: SeedStage,
+  photos: SamplePhoto[],
+  { format, counts, judges, panels, real }: Required<Pick<SampleSetup, 'format' | 'counts' | 'judges' | 'panels'>> & Pick<SampleSetup, 'real'>
+): Record<string, Docs> {
+  const mode = format.prelimMode!;
+  const problem = real ? null : sampleCountsProblem(stage, counts, format);
+  if (problem) throw new Error(problem);
+  const rnd = prng(2026);
+  const at = STAGE_INDEX(stage);
+  const slots = format.teamDraw.teams;
+  const q = format.categories[0]?.qualify ?? slots * 2;
+  const kidsCount = counts.newbie + counts.pro + counts.both;
+  const nicks = shuffle(NICKNAMES, rnd);
+  const people: Person[] = real
+    ? [...real.newbie, ...nicks.filter((n) => !real.newbie.some((p) => p.name === n)).slice(0, Math.max(0, 4 - real.newbie.length)).map((n) => person(n, rnd, false))]
+    : nicks.slice(0, kidsCount).map((n) => person(n, rnd, false));
+  const samples = new Set(real ? [] : people.map((p) => p.name));
+
+  // The kids: through the prelim only in a single prelim, else checked in at most.
+  const kidStage = mode === 'single' ? stage : SEED_STAGES[Math.min(at, STAGE_INDEX('check-in'))];
+  const kids = category('newbie_1v1', kidStage, rnd, people, panels, mode === 'single' ? q : 32);
+  const present = kids.dancers.filter((d) => d.checkedInAt);
+
+  const team = (n: number, d1: Dancer, d2: Dancer): Team2v2 => ({
+    id: `team-${n}`,
+    teamNumber: n,
+    name: `ĐỘI ${String(n).padStart(2, '0')}`,
+    dancer1: d1,
+    dancer2: d2,
+  });
+  let teams: Team2v2[] = [];
+  let entries: Dancer[] = [];
+  let matches: BattleMatch[] = [];
+  const singleLocked = mode === 'single' && at >= STAGE_INDEX('battle');
+  const pairLocked = mode === 'pair' && at >= STAGE_INDEX('battle');
+
+  if (mode === 'none' && at >= STAGE_INDEX('battle')) {
+    // As "Ghép ngẫu nhiên" does: whole teams in the red corners first, so the byes spread one per battle.
+    const pool = shuffle(present, rnd);
+    const order = byeSpreadOrder(slots).slice(0, Math.min(slots, Math.floor(pool.length / 2)));
+    const bySlot: (Team2v2 | undefined)[] = Array.from({ length: slots }, () => undefined);
+    order.forEach((slot, k) => (bySlot[slot] = team(slot + 1, pool[2 * k], pool[2 * k + 1])));
+    teams = bySlot.filter((t): t is Team2v2 => Boolean(t));
+    matches = seedTeamBracket(format, bySlot);
+  }
+  if (mode === 'pair' && at >= STAGE_INDEX('prelim')) {
+    const pool = shuffle(present, rnd);
+    teams = Array.from({ length: Math.floor(pool.length / 2) }, (_, i) => team(i + 1, pool[2 * i], pool[2 * i + 1]));
+    entries = pairEntries(teams, [], new Date('2026-11-01T08:30:00+07:00').getTime());
+    // Scored in SBD order; 'prelim' = 70% done. Each team its own level, so the totals never tie.
+    const levels = shuffle(entries.map((_, i) => 60 + i * 2), rnd);
+    const done = at >= STAGE_INDEX('chot-top32') ? entries.length : Math.floor(entries.length * 0.7);
+    entries.forEach((e, k) => {
+      e.prelimScores = k < done ? Object.fromEntries(panels.A.map((j, i) => [j, levels[k] + (i === 1 ? 1 : 0)])) : {};
+    });
+    entries = recalculateDancers(entries, panels, q);
+    if (pairLocked) matches = seedRankedTeams(format, teamsOfEntries(entries.filter((e) => e.isQualifiedTop32), teams), slots);
+  }
+  if (singleLocked) {
+    const pool = shuffle(kids.dancers.filter((d) => d.isQualifiedTop32).slice(0, q), rnd);
+    teams = Array.from({ length: Math.floor(pool.length / 2) }, (_, i) => team(i + 1, pool[2 * i], pool[2 * i + 1]));
+    matches = seedTeamBracket(format, teams);
+  }
+
+  // The bracket played up to the stage (battles against a bye are already settled).
+  const judgeIds = judges.map((j) => j.id);
+  const votes: Record<string, Votes> = {};
+  const bracketStages = format.brackets.find((b) => b.id === format.teamDraw.bracket)?.stages.map((s) => s.stage) ?? [];
+  const target = CHO_THAI_TARGET[stage];
+  const upTo = target ? STAGE_ORDER.indexOf(target) : -1;
+  for (const s of bracketStages.filter((s) => STAGE_ORDER.indexOf(s) < upTo)) {
+    matches = advanceBracket(
+      matches.map((m) => (m.stage === s && m.status !== 'finished' ? playMatch(m, judgeIds, rnd, votes, format.drawVotes) : m)),
+      format
+    );
+  }
+  matches = sortMatches(matches);
+
+  if (photos.length) givePhotos([...teams.flatMap((t) => [t.dancer1, t.dancer2]), ...kids.dancers], photos, new Map(), {});
+  else for (const d of kids.dancers) if (samples.has(d.name)) Object.assign(d, drawnPortrait(d.name));
+
+  const byId = <T extends { id: string }>(list: T[], toDoc: (x: T) => object) =>
+    Object.fromEntries(list.map((x) => [x.id, plain(toDoc(x))]));
+  return {
+    newbieDancers: byId(kids.dancers, dancerToDoc),
+    proDancers: byId(entries, dancerToDoc),
+    publicDancers: {
+      ...byId(kids.dancers, (d) => toPublicDancer(d, singleLocked, panels)),
+      ...byId(entries, (d) => toPublicDancer(d, pairLocked, panels)),
+    },
+    teams: byId(teams, teamToDoc),
+    matches: byId(matches, matchToDoc),
+    ...(Object.keys(votes).length
+      ? {
+          votes: byId(Object.entries(votes).map(([id, rounds]) => ({ id, rounds })), matchVotesToDoc),
+          publicVotes: byId(
+            matches.filter((m) => votes[m.id]).map((m) => toPublicVotes(m, votes[m.id])),
+            matchVotesToDoc
+          ),
+        }
+      : {}),
+    judges: byId(judges, (j) => j),
+    meta: {
+      current: plain({
+        id: 'current',
+        activeMatchId: (matches.find((m) => m.status !== 'finished') ?? matches[0])?.id ?? '',
+        isNewbieTop32Locked: singleLocked,
+        isProTop32Locked: pairLocked,
+        prelimPanels: panels,
+      }),
+    },
+    ...(kids.issued ? { counters: { sbd: { N: kids.issued, P: 0 } } } : {}),
   };
 }

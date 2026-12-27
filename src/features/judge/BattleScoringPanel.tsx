@@ -4,7 +4,7 @@ import { useTournament } from '../../state/TournamentContext';
 import { soundFX } from '../../services/soundEffects';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { BattleRound, BattleSide, Dancer } from '../../domain/types';
-import { isTeamMatch } from '../../domain/battle';
+import { isByeMatch, isTeamMatch } from '../../domain/battle';
 import { bracketLabel } from '../../domain/format';
 import { FORMAT } from '../../services/tournamentFormat';
 
@@ -64,6 +64,7 @@ export const BattleScoringPanel: React.FC = () => {
   const history = matches.filter(
     (m) =>
       m.id !== activeMatchId &&
+      !isByeMatch(m) &&
       (m.status === 'finished' || m.rounds.some((r) => r.votes[selectedJudgeId]))
   );
   const [reviewId, setReviewId] = useState<string | null>(null);

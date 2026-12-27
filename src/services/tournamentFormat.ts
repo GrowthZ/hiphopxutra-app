@@ -1,7 +1,9 @@
 import {
   bracketOf,
   categoryTitle,
+  entriesOf,
   formatById,
+  isPairDraw,
   genderLabel,
   qualifyOf,
 } from "../domain/format";
@@ -36,10 +38,21 @@ export const MIN_SCORED_TO_SHOW =
 export const genderOf = (gender: "male" | "female" | undefined) =>
   genderLabel(FORMAT, gender);
 
+/** Prelim categories in running order: Pro then Newbie (Xứ Trà), Newbie then Pro (Jungle); none (Chợ Thái, no prelim). */
 export const PRELIM_ORDER: CategoryType[] = FORMAT.categories.map((c) => c.id);
 
-/** A category's name on prelim tabs, screens and menus: 'Pro 2vs2' (Xứ Trà), 'Pro' (Jungle). */
-export const titleOf = (c: CategoryType) => categoryTitle(FORMAT, c);
+/** Categories that register and check in: the prelim ones, or (Chợ Thái) the dancers' list whatever the prelim. */
+export const ENTRY_ORDER: CategoryType[] = entriesOf(FORMAT);
+
+/** Chợ Thái: the teams are drawn from one list of dancers (with no prelim, a pair prelim or a single prelim). */
+export const PAIR_DRAW = isPairDraw(FORMAT);
+/** The event has a prelim to score. */
+export const HAS_PRELIM = PRELIM_ORDER.length > 0;
+
+/** A category's name on prelim tabs, screens and menus: 'Pro 2vs2' (Xứ Trà), 'Pro' (Jungle). A category the
+ *  settings left out of the prelim (Chợ Thái dancers with no prelim) keeps the preset's name. */
+export const titleOf = (c: CategoryType) =>
+  FORMAT.categories.some((x) => x.id === c) ? categoryTitle(FORMAT, c) : categoryTitle(BASE_FORMAT, c);
 
 /** A category's prelim qualifiers (Top N): 32 Xứ Trà; Jungle Newbie 16, Pro 8 (straight into the team draw). */
 export const qualifyFor = (c: CategoryType) => qualifyOf(FORMAT, c);

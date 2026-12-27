@@ -5,7 +5,7 @@ import { soundFX } from '../../services/soundEffects';
 import { isSingleFloor, panelOfJudge } from '../../domain/model';
 import { getJudgeAvatarUrl, DEFAULT_JUDGE_AVATAR } from '../../shared/placeholderAssets';
 import { EVENT } from '../../services/branding';
-import { qualifyFor, PRELIM_ALL_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import { HAS_PRELIM, qualifyFor, PRELIM_ALL_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 
 /** One line of the scoring guide: icon, what, how. */
 const Step: React.FC<{ icon: React.ReactNode; title: string; tone?: string; children: React.ReactNode }> = ({
@@ -31,7 +31,8 @@ export const JudgeWelcomeScreen: React.FC<{ onEnterPortal: () => void }> = ({ on
   const { activeJudge, prelimPanels } = useTournament();
 
   const name = activeJudge.judgeName || activeJudge.name.split('•')[1]?.trim() || activeJudge.code;
-  const panel = panelOfJudge(activeJudge.id, prelimPanels);
+  // No prelim (Chợ Thái): nobody sits on a prelim panel.
+  const panel = HAS_PRELIM ? panelOfJudge(activeJudge.id, prelimPanels) : null;
 
   const start = () => {
     soundFX.confirm();

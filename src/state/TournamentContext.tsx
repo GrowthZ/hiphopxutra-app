@@ -13,8 +13,9 @@ import {
   GoogleSheetConfig,
   StorageConfig,
 } from '../domain/types';
-import { effectivePanels, FORMAT, PRELIM_ORDER } from '../services/tournamentFormat';
-import { bracketOf, qualifyOf } from '../domain/format';
+import { effectivePanels, ENTRY_ORDER, FORMAT, PAIR_DRAW, PRELIM_ORDER } from '../services/tournamentFormat';
+import { bracketOf, PAIR_ENTRIES, qualifyOf } from '../domain/format';
+import { pairEntries, teamsOfEntries, withTeamPhoto } from '../domain/pairDraw';
 import { DEFAULT_JUDGES, generateRandomTeams } from '../domain/seed';
 import {
   MatchVotes,
@@ -115,8 +116,9 @@ interface TournamentContextType {
   // Teams (Pro 2vs2)
   proTeams: Team2v2[];
   shuffleProTeams: () => void;
-  /** The live draw, entered by hand: team N = pairs[N-1] (dancer ids); Top 16 is team 1 vs 2, 3 vs 4, ... */
-  saveProLineup: (pairs: [string, string][]) => void;
+  /** The live draw, entered by hand: team N = pairs[N-1] (dancer ids); Top 16 is team 1 vs 2, 3 vs 4, ...
+   *  Chợ Thái: null leaves that team empty (a bye). */
+  saveProLineup: (pairs: ([string, string] | null)[]) => void;
   /** Re-pairs the first knockout stage of a category (manual or random); false when refused. */
   pairFirstStage: (category: CategoryType, pairs: [string, string][]) => boolean;
   /** Incidents: another team / dancer takes a corner, or a side withdraws (the other goes through). */
@@ -196,11 +198,15 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // ---------- Local UI state ----------
   const [selectedJudgeId, setSelectedJudgeId] = useState('gk-1');
   // Start on the category whose prelim runs first: Pro at Xứ Trà, Newbie at Jungle.
-  const [activeCategory, setActiveCategoryState] = useState<CategoryType>(PRELIM_ORDER[0]);
-  const [activeBracket, setActiveBracketState] = useState<BracketId>(PRELIM_ORDER[0]);
+  // No prelim (Chợ Thái): the dancers' list and the team bracket.
+  const [activeCategory, setActiveCategoryState] = useState<CategoryType>(PRELIM_ORDER[0] ?? ENTRY_ORDER[0]);
+  const [activeBracket, setActiveBracketState] = useState<BracketId>(
+    PRELIM_ORDER[0] && bracketOf(FORMAT, PRELIM_ORDER[0]) ? PRELIM_ORDER[0] : FORMAT.teamDraw.bracket
+  );
   const setActiveCategory = useCallback((c: CategoryType) => {
     setActiveCategoryState(c);
-    setActiveBracketState(c);
+    // A category with no bracket of its own (Jungle Pro, Chợ Thái) shows the team bracket.
+    setActiveBracketState(bracketOf(FORMAT, c) ? c : FORMAT.teamDraw.bracket);
   }, []);
   const setActiveBracket = useCallback((id: BracketId) => {
     setActiveBracketState(id);
@@ -311,10 +317,14 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     () => recalculateDancers(withOwnScores(newbieBase), prelimPanels, qualifyOf(FORMAT, 'newbie_1v1')),
     [newbieBase, withOwnScores, prelimPanels]
   );
-  const proDancers = useMemo(
-    () => recalculateDancers(withOwnScores(proBase), prelimPanels, qualifyOf(FORMAT, 'pro_2v2')),
-    [proBase, withOwnScores, prelimPanels]
-  );
+  const proDancers = useMemo(() => {
+    const list = recalculateDancers(withOwnScores(proBase), prelimPanels, qualifyOf(FORMAT, 'pro_2v2'));
+    if (!PAIR_DRAW) return list;
+    // Chợ Thái pair prelim entries show their team's photo
+    const dancers = new Map(newbieBase.map((d) => [d.id, d]));
+    const teams = teamsBase.map((t) => hydrateTeam(t, dancers));
+    return list.map((e) => withTeamPhoto(e, teams));
+  }, [proBase, withOwnScores, prelimPanels, newbieBase, teamsBase]);
   const dancersById = useMemo(
     () => new Map([...newbieDancers, ...proDancers].map((d) => [d.id, d])),
     [newbieDancers, proDancers]
@@ -484,11 +494,21 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setActiveMatchId(newMatches[0]?.id || '');
   };
 
-  /** Saves the drawn teams (dancer ids, in team order) and seeds the team bracket; refused with an empty slot. */
-  const saveProLineup = (pairs: [string, string][]) => {
+  /**
+   * Saves the drawn teams (dancer ids, in team order) and seeds the team bracket; refused with a missing or repeated
+   * dancer. Chợ Thái: an empty team (null) is a bye in the bracket; in a pair prelim the teams are numbered in order,
+   * each gets its prelim entry, and the bracket waits for the prelim (lockTop32).
+   */
+  const saveProLineup = (pairs: ([string, string] | null)[]) => {
     const byId = new Map([...newbieDancers, ...proDancers].map((d) => [d.id, d]));
-    if (pairs.some(([a, b]) => !byId.has(a) || !byId.has(b) || a === b)) return;
-    const newTeams: Team2v2[] = pairs.map(([a, b], i) => {
+    const filled = pairs.filter((p): p is [string, string] => p !== null);
+    if (filled.some(([a, b]) => !byId.has(a) || !byId.has(b) || a === b)) return;
+    if (!PAIR_DRAW && filled.length !== pairs.length) return;
+    const pairPrelim = FORMAT.prelimMode === 'pair';
+    const slots = pairPrelim ? filled : pairs;
+    const newTeams: Team2v2[] = slots.flatMap((pair, i) => {
+      if (!pair) return [];
+      const [a, b] = pair;
       const old = teamsBase.find((t) => t.teamNumber === i + 1);
       const same = old && old.dancer1.id === a && old.dancer2.id === b;
       return {
@@ -501,9 +521,18 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       };
     });
     setProTeams(newTeams);
-    const newMatches = battle.seedTeamBracket(FORMAT, newTeams);
+    if (pairPrelim) {
+      const now = Date.now();
+      setProDancers((prev) => pairEntries(newTeams, prev, now));
+      replaceCategoryMatches(FORMAT.teamDraw.bracket, []);
+      return;
+    }
+    const newMatches = battle.seedTeamBracket(
+      FORMAT,
+      slots.map((_, i) => newTeams.find((t) => t.teamNumber === i + 1))
+    );
     replaceCategoryMatches(FORMAT.teamDraw.bracket, newMatches);
-    setActiveMatchId(newMatches[0]?.id || '');
+    setActiveMatchId(newMatches.find((m) => m.status !== 'finished')?.id || newMatches[0]?.id || '');
   };
 
   /**
@@ -586,6 +615,12 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       replaceCategoryMatches(category, battle.seedFromPrelim(FORMAT, category, qualified));
     } else if (FORMAT.teamDraw.bracket === category) {
       shuffleProTeams();
+    } else if (FORMAT.prelimMode === 'pair' && category === PAIR_ENTRIES) {
+      // Chợ Thái pair prelim: the Top N teams, seeded 1 vs N (byes to the top seeds when fewer teams entered)
+      const ranked = teamsOfEntries(list.filter((d) => d.isQualifiedTop32), proTeams);
+      const newMatches = battle.seedRankedTeams(FORMAT, ranked, FORMAT.teamDraw.teams);
+      replaceCategoryMatches(FORMAT.teamDraw.bracket, newMatches);
+      setActiveMatchId(newMatches.find((m) => m.status !== 'finished')?.id || '');
     }
     cues.top32Locked();
   };

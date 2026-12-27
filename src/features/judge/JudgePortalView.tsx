@@ -12,7 +12,7 @@ import { BattleScoringPanel } from './BattleScoringPanel';
 import { InstallAppButton } from './InstallAppButton';
 import { useJudgeHeartbeat } from '../../state/useJudgePresence';
 import { CategoryType } from '../../domain/types';
-import { FORMAT, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import { FORMAT, HAS_PRELIM, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 
 // Pro and Newbie prelims are separate menu entries (in their own colours, as on the scoring screen), so a judge
 // always knows which list they are scoring.
@@ -65,7 +65,8 @@ export const JudgePortalView: React.FC = () => {
   // can't score prelims at all, so it gets the Battle screen only. Keyed on the signed-in account, which
   // is known before selectedJudgeId catches up with it.
   const isPrelimJudge = prelimJudges.some((j) => j.id === (judgeAccountId ?? selectedJudgeId));
-  const canScorePrelim = !judgeAccountId || isPrelimJudge;
+  // No prelim (Chợ Thái): every judge only votes in the battles.
+  const canScorePrelim = HAS_PRELIM && (!judgeAccountId || isPrelimJudge);
   const [pickedBattle, setPickedBattle] = useState<boolean | null>(null);
   const battle = !canScorePrelim || (pickedBattle ?? !isPrelimJudge);
   // The prelim category is the app's active category, so the scoring screen and this menu always agree.

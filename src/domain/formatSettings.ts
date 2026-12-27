@@ -1,4 +1,4 @@
-import type { BracketFormat, StageFormat, TournamentFormat } from "./format";
+import { PRELIM_MODES, type BracketFormat, type PrelimMode, type StageFormat, type TournamentFormat } from "./format";
 import type { BracketId, RoundStage } from "./types";
 
 // Event settings an admin changes from "Cấu hình giải" (stored in config/app, per event tree), laid over the
@@ -10,6 +10,8 @@ export type QualifyOption = (typeof QUALIFY_OPTIONS)[number];
 export interface FormatSettings {
   /** Prelim qualifiers per category; the brackets are sized from it. */
   qualify?: QualifyOption;
+  /** Chợ Thái: no prelim, a prelim of the drawn teams, or of every dancer alone before the draw. */
+  prelimMode?: PrelimMode;
   /** Provisional ranking shown before the results are announced (LED, TV, guest page). */
   liveLimit?: number;
   /** The provisional ranking shows once this many dancers of the category are fully scored. */
@@ -82,6 +84,8 @@ export function sanitizeSettings(raw: unknown): FormatSettings {
   const out: FormatSettings = {};
   if (QUALIFY_OPTIONS.includes(r.qualify as QualifyOption))
     out.qualify = r.qualify as QualifyOption;
+  if (PRELIM_MODES.includes(r.prelimMode as PrelimMode))
+    out.prelimMode = r.prelimMode as PrelimMode;
   const live = clampInt(r.liveLimit, LIMITS.liveLimit);
   if (live !== undefined) out.liveLimit = live;
   const min = clampInt(r.minScoredToShow, LIMITS.minScoredToShow);
@@ -158,6 +162,13 @@ export function applyFormatSettings(
   const q = settings.qualify ?? presetQualify(base);
   const teams = q / 2;
   const mixed = base.teamDraw.mixed;
+  const mode = base.prelimMode && (settings.prelimMode ?? base.prelimMode);
+  // Chợ Thái: the prelim the mode plays, if any (dancers Top N, or teams Top N/2); Top N dancers make N/2 teams.
+  const categories = !mode
+    ? base.categories.map((c) => ({ ...c, qualify: c.direct ? teams : q }))
+    : base.categories
+        .filter((c) => (mode === "pair" ? c.pairs : mode === "single" ? !c.pairs : false))
+        .map((c) => ({ ...c, qualify: c.pairs ? teams : q }));
   const brackets = base.brackets.map((b): BracketFormat => {
     const rounds = settings.rounds?.[b.id];
     if (b.source === "draw")
@@ -167,7 +178,8 @@ export function applyFormatSettings(
   return {
     ...base,
     // A category that goes straight into the draw (Jungle Pro) gives one dancer per team.
-    categories: base.categories.map((c) => ({ ...c, qualify: c.direct ? teams : q })),
+    categories,
+    ...(mode && { prelimMode: mode }),
     brackets,
     teamDraw: { ...base.teamDraw, teams },
     drawVotes: settings.drawVotes ?? base.drawVotes,

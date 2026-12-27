@@ -33,6 +33,7 @@ import { isAdminView } from './app/routes';
 import { PublisherOfflineBanner } from './shared/PublisherOfflineBanner';
 import { CAN_SWITCH_TO_REHEARSAL, EVENT_ID, PROD_EVENT_ID, REHEARSAL_EVENT_ID, watchEventTree } from './services/firestore';
 import { ArrowLeft, Tv, CloudOff } from 'lucide-react';
+import { HAS_PRELIM } from './services/tournamentFormat';
 
 const SyncErrorBanner: React.FC = () => {
   const { syncError } = useTournament();
@@ -84,7 +85,8 @@ const MainContent: React.FC = () => {
   }
 
   // Dedicated Guest / Spectator Prelim View
-  if (activeView === 'prelim_guest') {
+  // No prelim (Chợ Thái): the guest home page is the bracket.
+  if (activeView === 'prelim_guest' && HAS_PRELIM) {
     return (
       <>
         <PrelimGuestView />
@@ -95,7 +97,7 @@ const MainContent: React.FC = () => {
   if (activeView === 'prelim_screen') return <PrelimScreenView />;
   if (activeView === 'prelim_screen_led') return <PrelimScreenView theme="led" />;
   if (activeView === 'bracket_screen') return <BracketScreenView />;
-  if (activeView === 'bracket_guest')
+  if (activeView === 'bracket_guest' || activeView === 'prelim_guest')
     return (
       <>
         <GuestBracketView />

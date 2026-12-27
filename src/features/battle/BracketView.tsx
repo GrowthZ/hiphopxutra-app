@@ -17,7 +17,7 @@ import {
   getDancerAvatarUrl,
   stripBreakerPrefix,
 } from '../../shared/placeholderAssets';
-import { firstStageOpen, isTeamMatch } from '../../domain/battle';
+import { firstStageOpen, isBye, isTeamMatch } from '../../domain/battle';
 import { FirstStagePairingModal } from './FirstStagePairingModal';
 import type { CategoryType } from '../../domain/types';
 import { FORMAT } from '../../services/tournamentFormat';
@@ -214,7 +214,7 @@ export const BracketView: React.FC = () => {
                     </div>
                   </div>
                   {m.forfeitSide === 'red' ? (
-                    <span className="text-[10px] font-black uppercase text-zinc-500 bg-zinc-200 px-1.5 py-0.5 rounded">Bỏ cuộc</span>
+                    <span className="text-[10px] font-black uppercase text-zinc-500 bg-zinc-200 px-1.5 py-0.5 rounded">{isBye(m.sideRed) ? 'Miễn đấu' : 'Bỏ cuộc'}</span>
                   ) : (
                     <div className="font-condensed font-black text-lg px-2 py-0.5 rounded bg-white border border-zinc-200 tabular-nums">
                       {m.roundWinsRed}
@@ -251,7 +251,7 @@ export const BracketView: React.FC = () => {
                     </div>
                   </div>
                   {m.forfeitSide === 'blue' ? (
-                    <span className="text-[10px] font-black uppercase text-zinc-500 bg-zinc-200 px-1.5 py-0.5 rounded">Bỏ cuộc</span>
+                    <span className="text-[10px] font-black uppercase text-zinc-500 bg-zinc-200 px-1.5 py-0.5 rounded">{isBye(m.sideBlue) ? 'Miễn đấu' : 'Bỏ cuộc'}</span>
                   ) : (
                     <div className="font-condensed font-black text-lg px-2 py-0.5 rounded bg-white border border-zinc-200 tabular-nums">
                       {m.roundWinsBlue}

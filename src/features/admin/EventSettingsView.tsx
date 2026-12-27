@@ -18,13 +18,26 @@ import {
   sanitizeSettings,
 } from "../../domain/formatSettings";
 import type { RoundStage } from "../../domain/types";
+import { PRELIM_MODES, type PrelimMode } from "../../domain/format";
+
+const PRELIM_MODE_LABEL: Record<PrelimMode, string> = {
+  none: "Không prelim",
+  pair: "Prelim đội",
+  single: "Prelim đơn",
+};
+const PRELIM_MODE_HINT: Record<PrelimMode, string> = {
+  none: "Thí sinh check-in xong được ghép đội 2vs2 rồi vào thẳng nhánh đấu.",
+  pair: "Ghép đội trước, mỗi đội diễn prelim chung và được chấm 1 điểm; Top đội vào nhánh đấu.",
+  single: "Từng thí sinh diễn prelim riêng; Top thí sinh mới được ghép đội 2vs2 vào nhánh đấu.",
+};
 
 /**
  * /admin/cai-dat/thong-so-giai: the event's settings (Top N, provisional ranking, rounds, Draw votes), laid over the
  * deployment's format preset. Saved for the tree in use (real event or rehearsal); every device then reloads.
  */
 export const EventSettingsView: React.FC = () => {
-  const { isNewbieTop32Locked, isProTop32Locked, matches } = useTournament();
+  const { isNewbieTop32Locked, isProTop32Locked, matches, proTeams } =
+    useTournament();
   const [draft, setDraft] = useState<FormatSettings>(SETTINGS);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{
@@ -37,6 +50,13 @@ export const EventSettingsView: React.FC = () => {
     [draft],
   );
   const qualify = draft.qualify ?? presetQualify(BASE_FORMAT);
+  const mode: PrelimMode = draft.prelimMode ?? BASE_FORMAT.prelimMode ?? "none";
+  // Chợ Thái: the teams and their prelim entries depend on the mode.
+  const modeLocked =
+    proTeams.length > 0 ||
+    isNewbieTop32Locked ||
+    isProTop32Locked ||
+    matches.length > 0;
   // The brackets are built from Top N: it stays as it is once a category is locked or a battle has a result.
   const bracketsStarted =
     isNewbieTop32Locked ||
@@ -155,6 +175,35 @@ export const EventSettingsView: React.FC = () => {
         <h2 className="mb-1 font-condensed text-xl font-black uppercase">
           Prelim
         </h2>
+        {BASE_FORMAT.prelimMode &&
+          row(
+            "Thể thức prelim",
+            modeLocked
+              ? "Đã ghép đội hoặc đã có nhánh đấu: không đổi được nữa."
+              : PRELIM_MODE_HINT[mode],
+            <div
+              role="radiogroup"
+              aria-label="Thể thức prelim"
+              className="flex flex-wrap gap-1"
+            >
+              {PRELIM_MODES.map((m) => (
+                <button
+                  key={m}
+                  role="radio"
+                  aria-checked={mode === m}
+                  disabled={busy || modeLocked}
+                  onClick={() => set({ prelimMode: m })}
+                  className={`rounded border px-3 py-2 text-sm font-black disabled:opacity-50 cursor-pointer ${
+                    mode === m
+                      ? "border-zinc-900 bg-zinc-900 text-white"
+                      : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
+                  }`}
+                >
+                  {PRELIM_MODE_LABEL[m]}
+                </button>
+              ))}
+            </div>,
+          )}
         {row(
           "Số thí sinh vào battle (mỗi bảng)",
           bracketsStarted
@@ -162,7 +211,11 @@ export const EventSettingsView: React.FC = () => {
             : `Nhánh đấu dựng theo số này: ${preview.brackets.map((b) => `${b.label} từ ${b.stages[0]?.name ?? "?"}`).join(" · ")}${preview.categories
                 .filter((c) => c.direct)
                 .map((c) => ` · ${c.label} Top ${c.qualify} vào thẳng bốc thăm`)
-                .join("")}.`,
+                .join("")}${
+                BASE_FORMAT.prelimMode
+                  ? ` (${qualify / 2} đội${mode === "pair" ? `: Top ${qualify / 2} đội prelim` : mode === "single" ? `, ghép từ Top ${qualify} prelim đơn` : ", thiếu đội thì BYE"})`
+                  : ""
+              }.`,
           <div
             role="radiogroup"
             aria-label="Số thí sinh vào battle"
@@ -320,7 +373,10 @@ export const EventSettingsView: React.FC = () => {
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
         <button
           onClick={() =>
-            setDraft(bracketsStarted ? { qualify: draft.qualify } : {})
+            setDraft({
+              ...(bracketsStarted && { qualify: draft.qualify }),
+              ...(modeLocked && { prelimMode: draft.prelimMode }),
+            })
           }
           disabled={busy}
           className="flex items-center justify-center gap-2 rounded border border-zinc-300 bg-white px-4 py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"

@@ -2,6 +2,7 @@ import React from 'react';
 import { Crown } from 'lucide-react';
 import { BattleSide } from '../../domain/types';
 import { BracketLayout, BracketSlot } from '../../domain/bracketLayout';
+import { isBye } from '../../domain/battle';
 import { stripBreakerPrefix } from '../../shared/placeholderAssets';
 
 // The knockout tree drawn in a box of the given size, like a printed bracket: the first half of the first stage on the
@@ -214,7 +215,7 @@ const Slot: React.FC<{ slot: BracketSlot; pro: boolean; compact: boolean; look: 
     );
   }
   const oneLine = Number(style.height) < 44;
-  const sub = slot.forfeit ? 'Bỏ cuộc' : slot.live ? '● Đang thi đấu' : pro ? side.name : side.sbdText.replace(/^SBD\s*/i, 'SBD ');
+  const sub = slot.forfeit ? (isBye(side) ? 'Miễn đấu' : 'Bỏ cuộc') : slot.live ? '● Đang thi đấu' : pro ? side.name : side.sbdText.replace(/^SBD\s*/i, 'SBD ');
   return (
     <div
       style={style}

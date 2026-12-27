@@ -83,6 +83,8 @@ export interface Dancer {
   tieBreakTotal?: number; // tổng tie-break khi đủ 8 GK (tính ra, không lưu)
   judgesPick?: boolean; // tie-break vẫn hoà: BGK hội ý chọn thí sinh này đi tiếp, BTC nhập (xếp trên người cùng điểm)
   withdrawn?: boolean; // bỏ cuộc sau Prelim: giữ điểm nhưng không xếp hạng, không vào Top 32 (người kế tiếp được đôn lên)
+  teamId?: string; // Chợ Thái pair prelim: this record is a team's entry (see domain/pairDraw)
+  memberIds?: string[]; // ...and these are its two dancers
   prelimScoreTotal: number;
   prelimScoreAvg: number;
   prelimRank?: number;

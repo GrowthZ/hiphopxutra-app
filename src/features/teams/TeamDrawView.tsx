@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTournament } from '../../state/TournamentContext';
 import { CategoryType, Dancer, Team2v2 } from '../../domain/types';
-import { Camera, Download, ExternalLink, GitFork, RotateCcw, Save, Shuffle, Upload } from 'lucide-react';
+import { Camera, Download, Eraser, ExternalLink, GitFork, RotateCcw, Save, Shuffle, Upload } from 'lucide-react';
 import { exportToCSV, downloadCSV } from '../../services/googleSheets';
 import { TeamPhotoUploadModal } from './TeamPhotoUploadModal';
 import { getTeamPhotoUrl } from '../../shared/placeholderAssets';
 import { TeamThumb } from '../../shared/TeamPhoto';
 import { openInNewTab } from '../../app/routes';
-import { FORMAT } from '../../services/tournamentFormat';
+import { FORMAT, PAIR_DRAW } from '../../services/tournamentFormat';
 import { bracketOf, categoryLabel } from '../../domain/format';
-import { mixedDrawPools } from '../../domain/battle';
+import { byeSpreadOrder, isByeMatch, mixedDrawPools } from '../../domain/battle';
 
 const TEAMS = FORMAT.teamDraw.teams;
 // Jungle: each team is one Newbie (first slot) and one Pro (second): the Newbie Top 16 winners and the Pro Top 8, who
@@ -23,12 +23,17 @@ const poolLabel = (c: CategoryType) => {
 };
 const TEAM_BRACKET = bracketOf(FORMAT, FORMAT.teamDraw.bracket);
 const FIRST_STAGE = TEAM_BRACKET?.stages[0];
+// Chợ Thái: teams drawn from the one list of dancers. Pair prelim: as many teams as the dancers make, scored before
+// the bracket. Otherwise the bracket's slots, an empty team being a bye.
+const PAIR_PRELIM = FORMAT.prelimMode === 'pair';
+const SINGLE_PRELIM = FORMAT.prelimMode === 'single';
 const pad = (n: number) => String(n).padStart(2, '0');
-const lineupOf = (teams: Team2v2[]) =>
-  Array.from({ length: TEAMS * 2 }, (_, i) => {
+const lineupOf = (teams: Team2v2[], count: number) =>
+  Array.from({ length: count * 2 }, (_, i) => {
     const t = teams.find((x) => x.teamNumber === Math.floor(i / 2) + 1);
     return (i % 2 === 0 ? t?.dancer1?.id : t?.dancer2?.id) ?? '';
   });
+const padTo = (ids: string[], length: number) => Array.from({ length }, (_, i) => ids[i] ?? '');
 
 /**
  * /admin/boc-tham: the 2vs2 teams are drawn live on stage, then entered here, two dancers per team (picked from a list
@@ -52,8 +57,28 @@ export const TeamDrawView: React.FC = () => {
   const [dragId, setDragId] = useState<string | null>(null);
   const [selectedTeamForPhoto, setSelectedTeamForPhoto] = useState<Team2v2 | null>(null);
 
-  const saved = useMemo(() => lineupOf(proTeams), [proTeams]);
-  const [draft, setDraft] = useState<string[]>(saved);
+  // Chợ Thái: the dancers in the draw. No prelim / pair prelim: everyone checked in. Single prelim: its Top N, once
+  // locked. The others stay listed as replacements.
+  const drawPool = useMemo(
+    () =>
+      !PAIR_DRAW
+        ? []
+        : SINGLE_PRELIM
+          ? isNewbieTop32Locked
+            ? newbieDancers.filter((d) => d.isQualifiedTop32)
+            : []
+          : newbieDancers.filter((d) => d.checkedInAt),
+    [newbieDancers, isNewbieTop32Locked]
+  );
+  // Pair prelim: a team per two dancers (and never fewer than already saved). Otherwise the bracket's slots.
+  const teamCount = PAIR_PRELIM ? Math.max(proTeams.length, Math.ceil(drawPool.length / 2), 2) : TEAMS;
+  const length = teamCount * 2;
+  const pairEntriesScored = PAIR_PRELIM && proDancers.some((d) => Object.keys(d.prelimScores ?? {}).length > 0);
+  const drawClosed = PAIR_PRELIM && isProTop32Locked; // the pair prelim is locked: the teams are final
+
+  const saved = useMemo(() => lineupOf(proTeams, teamCount), [proTeams, teamCount]);
+  const [draftRaw, setDraft] = useState<string[]>(saved);
+  const draft = padTo(draftRaw, length);
   const dirty = draft.some((id, i) => id !== saved[i]);
   useEffect(() => {
     if (!dirty) setDraft(saved);
@@ -64,25 +89,53 @@ export const TeamDrawView: React.FC = () => {
   // Xứ Trà: the Pro Top 32 first (in prelim order), then the others for a replacement.
   // Jungle: per slot, its category's dancers in the draw first (Newbie Top 16 winners, Pro Top 8), then the others.
   const qualified = (d: Dancer, i: number) => (isProTop32Locked ? Boolean(d.isQualifiedTop32) : i < TEAMS * 2);
-  const listOf = (slot: number) => (!MIXED ? proDancers : SLOT_CATEGORY[slot % 2] === 'newbie_1v1' ? newbieDancers : proDancers);
+  const listOf = (slot: number) =>
+    PAIR_DRAW ? newbieDancers : !MIXED ? proDancers : SLOT_CATEGORY[slot % 2] === 'newbie_1v1' ? newbieDancers : proDancers;
   const topOf = (slot: number): Dancer[] =>
-    !MIXED ? proDancers.filter(qualified) : (pools?.[SLOT_CATEGORY[slot % 2]] ?? []);
+    PAIR_DRAW ? drawPool : !MIXED ? proDancers.filter(qualified) : (pools?.[SLOT_CATEGORY[slot % 2]] ?? []);
   const othersOf = (slot: number) => {
     const top = new Set(topOf(slot).map((d) => d.id));
-    return MIXED ? listOf(slot).filter((d) => !top.has(d.id)) : proDancers.filter((d, i) => !qualified(d, i));
+    return MIXED || PAIR_DRAW ? listOf(slot).filter((d) => !top.has(d.id)) : proDancers.filter((d, i) => !qualified(d, i));
   };
   const top = topOf(0);
-  const topLabel = (slot: number) => (MIXED ? poolLabel(SLOT_CATEGORY[slot % 2]) : `Top ${TEAMS * 2}`);
+  const topLabel = (slot: number) =>
+    MIXED ? poolLabel(SLOT_CATEGORY[slot % 2]) : PAIR_DRAW ? (SINGLE_PRELIM ? `Top ${FORMAT.categories[0]?.qualify ?? ''}` : 'Đã check-in') : `Top ${TEAMS * 2}`;
   const slotOf = new Map(draft.map((id, i) => [id, i] as const).filter(([id]) => id));
   const filled = draft.filter(Boolean).length;
   const duplicates = draft.filter((id, i) => id && draft.indexOf(id) !== i).length;
+  // Chợ Thái: a team is both slots or none (an empty team is a bye, or no team in a pair prelim)
+  const teamSlots = Array.from({ length: teamCount }, (_, t) => [draft[2 * t], draft[2 * t + 1]] as const);
+  const halfTeams = teamSlots.filter(([a, b]) => Boolean(a) !== Boolean(b)).length;
+  const fullTeams = teamSlots.filter(([a, b]) => a && b).length;
+  const unplaced = PAIR_DRAW ? drawPool.filter((d) => !slotOf.has(d.id)) : [];
   const started = matches.some(
-    (m) => m.category === FORMAT.teamDraw.bracket && (m.status !== 'upcoming' || m.rounds.some((r) => r.isConfirmed || Object.values(r.votes).some(Boolean)))
+    (m) =>
+      m.category === FORMAT.teamDraw.bracket &&
+      !isByeMatch(m) &&
+      (m.status !== 'upcoming' || m.rounds.some((r) => r.isConfirmed || Object.values(r.votes).some(Boolean)))
   );
 
-  const setSlot = (slot: number, id: string) => setDraft((d) => d.map((x, i) => (i === slot ? id : x)));
+  const setSlot = (slot: number, id: string) => setDraft((d) => padTo(d, length).map((x, i) => (i === slot ? id : x)));
   const shuffled = (ids: string[]) => [...ids].sort(() => Math.random() - 0.5);
   const randomFill = () => {
+    if (PAIR_DRAW) {
+      // Only the empty slots: first a partner for a half-made team, then whole teams. In a bracket, teams take the
+      // red corners first, so the byes are spread one per battle.
+      setDraft((raw) => {
+        const d = padTo(raw, length);
+        const left = shuffled(drawPool.map((x) => x.id).filter((id) => !d.includes(id)));
+        const order = PAIR_PRELIM ? Array.from({ length: teamCount }, (_, t) => t) : byeSpreadOrder(teamCount);
+        const half = order.filter((t) => Boolean(d[2 * t]) !== Boolean(d[2 * t + 1]));
+        const empty = order.filter((t) => !d[2 * t] && !d[2 * t + 1]);
+        for (const t of [...half, ...empty]) {
+          if (left.length < (d[2 * t] || d[2 * t + 1] ? 1 : 2)) break;
+          if (!d[2 * t]) d[2 * t] = left.shift()!;
+          if (!d[2 * t + 1]) d[2 * t + 1] = left.shift()!;
+        }
+        return d;
+      });
+      return;
+    }
     if (!MIXED) {
       const pool = shuffled(top.slice(0, TEAMS * 2).map((d) => d.id));
       setDraft(Array.from({ length: TEAMS * 2 }, (_, i) => pool[i] ?? ''));
@@ -94,16 +147,28 @@ export const TeamDrawView: React.FC = () => {
       return d.map((id, i) => id || (left[i % 2].shift() ?? ''));
     });
   };
-  const canRandom = MIXED ? Boolean(pools) && draft.some((id) => !id) : top.length >= TEAMS * 2;
+  const canRandom = PAIR_DRAW
+    ? !drawClosed && unplaced.length >= 2 && draft.some((id) => !id)
+    : MIXED
+      ? Boolean(pools) && draft.some((id) => !id)
+      : top.length >= TEAMS * 2;
   const dropOn = (slot: number) => {
     if (!dragId) return;
     if (MIXED && !listOf(slot).some((d) => d.id === dragId)) return; // a Newbie goes in a Newbie slot, a Pro in a Pro slot
-    setDraft((d) => d.map((x, i) => (i === slot ? dragId : x === dragId ? '' : x)));
+    setDraft((d) => padTo(d, length).map((x, i) => (i === slot ? dragId : x === dragId ? '' : x)));
     setDragId(null);
   };
+  const canSave = PAIR_DRAW
+    ? dirty && !drawClosed && duplicates === 0 && halfTeams === 0 && fullTeams >= 2
+    : dirty && filled >= TEAMS * 2 && duplicates === 0;
   const save = () => {
+    if (PAIR_PRELIM) {
+      if (pairEntriesScored && !window.confirm('Prelim đội đã có điểm. Đội nào đổi thành viên sẽ mất điểm prelim. Tiếp tục?')) return;
+      saveProLineup(teamSlots.map(([a, b]) => (a && b ? [a, b] : null)));
+      return;
+    }
     if (started && !window.confirm(`Nhánh ${TEAM_BRACKET?.label} đã có trận đấu hoặc phiếu chấm. Lưu sẽ tạo lại nhánh ${FIRST_STAGE?.name} và xoá các kết quả đó. Tiếp tục?`)) return;
-    saveProLineup(Array.from({ length: TEAMS }, (_, t) => [draft[2 * t], draft[2 * t + 1]] as [string, string]));
+    saveProLineup(teamSlots.map(([a, b]) => (PAIR_DRAW && !a && !b ? null : ([a, b] as [string, string]))));
   };
 
   const handleExportTeamsCSV = () => {
@@ -119,7 +184,7 @@ export const TeamDrawView: React.FC = () => {
       t.dancer2.name,
       t.dancer2.crew || '',
     ]);
-    downloadCSV(`danh_sach_${TEAMS}_doi_2vs2.csv`, exportToCSV([header, ...rows]));
+    downloadCSV(`danh_sach_${PAIR_DRAW ? proTeams.length : TEAMS}_doi_2vs2.csv`, exportToCSV([header, ...rows]));
   };
 
   const option = (d: Dancer) => {
@@ -152,6 +217,45 @@ export const TeamDrawView: React.FC = () => {
     );
   };
 
+  const teamRow = (t: number, accent: string) => {
+    const team = proTeams.find((x) => x.teamNumber === t + 1);
+    const bye = PAIR_DRAW && !PAIR_PRELIM && !draft[2 * t] && !draft[2 * t + 1];
+    return (
+      <div key={t} className={`flex items-center gap-2 px-3 py-2 ${accent}`}>
+        <span className="w-14 shrink-0 font-condensed text-lg font-black uppercase text-zinc-900">
+          Đội {pad(t + 1)}
+          {bye && <span className="block text-[10px] font-mono font-bold text-zinc-400">BYE</span>}
+        </span>
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
+          {dancerSelect(2 * t)}
+          {dancerSelect(2 * t + 1)}
+        </div>
+        <button
+          onClick={() => team && setSelectedTeamForPhoto(team)}
+          disabled={!team || dirty}
+          title={dirty ? 'Lưu đội trước khi tải ảnh' : team?.teamPhotoUrl ? 'Đổi ảnh đội' : 'Tải ảnh đội'}
+          aria-label={`Ảnh Đội ${pad(t + 1)}`}
+          className="relative shrink-0 rounded cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {team ? (
+            <TeamThumb
+              photoUrl={team.teamPhotoUrl}
+              dancers={[team.dancer1, team.dancer2]}
+              placeholder={getTeamPhotoUrl(undefined, storageConfig.placeholders)}
+              alt=""
+              className="h-9 w-9 rounded object-cover border border-zinc-300"
+              overlapClassName="-ml-4"
+            />
+          ) : (
+            <span className="flex h-9 w-9 items-center justify-center rounded border border-dashed border-zinc-300 text-zinc-400">
+              <Camera className="h-4 w-4" />
+            </span>
+          )}
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5 pb-28">
       {/* Header */}
@@ -161,10 +265,24 @@ export const TeamDrawView: React.FC = () => {
             {TEAM_BRACKET?.screenLabel}
           </span>
           <h1 className="font-condensed font-black text-2xl sm:text-3xl text-zinc-900 tracking-tight mt-1 uppercase">Ghép đội & nhánh đấu</h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Nhập kết quả bốc thăm trực tiếp: mỗi đội 2 thí sinh{MIXED ? ' (1 Newbie + 1 Pro)' : ''}. Nhánh {FIRST_STAGE?.name} theo số đội:{' '}
-            <b>Đội 01 vs Đội 02</b>, Đội 03 vs Đội 04 … Đội {pad(TEAMS - 1)} vs Đội {pad(TEAMS)}.
-          </p>
+          {PAIR_PRELIM ? (
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Ghép tay (chọn hoặc kéo thả) hay bấm <b>Ghép ngẫu nhiên</b> cho các ô còn trống, mỗi đội 2 thí sinh. Lưu xong, mỗi đội
+              có SBD Đ01, Đ02… để chấm <b>Prelim đội</b>; Top {FORMAT.categories[0]?.qualify} đội vào nhánh {FIRST_STAGE?.name}.
+            </p>
+          ) : (
+            <p className="text-xs text-zinc-500 mt-0.5">
+              {PAIR_DRAW ? (
+                <>
+                  Ghép tay (chọn hoặc kéo thả) hay bấm <b>Ghép ngẫu nhiên</b> cho các ô còn trống. Đội để trống là <b>BYE</b>: đội gặp
+                  ô đó được đi thẳng vào vòng sau.
+                </>
+              ) : (
+                <>Nhập kết quả bốc thăm trực tiếp: mỗi đội 2 thí sinh{MIXED ? ' (1 Newbie + 1 Pro)' : ''}.</>
+              )}{' '}
+              Nhánh {FIRST_STAGE?.name} theo số đội: <b>Đội 01 vs Đội 02</b>, Đội 03 vs Đội 04 … Đội {pad(TEAMS - 1)} vs Đội {pad(TEAMS)}.
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -183,7 +301,7 @@ export const TeamDrawView: React.FC = () => {
             onClick={handleExportTeamsCSV}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-50 text-xs font-semibold cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-zinc-500" /> CSV {TEAMS} đội
+            <Download className="w-3.5 h-3.5 text-zinc-500" /> CSV {PAIR_DRAW ? proTeams.length : TEAMS} đội
           </button>
           <button
             onClick={() => syncWithGoogleSheet()}
@@ -232,59 +350,74 @@ export const TeamDrawView: React.FC = () => {
         </section>
       )}
 
-      {/* The team bracket's first-stage battles, two teams each */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {Array.from({ length: TEAMS / 2 }, (_, m) => (
-          <section key={m} aria-label={`Trận ${m + 1}`} className="rounded-lg border border-zinc-200 bg-white">
-            <h2 className="flex items-center justify-between border-b border-zinc-100 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-zinc-500">
-              <span>{FIRST_STAGE?.name} · Trận {pad(m + 1)}</span>
-              <span className="font-mono text-zinc-400">
-                Đội {pad(2 * m + 1)} vs Đội {pad(2 * m + 2)}
+      {/* Chợ Thái: the dancers in the draw not in a team yet, to drag into the slots */}
+      {PAIR_DRAW && (
+        <section className="rounded-lg border border-zinc-200 bg-white p-3 space-y-2" aria-label="Thí sinh chưa có đội">
+          {drawClosed ? (
+            <p className="text-xs font-bold text-zinc-500">Prelim đội đã chốt: không đổi đội được nữa.</p>
+          ) : SINGLE_PRELIM && !isNewbieTop32Locked ? (
+            <p className="text-xs font-bold text-zinc-500">Ghép đội mở khi Prelim đơn đã công bố Top {FORMAT.categories[0]?.qualify}.</p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="w-28 shrink-0 text-[11px] font-black uppercase text-zinc-500">
+                Chưa có đội · {unplaced.length}
               </span>
-            </h2>
-            {[2 * m, 2 * m + 1].map((t) => {
-              const team = proTeams.find((x) => x.teamNumber === t + 1);
-              return (
-                <div key={t} className={`flex items-center gap-2 px-3 py-2 ${t % 2 === 0 ? 'border-l-4 border-red-500' : 'border-l-4 border-blue-500'}`}>
-                  <span className="w-14 shrink-0 font-condensed text-lg font-black uppercase text-zinc-900">Đội {pad(t + 1)}</span>
-                  <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
-                    {dancerSelect(2 * t)}
-                    {dancerSelect(2 * t + 1)}
-                  </div>
-                  <button
-                    onClick={() => team && setSelectedTeamForPhoto(team)}
-                    disabled={!team || dirty}
-                    title={dirty ? 'Lưu đội trước khi tải ảnh' : team?.teamPhotoUrl ? 'Đổi ảnh đội' : 'Tải ảnh đội'}
-                    aria-label={`Ảnh Đội ${pad(t + 1)}`}
-                    className="relative shrink-0 rounded cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {team ? (
-                      <TeamThumb
-                        photoUrl={team.teamPhotoUrl}
-                        dancers={[team.dancer1, team.dancer2]}
-                        placeholder={getTeamPhotoUrl(undefined, storageConfig.placeholders)}
-                        alt=""
-                        className="h-9 w-9 rounded object-cover border border-zinc-300"
-                        overlapClassName="-ml-4"
-                      />
-                    ) : (
-                      <span className="flex h-9 w-9 items-center justify-center rounded border border-dashed border-zinc-300 text-zinc-400">
-                        <Camera className="h-4 w-4" />
-                      </span>
-                    )}
-                  </button>
-                </div>
-              );
-            })}
-          </section>
-        ))}
-      </div>
+              {unplaced.length === 0 && <span className="text-xs text-zinc-400">Mọi thí sinh đã có đội.</span>}
+              {unplaced.map((d) => (
+                <span
+                  key={d.id}
+                  draggable
+                  onDragStart={() => setDragId(d.id)}
+                  onDragEnd={() => setDragId(null)}
+                  title="Kéo vào một ô của đội"
+                  className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-bold text-zinc-900 cursor-grab"
+                >
+                  {d.sbd} · {d.name}
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {PAIR_PRELIM ? (
+        /* Pair prelim: the teams, scored before the bracket */
+        <section aria-label="Các đội" className="grid grid-cols-1 lg:grid-cols-2 gap-x-3 rounded-lg border border-zinc-200 bg-white">
+          {Array.from({ length: teamCount }, (_, t) => teamRow(t, 'border-l-4 border-zinc-300'))}
+        </section>
+      ) : (
+        /* The team bracket's first-stage battles, two teams each */
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {Array.from({ length: TEAMS / 2 }, (_, m) => (
+            <section key={m} aria-label={`Trận ${m + 1}`} className="rounded-lg border border-zinc-200 bg-white">
+              <h2 className="flex items-center justify-between border-b border-zinc-100 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                <span>{FIRST_STAGE?.name} · Trận {pad(m + 1)}</span>
+                <span className="font-mono text-zinc-400">
+                  Đội {pad(2 * m + 1)} vs Đội {pad(2 * m + 2)}
+                </span>
+              </h2>
+              {[2 * m, 2 * m + 1].map((t) => teamRow(t, t % 2 === 0 ? 'border-l-4 border-red-500' : 'border-l-4 border-blue-500'))}
+            </section>
+          ))}
+        </div>
+      )}
 
       {/* Save bar */}
       <div className="fixed bottom-0 right-0 left-0 lg:left-60 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 sm:px-6 py-3">
           <p className="min-w-0 flex-1 text-xs font-bold text-zinc-600" aria-live="polite">
-            Đã chọn <span className="tabular-nums text-zinc-900">{filled}/{TEAMS * 2}</span> thí sinh
+            {PAIR_DRAW ? (
+              <>
+                <span className="tabular-nums text-zinc-900">{fullTeams}</span> đội
+                {!PAIR_PRELIM && fullTeams < TEAMS && <span> · {TEAMS - fullTeams} BYE</span>}
+                {unplaced.length > 0 && <span className="text-amber-700"> · {unplaced.length} thí sinh chưa có đội</span>}
+                {halfTeams > 0 && <span className="text-red-600"> · {halfTeams} đội mới có 1 thí sinh</span>}
+              </>
+            ) : (
+              <>
+                Đã chọn <span className="tabular-nums text-zinc-900">{filled}/{TEAMS * 2}</span> thí sinh
+              </>
+            )}
             {duplicates > 0 && <span className="text-red-600"> · {duplicates} thí sinh bị chọn trùng</span>}
             {dirty ? <span className="text-amber-700"> · Có thay đổi chưa lưu</span> : <span className="text-emerald-700"> · Đã lưu</span>}
           </p>
@@ -292,10 +425,25 @@ export const TeamDrawView: React.FC = () => {
             onClick={randomFill}
             disabled={!canRandom}
             className="flex items-center gap-1.5 rounded border border-zinc-300 px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer disabled:opacity-40"
-            title={MIXED ? 'Ghép ngẫu nhiên vào các ô còn trống: 1 Newbie + 1 Pro mỗi đội' : 'Điền ngẫu nhiên từ Top 32, để tập dượt'}
+            title={
+              PAIR_DRAW
+                ? 'Ghép ngẫu nhiên các thí sinh chưa có đội vào các ô còn trống (đội đã ghép tay giữ nguyên)'
+                : MIXED
+                  ? 'Ghép ngẫu nhiên vào các ô còn trống: 1 Newbie + 1 Pro mỗi đội'
+                  : 'Điền ngẫu nhiên từ Top 32, để tập dượt'
+            }
           >
-            <Shuffle className="h-3.5 w-3.5" /> {MIXED ? 'Ghép ngẫu nhiên' : 'Điền ngẫu nhiên'}
+            <Shuffle className="h-3.5 w-3.5" /> {MIXED || PAIR_DRAW ? 'Ghép ngẫu nhiên' : 'Điền ngẫu nhiên'}
           </button>
+          {PAIR_DRAW && (
+            <button
+              onClick={() => setDraft(Array.from({ length }, () => ''))}
+              disabled={drawClosed || filled === 0}
+              className="flex items-center gap-1.5 rounded border border-zinc-300 px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer disabled:opacity-40"
+            >
+              <Eraser className="h-3.5 w-3.5" /> Xoá hết
+            </button>
+          )}
           <button
             onClick={() => setDraft(saved)}
             disabled={!dirty}
@@ -305,10 +453,10 @@ export const TeamDrawView: React.FC = () => {
           </button>
           <button
             onClick={save}
-            disabled={!dirty || filled < TEAMS * 2 || duplicates > 0}
+            disabled={!canSave}
             className="flex items-center gap-1.5 rounded bg-amber-500 px-5 py-2 text-sm font-black uppercase text-zinc-950 hover:bg-amber-400 cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-zinc-900"
           >
-            <Save className="h-4 w-4" /> Lưu đội & tạo nhánh đấu
+            <Save className="h-4 w-4" /> {PAIR_PRELIM ? 'Lưu đội (vào Prelim đội)' : 'Lưu đội & tạo nhánh đấu'}
           </button>
         </div>
       </div>

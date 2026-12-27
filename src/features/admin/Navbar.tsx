@@ -14,6 +14,7 @@ import {
   Camera,
   Menu,
 } from 'lucide-react';
+import { HAS_PRELIM } from '../../services/tournamentFormat';
 
 export const Navbar: React.FC<{ onMenu?: () => void }> = ({ onMenu }) => {
   const {
@@ -84,6 +85,7 @@ export const Navbar: React.FC<{ onMenu?: () => void }> = ({ onMenu }) => {
 
         {/* Center: Segmented Workspace Navigation (Crisp, Non-pill, Single-line) */}
         <nav className="hidden lg:flex items-center bg-zinc-50 border border-zinc-200 rounded p-0.5 text-xs font-semibold">
+          {HAS_PRELIM && (<>
           <button
             onClick={() => setActiveView('prelim')}
             className={`px-3 py-1.5 rounded transition-colors cursor-pointer whitespace-nowrap ${
@@ -105,6 +107,7 @@ export const Navbar: React.FC<{ onMenu?: () => void }> = ({ onMenu }) => {
           >
             Kết Quả Prelim
           </button>
+          </>)}
           <button
             onClick={() => setActiveView('prelim_guest')}
             className={`px-3 py-1.5 rounded transition-colors cursor-pointer whitespace-nowrap ${

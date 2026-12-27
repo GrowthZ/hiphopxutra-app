@@ -6,8 +6,9 @@ import { useTournament } from '../../state/TournamentContext';
 import { useStageController, DEFAULT_SCREEN_ID } from '../../state/useStage';
 import { VIEW_PATHS } from '../../app/routes';
 import { StageSceneType, StageState, StageVideo } from '../../domain/types';
-import { FORMAT, playedBracket } from '../../services/tournamentFormat';
+import { FORMAT, HAS_PRELIM, playedBracket } from '../../services/tournamentFormat';
 import { bracketLabel } from '../../domain/format';
+import { isByeMatch } from '../../domain/battle';
 
 const LED_WIDTH = 1920;
 
@@ -47,7 +48,8 @@ const LedPreview: React.FC<{ arch: boolean }> = ({ arch }) => {
 const SCENES: { id: StageSceneType; label: string; icon: React.ElementType }[] = [
   { id: 'idle', label: 'Màn chờ (logo)', icon: Image },
   { id: 'battle', label: 'Trận Battle', icon: Swords },
-  { id: 'prelim_leaderboard', label: 'Bảng xếp hạng Prelim', icon: Trophy },
+  // No prelim (Chợ Thái): no leaderboard to show
+  ...(HAS_PRELIM ? [{ id: 'prelim_leaderboard' as const, label: 'Bảng xếp hạng Prelim', icon: Trophy }] : []),
   { id: 'bracket', label: 'Sơ đồ knockout', icon: Network },
 ];
 
@@ -390,7 +392,7 @@ export const StageControlView: React.FC = () => {
                 onChange={(e) => setActiveMatchId(e.target.value)}
                 className="w-full rounded border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-zinc-900 cursor-pointer"
               >
-                {matches.map((m) => (
+                {matches.filter((m) => !isByeMatch(m) || m.id === activeMatch?.id).map((m) => (
                   <option key={m.id} value={m.id}>
                     {bracketLabel(FORMAT, m.category).toUpperCase()} · {m.stageName} · Trận {m.matchNumber} ({m.sideRed.name} vs{' '}
                     {m.sideBlue.name})

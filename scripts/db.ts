@@ -27,6 +27,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { DocumentReference, FieldValue, getFirestore, Timestamp, WriteBatch } from 'firebase-admin/firestore';
 import { buildSeed, SamplePhoto, SEED_STAGES, SeedStage } from '../src/domain/sampleData';
 import { formatById } from '../src/domain/format';
+import { applyFormatSettings, sanitizeSettings } from '../src/domain/formatSettings';
 import { DEFAULT_JUDGES } from '../src/domain/seed';
 
 const ROOT = path.resolve(import.meta.dir, '..');
@@ -317,8 +318,10 @@ const commands: Record<string, () => Promise<void>> = {
     const photos: SamplePhoto[] = existsSync(SAMPLE_PHOTOS) ? JSON.parse(readFileSync(SAMPLE_PHOTOS, 'utf8')) : [];
     log(photos.length ? `Ảnh mẫu: ${photos.length} ảnh từ public/image/seed.` : 'Không có ảnh mẫu (chạy bun scripts/sample-photos.ts để có).');
     // The format to rehearse: VITE_TOURNAMENT_FORMAT, as the app reads it (e.g. VITE_TOURNAMENT_FORMAT=jungle bun run db seed …).
-    const format = formatById(process.env.VITE_TOURNAMENT_FORMAT);
-    log(`Thể thức: ${format.id}.`);
+    // ...with this tree's "Cấu hình giải" laid over it, as the app does (Top N, Chợ Thái prelim mode, rounds).
+    const saved = (await db.collection('config').doc('app').get()).data()?.formatSettings?.[EVENT_ID];
+    const format = applyFormatSettings(formatById(process.env.VITE_TOURNAMENT_FORMAT), sanitizeSettings(saved));
+    log(`Thể thức: ${format.id}${format.prelimMode ? ` (prelim: ${format.prelimMode})` : ''}.`);
     const data = buildSeed(stage, photos, { format });
     const writes = Object.entries(data).flatMap(([col, docs]) =>
       Object.entries(docs).map(([id, value]) => [event.collection(col).doc(id), value] as const)

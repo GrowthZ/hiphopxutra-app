@@ -7,7 +7,7 @@ import { useOnlineJudgeIds } from '../../state/useJudgePresence';
 import { getTeamPhotoUrl, getDancerAvatarUrl, stripBreakerPrefix } from '../../shared/placeholderAssets';
 import { BattleMatch, BattleRound, BattleSide } from '../../domain/types';
 import { isRoundOpen } from '../../domain/model';
-import { regulationRounds } from '../../domain/battle';
+import { isByeMatch, regulationRounds } from '../../domain/battle';
 import { DEFAULT_CHAMPION_DELAY, DEFAULT_WINNER_DELAY } from '../../domain/reveal';
 import { FORMAT } from '../../services/tournamentFormat';
 import { bracketLabel } from '../../domain/format';
@@ -60,7 +60,8 @@ export const BattleOperatorView: React.FC = () => {
   const regularHidden = regular.some((r) => !isRoundOpen(r));
   const missingVotes = regular.reduce((n, r) => n + Math.max(0, judges.length - votesIn(r)), 0);
   const tieHidden = Boolean(tieBreak && !isRoundOpen(tieBreak));
-  const nextMatch = matches[matches.findIndex((m) => m.id === match.id) + 1];
+  // Battles against a bye are settled without being played (Chợ Thái): never "next".
+  const nextMatch = matches.slice(matches.findIndex((m) => m.id === match.id) + 1).find((m) => !isByeMatch(m));
   const winnerName = match.winnerSide ? sideName(match.winnerSide === 'red' ? match.sideRed : match.sideBlue) : '';
 
   const revealRegular = () => {
@@ -95,7 +96,7 @@ export const BattleOperatorView: React.FC = () => {
             aria-label="Trận đang đấu"
             className="max-w-full bg-white border border-zinc-300 text-zinc-900 text-xs font-bold rounded px-3 py-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
           >
-            {matches.map((m) => (
+            {matches.filter((m) => !isByeMatch(m) || m.id === match.id).map((m) => (
               <option key={m.id} value={m.id}>
                 {bracketLabel(FORMAT, m.category)} · {m.stageName} · Trận {m.matchNumber} ({sideName(m.sideRed)} vs {sideName(m.sideBlue)})
                 {m.status === 'finished' ? ' ✓' : ''}

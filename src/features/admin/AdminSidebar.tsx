@@ -25,7 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { openInNewTab, SCREEN_VIEWS } from '../../app/routes';
-import { FORMAT, PRELIM_ALL_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import { FORMAT, HAS_PRELIM, PAIR_DRAW, PRELIM_ALL_JUDGES, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
 import type { BracketFormat } from '../../domain/format';
 import type { ActiveViewType, BracketId, CategoryType } from '../../domain/types';
 
@@ -56,17 +56,21 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
   // with the team draw just before the bracket it seeds. Category / bracket entries open their view on that tab.
   const stagesOf = (b: BracketFormat) =>
     b.stages.length > 1 ? `${b.stages[0].name} → ${b.stages.at(-1)!.name}` : b.stages[0]?.name ?? '';
+  // Chợ Thái pair prelim: the teams are drawn before the prelim, so the draw is part of the preparation.
+  const drawFirst = FORMAT.prelimMode === 'pair';
+  const drawItem = (b: BracketFormat): MenuItem => ({
+    key: 'teams',
+    view: 'teams',
+    label: FORMAT.teamDraw.mixed
+      ? `Bốc thăm đội ${b.label} (1 Newbie + 1 Pro)`
+      : PAIR_DRAW
+        ? `Ghép đội ${b.label}`
+        : `Bốc thăm đội ${b.label}`,
+    icon: Shuffle,
+  });
+  const teamBracket = FORMAT.brackets.find((b) => b.source === 'draw');
   const battleItems: MenuItem[] = FORMAT.brackets.flatMap((b): MenuItem[] => [
-    ...(b.source === 'draw'
-      ? [
-          {
-            key: 'teams',
-            view: 'teams' as const,
-            label: FORMAT.teamDraw.mixed ? `Bốc thăm đội ${b.label} (1 Newbie + 1 Pro)` : `Bốc thăm đội ${b.label}`,
-            icon: Shuffle,
-          },
-        ]
-      : []),
+    ...(b.source === 'draw' && !drawFirst ? [drawItem(b)] : []),
     { key: `bracket-${b.id}`, view: 'bracket', label: `Nhánh ${b.label} · ${stagesOf(b)}`, icon: GitFork, bracket: b.id },
   ]);
   const sections: { title: string; items: MenuItem[] }[] = [
@@ -75,6 +79,7 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
       items: [
         { key: 'checkin', view: 'checkin', label: 'Check-in thí sinh', icon: UserCheck },
         { key: 'dancers', view: 'dancers', label: 'Danh sách Thí sinh', icon: Users },
+        ...(drawFirst && teamBracket ? [drawItem(teamBracket)] : []),
       ],
     },
     {
@@ -138,7 +143,7 @@ export const AdminSidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void
     <>
       <div className="p-3 min-h-0 flex-1 overflow-y-auto">
         {/* Navigation list */}
-        {sections.map((section) => (
+        {sections.filter((s) => HAS_PRELIM || !s.title.startsWith('Prelim')).map((section) => (
           <div key={section.title} className="mb-2">
             <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 px-3 py-1.5">{section.title}</div>
             <nav className="space-y-0.5">

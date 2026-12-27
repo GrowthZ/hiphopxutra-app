@@ -9,7 +9,7 @@ import { TeamThumb } from '../../shared/TeamPhoto';
 import { ArrowLeft, Check, ChevronRight, Copy, QrCode, Radio, Swords, X } from 'lucide-react';
 import { EVENT } from '../../services/branding';
 import { isTeamMatch } from '../../domain/battle';
-import { FORMAT } from '../../services/tournamentFormat';
+import { FORMAT, HAS_PRELIM } from '../../services/tournamentFormat';
 
 // Public battle pages: /ket-qua/nhanh-dau (bracket) and /ket-qua/tran/{slug} (one match).
 // They read the published copy, so a round's judge sides only appear after the admin reveals it.
@@ -52,7 +52,7 @@ export const GuestHeader: React.FC<{ current: 'prelim' | 'battle' }> = ({ curren
           </button>
         </div>
         <nav className="mx-auto flex max-w-2xl gap-5 px-4 text-sm font-bold" aria-label="Trang kết quả">
-          {tab('prelim', 'Vòng loại', VIEW_PATHS.prelim_guest)}
+          {HAS_PRELIM && tab('prelim', 'Vòng loại', VIEW_PATHS.prelim_guest)}
           {tab('battle', 'Nhánh đấu', VIEW_PATHS.bracket_guest)}
         </nav>
       </header>

@@ -225,11 +225,17 @@ export function advanceBracket(matches: BattleMatch[], format: TournamentFormat 
       if (round.length < 2 || round.some((m) => m.status !== 'finished' || !m.winnerSide)) return;
       for (let k = 0; k < Math.floor(round.length / 2); k++) {
         const [red, blue] = [winnerOf(round[2 * k]), winnerOf(round[2 * k + 1])];
-        const drawn = { ...createInitialMatch(bracket.id, next, k + 1, red, blue, format), status: 'upcoming' as const };
+        const drawn = settleBye({ ...createInitialMatch(bracket.id, next, k + 1, red, blue, format), status: 'upcoming' as const });
         const existing = out.find((m) => m.id === drawn.id);
         if (!existing) out = [...out, drawn];
-        else if (notStarted(existing) && (existing.sideRed.id !== red.id || existing.sideBlue.id !== blue.id)) {
-          out = out.map((m) => (m.id === drawn.id ? { ...m, sideRed: red, sideBlue: blue } : m));
+        else if (
+          (notStarted(existing) || isByeMatch(existing)) &&
+          (existing.sideRed.id !== red.id || existing.sideBlue.id !== blue.id)
+        ) {
+          // A battle with a bye was settled without votes: it is drawn again from scratch.
+          const redrawn = (m: BattleMatch) =>
+            isByeMatch(m) || isByeMatch(drawn) ? drawn : { ...m, sideRed: red, sideBlue: blue };
+          out = out.map((m) => (m.id === drawn.id ? redrawn(m) : m));
         }
       }
     });
@@ -291,15 +297,55 @@ export const teamSide = (t: Team2v2): BattleSide => ({
   sbdText: `SBD ${t.dancer1.sbd} / ${t.dancer2.sbd}`,
 });
 
-/** The team bracket's first stage from the drawn teams, paired in order: 1 vs 2, 3 vs 4, ... */
-export function seedTeamBracket(format: TournamentFormat, teams: Team2v2[]): BattleMatch[] {
+// ---------- Byes (Chợ Thái) ----------
+// Fewer teams than bracket slots: an empty slot is a bye, and the team drawn against it goes through without a
+// battle (a finished battle the bye "forfeits"), so the bracket and its progression stay the usual power of two.
+
+export const BYE_ID = 'bye';
+export const byeSide = (): BattleSide => ({ id: BYE_ID, name: 'BYE', dancers: [], sbdText: '' });
+export const isBye = (side: Pick<BattleSide, 'id'> | undefined) => side?.id === BYE_ID;
+/** A battle against a bye. */
+export const isByeMatch = (m: Pick<BattleMatch, 'sideRed' | 'sideBlue'>) => isBye(m.sideRed) || isBye(m.sideBlue);
+
+const settleBye = (m: BattleMatch): BattleMatch =>
+  isBye(m.sideBlue)
+    ? { ...m, status: 'finished', winnerSide: 'red', forfeitSide: 'blue' }
+    : isBye(m.sideRed)
+      ? { ...m, status: 'finished', winnerSide: 'blue', forfeitSide: 'red' }
+      : m;
+
+const teamOrBye = (t: Team2v2 | undefined) => (t ? teamSide(t) : byeSide());
+
+/**
+ * The team bracket's first stage from the drawn teams, paired in order: 1 vs 2, 3 vs 4, ... A missing team (an
+ * empty slot of the draw) is a bye: its opponent goes through at once (two byes: a bye goes on, and the team it
+ * meets next goes through).
+ */
+export function seedTeamBracket(format: TournamentFormat, teams: (Team2v2 | undefined)[]): BattleMatch[] {
   const { bracket } = format.teamDraw;
   const first = bracketOf(format, bracket)?.stages[0];
   if (!first) return [];
   return Array.from({ length: Math.floor(teams.length / 2) }, (_, m) =>
-    createInitialMatch(bracket, first.stage, m + 1, teamSide(teams[m * 2]), teamSide(teams[m * 2 + 1]), format)
+    settleBye(createInitialMatch(bracket, first.stage, m + 1, teamOrBye(teams[m * 2]), teamOrBye(teams[m * 2 + 1]), format))
   );
 }
+
+/**
+ * The team bracket from a prelim ranking of teams (Chợ Thái pair prelim): seed 1 vs N, 2 vs N-1, ... over the
+ * bracket's `slots` teams; with fewer teams the top seeds get the byes.
+ */
+export function seedRankedTeams(format: TournamentFormat, ranked: Team2v2[], slots: number): BattleMatch[] {
+  return seedTeamBracket(
+    format,
+    rankedPairs(Array.from({ length: slots }, (_, i) => ranked[i])).flat()
+  );
+}
+
+/** Where to put each team so every battle has at least one: first the red corners (teams 1, 3, 5…), then blue. */
+export const byeSpreadOrder = (slots: number): number[] => [
+  ...Array.from({ length: Math.ceil(slots / 2) }, (_, i) => 2 * i),
+  ...Array.from({ length: Math.floor(slots / 2) }, (_, i) => 2 * i + 1),
+];
 
 /** Pro Top 16 (Xứ Trà): drawn teams paired in order, 1 vs 2, 3 vs 4, ... (8 matches). */
 export const seedProTop16 = (teams: Team2v2[]): BattleMatch[] => seedTeamBracket(XU_TRA, teams.slice(0, 16));
