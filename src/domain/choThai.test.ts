@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import * as battle from './battle';
 import { CHO_THAI, entriesOf, formatById } from './format';
 import { applyFormatSettings, sanitizeSettings } from './formatSettings';
-import { pairEntries, teamsOfEntries } from './pairDraw';
+import { pairEntries, teamsOfEntries, withTeamPhoto } from './pairDraw';
 import { buildSeed, seedStagesOf } from './sampleData';
 import { matchFromDoc, teamFromDoc } from './model';
 import type { BattleMatch, Dancer, Team2v2 } from './types';
@@ -133,6 +133,13 @@ describe('Pair prelim entries', () => {
     const teams = [team(1), team(2), team(3)];
     const entries = pairEntries(teams, [], 1);
     expect(teamsOfEntries([entries[2], entries[0]], teams).map((t) => t.id)).toEqual(['team-3', 'team-1']);
+  });
+
+  test('an entry carries both dancers, for the judge screen to show the two photos', () => {
+    const t = { ...team(1), dancer1: { ...dancer(1), avatarUrl: '/a.webp' } };
+    const e = withTeamPhoto(pairEntries([t], [], 1)[0], [t]);
+    expect(e.members).toEqual([{ name: 'Kid 1', avatarUrl: '/a.webp' }, { name: 'Kid 2', avatarUrl: undefined }]);
+    expect(e.avatarUrl).toBe('/a.webp');
   });
 });
 

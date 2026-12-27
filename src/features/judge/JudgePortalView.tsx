@@ -12,14 +12,15 @@ import { BattleScoringPanel } from './BattleScoringPanel';
 import { InstallAppButton } from './InstallAppButton';
 import { useJudgeHeartbeat } from '../../state/useJudgePresence';
 import { CategoryType } from '../../domain/types';
-import { FORMAT, HAS_PRELIM, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import { BASE_FORMAT, FORMAT, HAS_PRELIM, PRELIM_ORDER, titleOf } from '../../services/tournamentFormat';
+import { categoryLabel } from '../../domain/format';
 
 // Pro and Newbie prelims are separate menu entries (in their own colours, as on the scoring screen), so a judge
 // always knows which list they are scoring.
 type Mode = 'prelim_pro' | 'prelim_newbie' | 'battle';
 const MODES: Record<Mode, { label: string; sub: string; Icon: typeof ListChecks; icon: string; row: string; text: string }> = {
   prelim_pro: {
-    label: 'Prelim Pro',
+    label: `Prelim ${categoryLabel(BASE_FORMAT, 'pro_2v2')}`,
     sub: `Vòng loại ${titleOf('pro_2v2')}`,
     Icon: ListChecks,
     icon: 'bg-violet-600 text-white',
@@ -27,7 +28,7 @@ const MODES: Record<Mode, { label: string; sub: string; Icon: typeof ListChecks;
     text: 'text-violet-600',
   },
   prelim_newbie: {
-    label: 'Prelim Newbie',
+    label: `Prelim ${categoryLabel(BASE_FORMAT, 'newbie_1v1')}`,
     sub: `Vòng loại ${titleOf('newbie_1v1')}`,
     Icon: ListChecks,
     icon: 'bg-sky-600 text-white',

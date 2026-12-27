@@ -85,6 +85,8 @@ export interface Dancer {
   withdrawn?: boolean; // bỏ cuộc sau Prelim: giữ điểm nhưng không xếp hạng, không vào Top 32 (người kế tiếp được đôn lên)
   teamId?: string; // Chợ Thái pair prelim: this record is a team's entry (see domain/pairDraw)
   memberIds?: string[]; // ...and these are its two dancers
+  /** Derived on the client, never stored: the two dancers of a pair entry, for their photos. */
+  members?: Pick<Dancer, 'name' | 'avatarUrl'>[];
   prelimScoreTotal: number;
   prelimScoreAvg: number;
   prelimRank?: number;

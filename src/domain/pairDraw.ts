@@ -42,6 +42,7 @@ export const teamsOfEntries = (entries: Dancer[], teams: Team2v2[]): Team2v2[] =
 export function withTeamPhoto(entry: Dancer, teams: Team2v2[]): Dancer {
   const team = entry.teamId ? teams.find((t) => t.id === entry.teamId) : undefined;
   if (!team) return entry;
+  const members = [team.dancer1, team.dancer2].map(({ name, avatarUrl }) => ({ name, avatarUrl }));
   const photo = team.teamPhotoUrl || team.dancer1.avatarUrl || team.dancer2.avatarUrl;
-  return photo ? { ...entry, avatarUrl: photo, halfBodyUrl: team.teamPhotoUrl || entry.halfBodyUrl } : entry;
+  return photo ? { ...entry, members, avatarUrl: photo, halfBodyUrl: team.teamPhotoUrl || entry.halfBodyUrl } : { ...entry, members };
 }

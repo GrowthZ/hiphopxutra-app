@@ -4,15 +4,15 @@ import { useTournament } from '../../state/TournamentContext';
 import { soundFX } from '../../services/soundEffects';
 import { CategoryType, Dancer } from '../../domain/types';
 import { isSingleFloor, panelOfDancer, panelOfJudge, PrelimPanels } from '../../domain/model';
-import { qualifyFor, PRELIM_ALL_JUDGES } from '../../services/tournamentFormat';
+import { BASE_FORMAT, qualifyFor, PRELIM_ALL_JUDGES } from '../../services/tournamentFormat';
+import { categoryLabel } from '../../domain/format';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'] as const;
 
 // Pro and Newbie each have their own colour, so a judge sees at a glance which list is being scored.
 // Red stays for the tie-break (and red / blue for the battle corners), so neither category uses them.
-const THEMES: Record<CategoryType, { short: string; page: string; pad: string; pill: string; card: string; ring: string; glow: string; text: string; badge: string }> = {
+const THEMES: Record<CategoryType, { page: string; pad: string; pill: string; card: string; ring: string; glow: string; text: string; badge: string }> = {
   pro_2v2: {
-    short: 'Pro',
     page: 'bg-violet-100',
     pad: 'bg-violet-200/60',
     pill: 'bg-violet-600 text-white',
@@ -23,7 +23,6 @@ const THEMES: Record<CategoryType, { short: string; page: string; pad: string; p
     badge: 'bg-violet-600 text-white',
   },
   newbie_1v1: {
-    short: 'Newbie',
     page: 'bg-sky-100',
     pad: 'bg-sky-200/60',
     pill: 'bg-sky-600 text-white',
@@ -35,6 +34,34 @@ const THEMES: Record<CategoryType, { short: string; page: string; pad: string; p
   },
 };
 const TIE_THEME = { page: 'bg-red-100', pad: 'bg-red-200/50', card: 'border-red-300', badge: 'bg-red-600 text-white' };
+
+const initialOf = (name: string) => name.replace(/^(BBOY|BGIRL)\s+/i, '').charAt(0);
+
+/** A dancer's round photo; a pair entry (Chợ Thái) shows its two dancers overlapping. `size` sets one circle, `overlap` pulls the second one over the first. */
+const EntryPhoto: React.FC<{ dancer: Dancer; size: string; text: string; overlap: string }> = ({ dancer, size, text, overlap }) => {
+  const people = dancer.members?.length === 2 ? dancer.members : [dancer];
+  return (
+    <span className="flex shrink-0">
+      {people.map((p, i) =>
+        p.avatarUrl ? (
+          <img
+            key={i}
+            src={p.avatarUrl}
+            alt=""
+            className={`${size} ${i ? overlap : ''} rounded-full bg-zinc-100 object-cover ${people.length > 1 ? 'ring-2 ring-white' : ''}`}
+          />
+        ) : (
+          <span
+            key={i}
+            className={`${size} ${text} ${i ? overlap : ''} flex items-center justify-center rounded-full bg-zinc-200 font-condensed font-black text-zinc-500 ${people.length > 1 ? 'ring-2 ring-white' : ''}`}
+          >
+            {initialOf(p.name)}
+          </span>
+        )
+      )}
+    </span>
+  );
+};
 
 /** This judge's dancers in running order: checked in (an SBD) and of the judge's panel's parity, by SBD. */
 function scoringOrder(list: Dancer[], judgeId: string, panels: PrelimPanels) {
@@ -199,7 +226,7 @@ export const PrelimScoringPanel: React.FC = () => {
         <div className="flex items-center justify-between gap-1.5 shrink-0">
           {/* Which list this is (switched from the menu: Prelim Pro / Prelim Newbie) */}
           <span className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-black uppercase ${THEMES[activeCategory].pill}`}>
-            {THEMES[activeCategory].short}
+            {categoryLabel(BASE_FORMAT, activeCategory)}
           </span>
           {tieOpen ? (
             <div className="flex rounded-lg bg-white/80 p-0.5 ring-1 ring-black/5" role="group" aria-label="Chấm vòng loại hoặc tie-break">
@@ -326,13 +353,12 @@ export const PrelimScoringPanel: React.FC = () => {
                         current ? `ring-[3px] ${THEMES[activeCategory].ring} shadow-[0_0_14px_3px] ${THEMES[activeCategory].glow}` : ''
                       } ${done && !current ? 'opacity-40 grayscale' : ''}`}
                     >
-                      {d.avatarUrl ? (
-                        <img src={d.avatarUrl} alt="" className="h-10 w-10 rounded-full bg-zinc-100 object-cover [@media(max-height:600px)]:h-8 [@media(max-height:600px)]:w-8" />
-                      ) : (
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-200 font-condensed text-lg font-black text-zinc-500 [@media(max-height:600px)]:h-8 [@media(max-height:600px)]:w-8">
-                          {d.name.replace(/^(BBOY|BGIRL)\s+/i, '').charAt(0)}
-                        </span>
-                      )}
+                      <EntryPhoto
+                        dancer={d}
+                        size="h-10 w-10 [@media(max-height:600px)]:h-8 [@media(max-height:600px)]:w-8"
+                        text="text-lg"
+                        overlap="-ml-4 [@media(max-height:600px)]:-ml-3"
+                      />
                       {done && (
                         <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white">
                           <Check className="h-2.5 w-2.5 stroke-[4]" />
@@ -369,8 +395,13 @@ export const PrelimScoringPanel: React.FC = () => {
             }`}
           >
             <div className="flex items-center gap-3">
-              {dancer.avatarUrl && (
-                <img src={dancer.avatarUrl} alt="" className={`${tie ? 'h-16 w-16' : 'h-20 w-20'} [@media(max-height:600px)]:h-12 [@media(max-height:600px)]:w-12 shrink-0 rounded-full object-cover bg-zinc-100`} />
+              {(dancer.avatarUrl || dancer.members) && (
+                <EntryPhoto
+                  dancer={dancer}
+                  size={`${tie ? 'h-16 w-16' : 'h-20 w-20'} [@media(max-height:600px)]:h-12 [@media(max-height:600px)]:w-12`}
+                  text="text-3xl"
+                  overlap={`${tie ? '-ml-6' : '-ml-7'} [@media(max-height:600px)]:-ml-4`}
+                />
               )}
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-sm font-bold">
