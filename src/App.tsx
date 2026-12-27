@@ -28,6 +28,7 @@ import { AdminLoginGate } from './features/admin/AdminLoginGate';
 import { StaffAccountsView } from './features/admin/StaffAccountsView';
 import { RehearsalView } from './features/admin/RehearsalView';
 import { EventSettingsView } from './features/admin/EventSettingsView';
+import { PullToRefresh } from './shared/PullToRefresh';
 import { GuestCreditBar } from './shared/CreditLine';
 import { CheckInDesk } from './features/dancers/CheckInDesk';
 import { isAdminView } from './app/routes';
@@ -234,6 +235,7 @@ export default function App() {
       <MainContent />
       <SyncErrorBanner />
       <DevDataBadge />
+      <PullToRefresh />
     </TournamentProvider>
   );
 }

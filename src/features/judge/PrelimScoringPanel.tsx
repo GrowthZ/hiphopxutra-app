@@ -483,7 +483,7 @@ export const PrelimScoringPanel: React.FC = () => {
       </div>
 
       {/* Keypad: fixed to the bottom third, in the thumb zone */}
-      <div className={`grid min-h-0 grid-cols-3 grid-rows-4 gap-1.5 border-t border-black/5 p-2 ${theme.pad}`}>
+      <div data-no-pull className={`grid min-h-0 grid-cols-3 grid-rows-4 gap-1.5 border-t border-black/5 p-2 ${theme.pad}`}>
         {KEYS.map((key) => (
           <button
             key={key}
